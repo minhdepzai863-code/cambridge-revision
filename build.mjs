@@ -4,7 +4,7 @@ import {build,transform} from 'esbuild';
 import {renderLanding} from './landing-content.mjs';
 import {accountView} from './public-view.mjs';
 
-const cssNames=['style','workspace','folder-library','academic-type','folio','revision-desk','dashboard','secondary','entry'];
+const cssNames=['style','workspace','folder-library','academic-type','folio','revision-desk','dashboard','secondary','entry','tokens','workspace-v2'];
 const accounts=['login','signup','forgot-password','reset-password'];
 const workspaces=['workspace','dashboard'];
 const outputDir=process.argv[2]||'dist';

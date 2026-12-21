@@ -40,8 +40,7 @@ export function topicalView(c,questions,bookmarks,sessions,files){
  const index=available.indexOf(active);
  const any=(label,items)=>[['',label],...items];
  const filters='<form id="topical-filters" class="resource-filters">'+
-  select('Exam board','board',[['cambridge','Cambridge International']],'cambridge')+
-  select('Qualification','qualification',[['alevel','AS & A Level']],'alevel')+
+  '<small class="cr-course">Cambridge International · AS &amp; A Level</small>'+
   select('Subject','subject',Object.keys(SUBJECTS).map(id=>[id,SUBJECTS[id].name+' ('+id+')']),subject)+
   select('Stage','stage',any('AS + A2',['AS','A2']),f.stage)+
   select('Paper','paper',any('All papers',Object.keys(COMPONENTS[subject]).map(p=>[p,'P'+p+' · '+COMPONENTS[subject][p][0]])),f.paper)+

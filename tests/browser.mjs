@@ -383,3 +383,72 @@ test('catalogue opens Computer Science questions with subject-specific topics an
  await preview.getByRole('button',{name:'Show mark scheme'}).click();
  await preview.getByRole('img',{name:/Mark scheme/}).waitFor();
 });
+
+test('Today opens the original routes, searches by keyboard and never creates an untouched draft',async t=>{
+ const page=await localPage(t,{viewport:{width:1440,height:1024}});
+ await page.goto(origin+'/workspace');
+ await page.getByRole('heading',{name:'Revision queue'}).waitFor();
+ await page.getByLabel('Qualification level').selectOption('AS');
+ await page.locator('.cr-queue [data-action="today-papers"]').click();
+ assert.equal(await page.locator('#catalogue-filters [name=stage]').inputValue(),'AS');
+ await page.keyboard.press('Control+k');
+ await page.getByLabel('Find a subject or tool').fill('physics');
+ await page.keyboard.press('Enter');
+ await page.waitForURL('**/workspace#syllabus');
+ await action(page,'log').click();
+ await page.waitForURL('**/workspace#log');
+ await page.locator('.cr-rail [data-route=home]').click();
+ await page.waitForURL('**/workspace#home');
+ assert.doesNotMatch(await page.locator('.cr-queue').innerText(),/Paper draft/);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ct-draft-local-local')),null);
+});
+
+test('the reader switches between paired PDFs and preserves direct source links',async t=>{
+ const page=await localPage(t);
+ await page.route('https://pastpapers.papacambridge.com/**',route=>route.fulfill({body:pdf('Test PDF'),contentType:'application/pdf'}));
+ await page.goto(origin+'/workspace#papers');
+ await action(page,'read-paper').click();
+ const reader=page.locator('.cr-reader');
+ assert.match(await reader.locator('iframe').getAttribute('src'),/_qp_/);
+ await reader.getByRole('button',{name:'Mark scheme'}).click();
+ const scheme=await reader.locator('iframe').getAttribute('src');
+ assert.match(scheme,/_ms_/);
+ assert.equal(await reader.getByRole('link').getAttribute('href'),scheme);
+ await page.keyboard.press('Escape');
+ await reader.waitFor({state:'hidden'});
+});
+
+test('new practice cannot silently replace a running set',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#mcq');
+ await page.getByLabel('Number of questions').fill('2');
+ await page.getByRole('button',{name:'Start MCQ practice'}).click();
+ await page.waitForURL('**/workspace#practice');
+ await page.goto(origin+'/workspace#bank');
+ await page.getByRole('button',{name:'Practise question',exact:true}).first().click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByText('Unfinished practice').waitFor();
+ await dialog.getByRole('button',{name:'Cancel'}).click();
+ await page.goto(origin+'/workspace#home');
+ await page.getByText('0/2 answered',{exact:true}).waitFor();
+ await page.locator('.cr-queue').getByText('Resume').click();
+ await page.getByRole('radio',{name:'A',exact:true}).waitFor();
+});
+
+test('workspace views reflow and navigation stays reachable on small screens',async t=>{
+ const page=await localPage(t);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ for(const width of [1440,820,390,320]){
+  await page.setViewportSize({width,height:width===1440?1024:width===820?1180:844});
+  for(const route of ['home','papers','bank','mcq','builder','practice','syllabus','review','mistakes','analytics','history','overview','saved-papers','calendar','plan','bookmarks','exams','boundaries','calculator','syllabus-plan','settings','profile','log']){
+   await page.goto(origin+'/workspace#'+route);
+   await page.locator('.cr-shell #main').waitFor();
+   await page.waitForFunction(hash=>location.hash===hash&&document.querySelector('.cr-bar > span')?.textContent,'#'+route);
+   await page.evaluate(()=>document.fonts.ready);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,route+' at '+width);
+   if(width<=820)assert.ok((await page.locator('.cr-menu').boundingBox()).y>=0,route);
+  }
+ }
+ assert.deepEqual(errors,[]);
+});

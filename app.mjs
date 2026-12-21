@@ -15,19 +15,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const icons={'subject-9618':'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M7 9l3 3-3 3 M13 15h4','subject-9709':'M4 3v17h17 M6 6q6 22 13 0','subject-9231':'M19 4H6l7 8-7 8h13 M19 4v3 M19 17v3','subject-9702':'M4 3h16 M12 3l5 13 M20 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M5 10a15 15 0 0 0 4 8','subject-9701':'M9 3h6 M10 3v6L4 19a1.4 1.4 0 0 0 1.2 2h13.6a1.4 1.4 0 0 0 1.2-2L14 9V3 M7 15h10 M10 18h1','subject-9700':'M20 3C10 2 4 6 4 12c0 5 4 8 8 7 7-1 8-9 8-16z M3 22 16 9 M9 15v-5 M9 15h5',folder:'M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z M3 8h18',moon:'M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z',book:'M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-3H4z M20 4h-4a3 3 0 0 0-3 3v14a4 4 0 0 1 4-3h3z',home:'m3 10 9-7 9 7 M5 9v12h14V9 M9 21v-8h6v8',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5',chart:'M3 3v18h18 M7 15l4-5 4 3 5-7',check:'m5 12 4 4L19 6',clock:'M12 8v5l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',repeat:'m20 7-4-4 M20 7h-6 M4 17l4 4 M4 17h6 M20 7a9 9 0 0 0-16 3 M4 17a9 9 0 0 0 16-3',plus:'M12 5v14 M5 12h14',arrow:'M5 12h14 m-5-5 5 5-5 5',upload:'M12 16V3 m-5 5 5-5 5 5 M4 16v5h16v-5',download:'M12 3v13 m-5-5 5 5 5-5 M4 17v4h16v-4',settings:'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',calendar:'M4 5h16v16H4z M8 2v6 M16 2v6 M4 10h16',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',close:'m6 6 12 12 M6 18 18 6',menu:'M4 6h16 M4 12h16 M4 18h16',chip:'M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4',math:'M3 16c4 0 4-12 7-12s2 16 5 16 4-12 6-12 M3 12h18',atom:'M12 2v20 M3.3 7l17.4 10 M3.3 17 20.7 7 M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',flag:'M5 21V3 M5 3c5-3 9 3 15 0v10c-6 3-10-3-15 0',pause:'M8 5v14 M16 5v14',play:'m8 4 12 8-12 8z',trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',edit:'m15 4 5 5 M4 20l5-1L21 7l-5-5L4 14z',cloud:'M7 18a5 5 0 0 1-1-10 7 7 0 0 1 13-1 5 5 0 0 1 0 11z',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0'};
 const icon=(name,cls='')=>`<svg class="icon ${cls}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]||icons.book}"/></svg>`;
 const subjectIcon=code=>icon('subject-'+code);
-const nav=[['home','Overview','home'],['papers','Past Paper Tracker','folder'],['history','Paper History','clock'],['mistakes','Mistake Journal','edit'],['review','Spaced Review','repeat'],['analytics','Progress','chart'],['syllabus','Syllabus Checklist','check'],['boundaries','Grade Boundaries','flag'],['exams','Examination Plan','calendar'],['bank','Question Bank','book'],['practice','Practice Studio','play']];
+
 let state={route:'home',subject:'all',level:'all',year:2027,menu:false,detail:null,range:'all',from:'',to:'',component:'all',history:{},bank:{search:'',source:'all',difficulty:'all'},selected:[],retry:null,revealed:false,practice:null,preview:null};
 const workspaceKey=()=>`ct-draft-${store.mode}-${store.session?.user?.id||'local'}`;
 let W=null,activeTimer=null,busy=false;
-const groups = [
-  ['Workspace',[['home','Dashboard','home'],['plan','Study plan','calendar'],['calendar','Study calendar','calendar'],['analytics','Analytics','chart']]],
-  ['Practice',[['papers','Past papers','folder'],['saved-papers','Saved attempts','file'],['builder','Exam builder','edit'],['mcq','MCQ practice','check'],['practice','Focused study','play'],['syllabus','Subjects & syllabus','check'],['bank','Question bank','book']]],
-  ['Review',[['history','History','clock'],['mistakes','Mistakes','edit'],['bookmarks','Bookmarks','flag'],['review','Review queue','repeat']]],
-  ['Resources',[['exams','Examination planner','calendar'],['boundaries','Grade thresholds','flag'],['calculator','Grade targets','chart'],['syllabus-plan','Syllabus plans','book']]]
-];
+import {groups,workspaceShell,openSearch} from './workspace-ui.mjs';
+import {todayView} from './today-view.mjs';
 const accountPaths = new Set(['/login','/signup','/forgot-password','/reset-password']);
 const routeNames = new Set([...groups.flatMap(([,items])=>items.map(([route])=>route)),'log','detail','settings','profile','onboarding']);
-const collapsedGroups = new Set();
+const collapsedGroups = new Set(['More tools']);
 routeNames.add('catalogue');
 let compact=false,accountMessage='';
 const profile=()=>all('settings')[0]||{};
@@ -110,17 +106,7 @@ function titleFor() {
  return groups.flatMap(([,items])=>items).find(([route])=>route===state.route)?.[1]||
   ({log:'Log a paper',detail:'Paper details',settings:'Settings & backup',profile:'Student profile'})[state.route]||'Dashboard';
 }
-function navigation() {
- const destination=({log:'papers',detail:'papers',onboarding:'home'})[state.route]||state.route;
- return groups.map(([label,items])=>{
-  const active=items.some(([route])=>route===destination);
-  return `<details class="nav-group${active?' current-group':''}" data-group="${label}" ${compact||active||!collapsedGroups.has(label)?'open':''}><summary>${label}${icon('arrow')}</summary><div>${items.map(([route,title,symbol])=>{
-   const current=route===destination;
-   const due=route==='review'?dueMistakes().length+filteredBookmarks().filter(b=>b.reviewOn&&b.reviewOn<=localDate()).length:0;
-   return `<button data-route="${route}" class="nav-item ${current?'active':''}" ${current?`aria-current="${route===state.route?'page':'location'}"`:''} aria-label="${title}${due?` ${due} due`:''}" title="${title}">${icon(symbol)}<span>${title}</span> ${due?`<b aria-hidden="true">${due}</b>`:''}</button>`;
-  }).join('')}</div></details>`;
- }).join('');
-}
+const subjectEntries=()=>activeSubjects().map(s=>[s,SUBJECTS[s].name+' '+s,'subject-'+s]);
 function trackWorkspaceTab(){
  if(!state.tabs){
   try{state.tabs=JSON.parse(sessionStorage.getItem(tabKey()));}catch{}
@@ -138,27 +124,11 @@ function workspaceTabs(){
    (state.tabs.length>1?button(icon('close'),'close-workspace-tab','quiet','data-index="'+index+'" aria-label="Close '+esc(tab.title)+' tab"'):'')+'</div>';
  }).join('')+'</nav>';
 }
-function shell(content) {
- const collapsed=compact?' sidebar-compact':'';
- const account=store.mode==='cloud'?namedAccount()||store.session?.user?.email||'Cloud workspace':'On this device';
- return `<div class="app-frame${collapsed}"><div id="workspace-navigation" class="sidebar ${state.menu?'open':''}" ${state.menu?'role="dialog" aria-modal="true" aria-label="Workspace navigation"':'role="complementary" aria-label="Workspace sidebar"'}>
- <a class="brand" href="${workspacePath()}#home" aria-labelledby="workspace-brand-label">${icon('book')}<span id="workspace-brand-label">Cambridge Revision <small>Study workspace</small></span></a>
- ${state.menu?button(icon('close'),'menu','quiet icon-button mobile-only','id="close-navigation" aria-label="Close navigation" title="Close navigation"'):''}
- <nav aria-label="Main navigation">${navigation()}</nav>
- <div class="sidebar-bottom">
- <button class="nav-item ${state.route==='profile'?'active':''}" ${state.route==='profile'?'aria-current="page"':''} data-route="profile" title="Student profile" aria-label="Student profile">${icon('book')}<span>Profile</span></button>
- <button class="nav-item ${state.route==='settings'?'active':''}" ${state.route==='settings'?'aria-current="page"':''} data-route="settings" title="Settings &amp; backup" aria-label="Settings &amp; backup">${icon('settings')}<span>Settings &amp; backup</span></button>
- <button class="nav-item" data-action="toggle-theme" title="Switch appearance" aria-label="Switch appearance">${icon('moon')}<span>Appearance</span></button>
- ${store.mode==='cloud'?'<button class="nav-item" data-action="signout" title="Sign out" aria-label="Sign out">'+icon('arrow')+'<span>Sign out</span></button>':''}
- <div class="sidebar-account">${esc(account)}</div>
- </div></div>
- ${state.menu?'<button class="menu-scrim" data-action="menu" aria-label="Close navigation" tabindex="-1"></button>':''}
- <div class="workspace" ${state.menu?'inert':''}><header class="topbar">
- ${button(icon('menu'),'menu','icon-button mobile-only','aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="'+state.menu+'"')}
- ${button(icon('menu'),'compact-menu','icon-button desktop-collapse','aria-label="'+(compact?'Expand':'Collapse')+' sidebar" aria-controls="workspace-navigation" aria-expanded="'+!compact+'"')}
- <div class="breadcrumbs"><span>Workspace</span><span>/</span><strong>${titleFor()}</strong></div>
- <div class="top-actions"><button class="storage-status" data-action="auth" aria-label="${store.mode==='cloud'?'Cloud':'Local'} storage and account">${icon(store.mode==='cloud'?'cloud':'check')}<span>${store.mode==='cloud'?'Cloud':'Local'}</span></button>${state.route==='log'?'':button(icon('plus')+' Log paper','log','primary')}</div></header>
- ${workspaceTabs()}<main id="main" tabindex="-1">${content}<footer><span>Cambridge Revision</span><span>Independent AS &amp; A Level study workspace</span></footer></main></div></div>`;
+function shell(content){
+ const cloud=store.mode==='cloud';
+ return workspaceShell({state,icon,esc,button,compact,cloud,collapsed:collapsedGroups,
+  subjects:subjectEntries(),account:cloud?namedAccount()||store.session?.user?.email||'Cloud workspace':'On this device',
+  due:dueMistakes().length,title:titleFor(),path:workspacePath(),tabs:workspaceTabs()},content);
 }
 let disposeLanding;
 function render() {
@@ -178,10 +148,12 @@ function render() {
  }
  if(state.subject!=='all'&&!activeSubjects().includes(state.subject))state.subject='all';
  if(state.route==='practice'&&state.practice?.timed!==false&&state.practice&&!state.practice.startedAt&&!state.practice.feedback)state.practice.startedAt=Date.now();
- const pages={home,papers,'saved-papers':()=>paperHub(libraryView(viewContext())),history:historyPage,log:wizard,detail:detailPage,mistakes:mistakesPage,review:reviewPage,analytics:analyticsPage,syllabus:syllabusPage,boundaries:boundariesPage,calculator:calculatorPage,exams:examsPage,bank:()=>paperHub(bankPage()),catalogue:papers,builder:()=>paperHub(builderView({...viewContext(),customPapers:customPapers(),sourcePreview},availableQuestions(),builderDraft())),mcq:()=>paperHub(mcqPage()),practice:practicePage,settings:settingsPage,profile:profilePage,onboarding:onboardingPage,plan:planPage,bookmarks:bookmarksPage,calendar:()=>calendarView({...viewContext(),events:events(),planned:planned(),plans:syllabusPlans().filter(inScope)}),'syllabus-plan':()=>syllabusPlansView(viewContext(),syllabusPlans().filter(inScope))};
+ const pages={home,overview,papers,'saved-papers':()=>paperHub(libraryView(viewContext())),history:historyPage,log:wizard,detail:detailPage,mistakes:mistakesPage,review:reviewPage,analytics:analyticsPage,syllabus:syllabusPage,boundaries:boundariesPage,calculator:calculatorPage,exams:examsPage,bank:()=>paperHub(bankPage()),catalogue:papers,builder:()=>paperHub(builderView({...viewContext(),customPapers:customPapers(),sourcePreview},availableQuestions(),builderDraft())),mcq:()=>paperHub(mcqPage()),practice:practicePage,settings:settingsPage,profile:profilePage,onboarding:onboardingPage,plan:planPage,bookmarks:bookmarksPage,calendar:()=>calendarView({...viewContext(),events:events(),planned:planned(),plans:syllabusPlans().filter(inScope)}),'syllabus-plan':()=>syllabusPlansView(viewContext(),syllabusPlans().filter(inScope))};
  trackWorkspaceTab();
  const tabScroll=$('.workspace-tabs')?.scrollLeft||0;
+ const railScroll=$('.cr-rail')?.scrollTop||0;
  $('#app').innerHTML=shell((pages[state.route]||home)());
+ $('.cr-rail').scrollTop=railScroll;
  const tabStrip=$('.workspace-tabs');
  const currentTab=$('.workspace-tab[data-current]');
  if(tabStrip&&currentTab){
@@ -190,8 +162,7 @@ function render() {
   if(current.left<strip.left)tabStrip.scrollLeft+=current.left-strip.left;
   if(current.right>strip.right)tabStrip.scrollLeft+=current.right-strip.right;
  }
- const activeTab=$('.workspace-tab[data-current]');
- if(activeTab)activeTab.scrollIntoView({block:'nearest',inline:'nearest'});
+
  const shortcuts=$('[data-overview-shortcuts]');
  if(shortcuts)bindPreviewTabs(shortcuts,index=>{state.overviewShortcut=index;});
  document.title=`${titleFor()} · Cambridge Revision`;
@@ -220,10 +191,27 @@ function viewContext(){
  return {state,esc,icon,subjectIcon,button,link,heading,filters,badge,pct,mins,date,scoped,all,activeSubjects,countdownText,localDate,input,select,topicName};
 }
 function home(){
+ const due=dueMistakes().sort((a,b)=>String(a.retryDate||'').localeCompare(b.retryDate||''));
+ const selected=due.find(m=>m.id===state.focusMistake)||due[0];
+ const attempt=get(selected?.attemptId);
+ const source=resourceLinks(questionById(selected?.questionId)||attempt||{}).find(([name])=>name==='Question paper');
+ let draft;
+ try{draft=JSON.parse(localStorage.getItem(workspaceKey())||'null');}catch{}
+ return todayView({...viewContext(),due,draft,full,
+  subjectName:s=>SUBJECTS[s]?SUBJECTS[s].name+' '+s:s,
+  topicLabel:m=>TOPICS.find(t=>t.id===m.topic)?.title||m.question||'Correction',
+  topicIds:s=>new Set(topicsFor(s,state.level).map(t=>t.id)),
+  source:source?`<a href="${esc(source[1])}" target="_blank" rel="noopener">View source paper</a>`:
+   attempt?.files?.some(f=>f.role==='Question paper')?button('View source paper','retry-paper','cr-link','data-id="'+esc(attempt.id)+'"'):'',
+  question:state.practice&&questionById(state.practice.ids[state.practice.index]),
+  bookmarks:filteredBookmarks().filter(b=>b.reviewOn&&b.reviewOn<=localDate()).length,
+  upcoming:planned().filter(p=>!p.done&&(!p.subject||inScope(p))).sort((a,b)=>a.date.localeCompare(b.date))[0]});
+}
+function overview(){
  const c=viewContext();
  const attempts=scoped('attempt'),due=dueMistakes(),activity=events();
  const dueBookmarks=filteredBookmarks().filter(b=>b.reviewOn&&b.reviewOn<=localDate()).length;
- const next=nextStudyTask({draft:Boolean(W||localStorage.getItem(workspaceKey())),due,
+ const next=nextStudyTask({draft:Boolean(localStorage.getItem(workspaceKey())),due,
   planned:planned().filter(p=>!p.done).sort((a,b)=>a.date.localeCompare(b.date)),attempts,questions:scoped('question'),dueBookmarks});
  return overviewView({...c,next,activity,dueBookmarks,streak:studyStreak(activity)});
 }
@@ -255,7 +243,7 @@ function historyPage(){
  if(h.sort==='duration')activity.sort((a,b)=>(b.type==='Review'?0:b.record.minutes||0)-(a.type==='Review'?0:a.record.minutes||0));
  if(h.sort==='best'||h.sort==='worst')activity.sort((a,b)=>score(a)===null?(score(b)===null?0:1):score(b)===null?-1:(h.sort==='best'?-1:1)*(score(a)-score(b)));
  if(h.sort==='marks')activity.sort((a,b)=>(b.record.marks||0)-(a.record.marks||0));
- const draft=Boolean(W||localStorage.getItem(workspaceKey()));
+ const draft=Boolean(localStorage.getItem(workspaceKey()));
  const title=heading('Study history','Find saved attempts, focused study and corrections in date order.',button(icon('download')+' Export paper CSV','csv'));
  const resume=button(draft?'Resume paper draft':'Log a paper','log','primary')+
   button(state.practice?'Resume practice set':'Focused study','practice','quiet');
@@ -273,9 +261,9 @@ function historyFilters(){const h=state.history;return `<form id="history-filter
 function filteredHistory(){const h=state.history;let a=scoped('attempt').filter(a=>(!h.component||h.component==='all'||a.paper[0]===h.component)&&(!h.year||a.year==h.year)&&(!h.series||h.series==='all'||a.series===h.series)&&(!h.timed||h.timed==='all'||a.timed===(h.timed==='yes'))&&(!h.from||a.date>=h.from)&&(!h.to||a.date<=h.to)&&(h.min===''||h.min==null||percent(a)>=+h.min)&&(h.max===''||h.max==null||percent(a)<=+h.max));if(h.grade&&h.grade!=='all')a=a.filter(a=>h.grade==='unavailable'?!gradeFor(a,all('threshold')).grade:gradeFor(a,all('threshold')).grade===h.grade);a.sort((a,b)=>h.sort==='oldest'?a.date.localeCompare(b.date):h.sort==='duration'?(b.minutes||0)-(a.minutes||0):h.sort==='marks'?b.marks-a.marks:h.sort==='best'?percent(b)-percent(a):h.sort==='worst'?percent(a)-percent(b):b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));return a;}
 function attemptNumber(a){return all('attempt').filter(p=>paperCode(p)===paperCode(a)).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))).findIndex(p=>p.id===a.id)+1;}
 function historyTable(attempts){if(!attempts.length)return empty('No paper attempts here yet.','Log a paper, or adjust your filters to find an earlier attempt.','Log a paper','log');return `<div class="table-caption"><span>${attempts.length} attempts · full and partial scores are labelled separately</span></div><div class="table-wrap"><table><thead><tr>${['Date','Subject','Paper','Marks','Percentage','Grade','Time','Difficulty','Attempt',''].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${attempts.map(a=>{const g=gradeFor(a,all('threshold'));return `<tr><td>${date(a.date)}<small>${a.level} · ${a.scope==='partial'?'Partial':'Full paper'}</small></td><td>${badge(a.subject)}</td><td><strong>${paperCode(a)}</strong><small>${esc(component(a)?.[0])}</small></td><td>${a.marks}/${a.max}</td><td><strong>${pct(percent(a))}</strong>${a.scope==='partial'?'<small>Attempted marks only</small>':''}</td><td><span class="grade ${g.grade?'':'unavailable'}" title="${esc(g.label)}">${g.grade||'Unavailable'}</span>${g.grade?`<small>${g.threshold.official?'Official component':'Manual estimate'}</small>`:''}</td><td>${mins(a.minutes)}<small>${a.timed?'Timed':'Untimed'}</small></td><td>${a.difficulty}/10</td><td>#${attemptNumber(a)}</td><td>${button('View details','detail','quiet','data-id="'+a.id+'"')}</td></tr>`;}).join('')}</tbody></table></div>`;}
-function newWizard(source=null,edit=false,navigate=true){const comp=source&&component(source);W=source?structuredClone(source):{id:uid(),kind:'attempt',subject:state.subject==='all'?defaultSubject():state.subject,level:state.level==='all'?'AS':state.level,paper:'12',series:'s',year:state.year,date:localDate(),marks:'',max:'',paperMax:'',minutes:'',elapsedMinutes:'',officialMinutes:'',difficulty:5,scope:'full',timed:false,examConditions:false,questionsAttempted:0,correct:0,partialCorrect:0,notes:'',struggled:'',files:[],questions:[],mistakes:[]};if(source&&!edit){delete W._cloudVersion;W.id=uid();W.date=localDate();W.marks='';W.minutes='';W.elapsedMinutes='';W.notes='';W.questions=[];W.mistakes=[];W.timer=null;W.createdAt=null;}else if(source&&edit)W.mistakes=all('mistake').filter(m=>m.attemptId===source.id).map(m=>structuredClone(m));W.step=source?2:0;W.editing=edit;W.mistakes||=[];activeTimer=W.timer||null;persistDraft();if(navigate)go('log');}
+function newWizard(source=null,edit=false,navigate=true){const comp=source&&component(source);W=source?structuredClone(source):{id:uid(),kind:'attempt',subject:state.subject==='all'?defaultSubject():state.subject,level:state.level==='all'?'AS':state.level,paper:'12',series:'s',year:state.year,date:localDate(),marks:'',max:'',paperMax:'',minutes:'',elapsedMinutes:'',officialMinutes:'',difficulty:5,scope:'full',timed:false,examConditions:false,questionsAttempted:0,correct:0,partialCorrect:0,notes:'',struggled:'',files:[],questions:[],mistakes:[]};if(source&&!edit){delete W._cloudVersion;W.id=uid();W.date=localDate();W.marks='';W.minutes='';W.elapsedMinutes='';W.notes='';W.questions=[];W.mistakes=[];W.timer=null;W.createdAt=null;}else if(source&&edit)W.mistakes=all('mistake').filter(m=>m.attemptId===source.id).map(m=>structuredClone(m));W.step=source?2:0;W.editing=edit;W.mistakes||=[];activeTimer=W.timer||null;if(source)persistDraft();if(navigate)go('log');}
 function persistDraft(){if(W)try{localStorage.setItem(workspaceKey(),JSON.stringify(W));}catch{notify('Draft could not be cached. Save this attempt before leaving.','error');}}
-function captureWizard(){if(!W)return;const f=$('#wizard-form');if(!f)return;const data=new FormData(f);for(const [k,v]of data){if(k.startsWith('q-'))continue;W[k]=v;}for(const c of f.querySelectorAll('input[type="checkbox"]'))W[c.name]=c.checked;W.questions=(W.questions||[]).map((q,i)=>({...q,number:data.get(`q-number-${i}`)??q.number,max:+(data.get(`q-max-${i}`)??q.max),marks:+(data.get(`q-marks-${i}`)??q.marks),topic:data.get(`q-topic-${i}`)??q.topic}));for(const key of ['marks','max','paperMax','minutes','elapsedMinutes','officialMinutes','difficulty','questionsAttempted','correct','partialCorrect','year'])if(W[key]!==''&&W[key]!=null)W[key]=+W[key];persistDraft();}
+function captureWizard(){if(!W)return;const f=$('#wizard-form');if(!f||(!W.step&&!W.files.length&&!W.timer&&!W.questionUrl&&!localStorage.getItem(workspaceKey())))return;const data=new FormData(f);for(const [k,v]of data){if(k.startsWith('q-'))continue;W[k]=v;}for(const c of f.querySelectorAll('input[type="checkbox"]'))W[c.name]=c.checked;W.questions=(W.questions||[]).map((q,i)=>({...q,number:data.get(`q-number-${i}`)??q.number,max:+(data.get(`q-max-${i}`)??q.max),marks:+(data.get(`q-marks-${i}`)??q.marks),topic:data.get(`q-topic-${i}`)??q.topic}));for(const key of ['marks','max','paperMax','minutes','elapsedMinutes','officialMinutes','difficulty','questionsAttempted','correct','partialCorrect','year'])if(W[key]!==''&&W[key]!=null)W[key]=+W[key];persistDraft();}
 function wizard(){if(!activeSubjects().length)return heading('Choose your subjects first.','Add a subject before logging a paper.')+empty('Your STEM workspace starts here.','Add a subject and its syllabus.','Add subject','new-subject');if(!W){try{W=JSON.parse(localStorage.getItem(workspaceKey())||'null');activeTimer=W?.timer||null;}catch{}if(!W)newWizard(null,false,false);}const steps=['Upload','Identify','Performance','Questions & mistakes','Save & analyse'];let content='';
 if(W.step===0)content=`<h2>Keep the paper with your progress.</h2><p>Add a question paper PDF, then attach the mark scheme, your answers or an examiner report.</p>${uploadZone()}<div id="upload-status" role="status"></div>${W.questionUrl?'<div class="button-row">'+questionLinks(W)+'</div>':''}${fileList(W.files,true)}<p class="small muted">PDF, PNG, JPEG or WebP · 20 MB per file · files are stored in ${store.mode==='cloud'?'your private Supabase bucket':'this browser’s database'}. Uploaded files are reusable across attempts.</p>`;
 if(W.step===1)content=`<h2>Check the paper details.</h2><p>Filename recognition is a starting point. Confirm the paper’s cover before continuing.</p>${W.recognition?`<div class="notice">${esc(W.recognition)}</div>`:''}<div class="form-grid">${select('Subject','subject',subjectOptions(),W.subject,'required')}${select('Stage studied','level',['AS','A2'],W.level)}${input('Paper code (component + variant)','paper',W.paper,'text','pattern="[0-9]{2}" maxlength="2" required placeholder="12"')}${select('Examination series','series',Object.entries(SERIES),W.series)}${input('Examination year','year',W.year,'number','min="2000" max="2100" required')}${input('Official duration (minutes)','officialMinutes',W.officialMinutes,'number','min="1" placeholder="Confirm from cover"')}</div><div class="notice subtle">${COMPONENTS[W.subject]?.[W.paper?.[0]]?`Syllabus reference: ${component(W)[0]} · ${component(W)[1]} marks · ${component(W)[2]} minutes. `:''}Paper cover details take precedence. ${W.series==='m'?'Cambridge’s m filename code normally means February/March; s means May/June.':''}</div>`;
@@ -317,7 +305,7 @@ function mistakeCard(m){
  const history=m.corrections?.length?`<details class="correction-history"><summary>${m.corrections.length} earlier correction${m.corrections.length===1?'':'s'}</summary>
   ${m.corrections.map(c=>`<p><strong>${esc(new Date(c.at).toLocaleString('en-GB'))}</strong></p><p class="preserve">${esc(c.correctAnswer||c.explanation)}</p>`).join('')}</details>`:'';
  return `<article class="mistake-card correction-entry">
-  <header class="correction-heading"><div>${badge(m.subject)}<h3>Question ${esc(m.question)}</h3><p>${esc(topicName(m.topic))}</p></div>
+  <header class="correction-heading"><div>${badge(m.subject)}<h3>${esc(questionLabel(m.question))}</h3><p>${esc(topicName(m.topic))}</p></div>
   <div class="correction-result"><strong>${lost}</strong><span class="pill ${m.corrected?'success':''}">${m.corrected?'Corrected':'To revisit'}</span></div></header>
   <div class="mistake-category">${esc(m.category)}</div><p class="preserve">${esc(m.explanation)}</p>
   <div class="button-row">${button('Retry this question','retry','primary',`data-id="${m.id}"`)}
@@ -397,7 +385,7 @@ function analyticsPage(){
  const filterForm=`<form id="analytics-filters" class="analytics-filters">${select('Date range','range',[['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days'],['all','All time'],['custom','Custom dates']],state.range)}${select('Component','component',[['all','All components'],...[1,2,3,4,5,6].map(p=>[p,'Paper '+p])],state.component)}${state.range==='custom'?input('From','from',state.from,'date')+input('To','to',state.to,'date'):''}<button class="btn">Apply</button></form>`;
  if(!a.length&&!ms.length&&!ss.length) return title+filters()+filterForm+
   studyFolio('No activity in this selection','Try another subject, component or date range.',button('Log a paper','log','primary'));
- return title+filters()+filterForm+paperJourneyView(viewContext(),a,ms)+`<section class="metrics analytics-metrics analytics-summary">${metric('Papers completed',s.count,`${s.partial} partial attempts excluded`)}${metric('Marks earned / available',`${fmt(s.earned)} / ${fmt(s.available)}`,'Totals, not a raw-mark average')}${metric('Average percentage',pct(s.avg),'Equal weight per completed attempt')}</section><details class="folio-section analytics-evidence"><summary>More performance measures</summary><section class="metrics analytics-metrics">${metric('Most recent score',pct(s.latest))}${metric('Best paper score',pct(s.best))}${metric('Average working time',mins(s.avgTime))}${metric('Total study time',mins(s.totalTime))}${metric('Recorded mistakes',s.mistakes)}${metric('Corrected mistakes',s.corrected)}${metric('Performance trend',s.trend==null?'—':`${s.trend>=0?'+':''}${fmt(s.trend)} pp`,'Latest 3 vs previous 3 papers')}</section></details><section class="panel"><div class="section-heading"><div><h2>Marks over time</h2><p>Solid: attempts · dashed: 3-attempt moving average within each component.</p></div><span class="pill">Full papers only</span></div><div class="performance-plot" tabindex="0" role="region" aria-label="Paper scores over time">${lineChart(a,true,{width:900,height:340,left:96,right:44,top:28,bottom:56,axisLabelX:76})}</div><p class="small muted">Each subject/component has its own line. Hover or focus a point for the date, paper and score.</p></section><div class="chart-grid"><section class="panel"><h2>Time vs performance</h2>${scatter(a)}</section><section class="panel"><h2>Component grade distribution</h2>${gradeBars(a,all('threshold'))}</section><section class="panel"><h2>Marks lost by topic</h2>${bars(lostTopics.slice(0,8).map(t=>({label:t.title,value:t.lost,color:SUBJECTS[t.subject].color})))}</section><section class="panel"><h2>Marks lost by mistake type</h2>${bars(mistakesByCategory)}</section><section class="panel"><h2>AS vs A2</h2>${bars(['AS','A2'].map(level=>({label:`${level} completed papers`,value:a.filter(p=>p.level===level&&full(p)).length})))}<div class="split"><span>AS average</span><strong>${pct(average(a.filter(p=>p.level==='AS'&&full(p)).map(percent)))}</strong></div><div class="split"><span>A2 average</span><strong>${pct(average(a.filter(p=>p.level==='A2'&&full(p)).map(percent)))}</strong></div></section></div>${activityCalendar(studyEvents(a,ss,ms),viewContext(),91)}<section class="panel"><h2>Topic mastery</h2><p>Measured accuracy and your confidence are separate signals.</p>${topics.filter(t=>t.attempted).length?`<div class="table-wrap"><table><thead><tr><th>Topic</th><th>Questions / practice attempts</th><th>Measured accuracy</th><th>Confidence</th><th>Marks lost</th></tr></thead><tbody>${topics.filter(t=>t.attempted).map(t=>`<tr><td>${esc(topicName(t.id))}</td><td>${t.attempted}</td><td>${pct(t.accuracy)}</td><td>${all('topic').find(r=>r.topicId===t.id)?.confidence||'—'}/5</td><td>${t.lost}</td></tr>`).join('')}</tbody></table></div>`:empty('Practice will reveal the pattern.','Link question marks to syllabus topics to measure accuracy.')}</section>`;}
+ return title+filters()+filterForm+paperJourneyView(viewContext(),a,ms)+`${s.count?`<section class="metrics analytics-metrics analytics-summary">${metric('Papers completed',s.count,`${s.partial} partial attempts excluded`)}${metric('Marks earned / available',`${fmt(s.earned)} / ${fmt(s.available)}`,'Totals, not a raw-mark average')}${metric('Average percentage',pct(s.avg),'Equal weight per completed attempt')}</section><details class="folio-section analytics-evidence"><summary>More performance measures</summary><section class="metrics analytics-metrics">${metric('Most recent score',pct(s.latest))}${metric('Best paper score',pct(s.best))}${metric('Average working time',mins(s.avgTime))}${metric('Total study time',mins(s.totalTime))}${metric('Recorded mistakes',s.mistakes)}${metric('Corrected mistakes',s.corrected)}${metric('Performance trend',s.trend==null?'—':`${s.trend>=0?'+':''}${fmt(s.trend)} pp`,'Latest 3 vs previous 3 papers')}</section></details><section class="panel"><div class="section-heading"><div><h2>Marks over time</h2><p>Solid: attempts · dashed: 3-attempt moving average within each component.</p></div><span class="pill">Full papers only</span></div><div class="performance-plot" tabindex="0" role="region" aria-label="Paper scores over time">${lineChart(a,true,{width:900,height:340,left:96,right:44,top:28,bottom:56,axisLabelX:76})}</div><p class="small muted">Each subject/component has its own line. Hover or focus a point for the date, paper and score.</p></section><div class="chart-grid"><section class="panel"><h2>Time vs performance</h2>${scatter(a)}</section><section class="panel"><h2>Component grade distribution</h2>${gradeBars(a,all('threshold'))}</section></div>`:`<p class="notice">Complete a full paper to see score trends. ${ss.length} practice attempts · ${ms.length} recorded mistakes.</p>`}<div class="chart-grid">${lostTopics.length?`<section class="panel"><h2>Marks lost by topic</h2>${bars(lostTopics.slice(0,8).map(t=>({label:t.title,value:t.lost,color:SUBJECTS[t.subject].color})))}</section>`:""}${mistakesByCategory.length?`<section class="panel"><h2>Marks lost by mistake type</h2>${bars(mistakesByCategory)}</section>`:""}${s.count?`<section class="panel"><h2>AS vs A2</h2>${bars(['AS','A2'].map(level=>({label:`${level} completed papers`,value:a.filter(p=>p.level===level&&full(p)).length})))}<div class="split"><span>AS average</span><strong>${pct(average(a.filter(p=>p.level==='AS'&&full(p)).map(percent)))}</strong></div><div class="split"><span>A2 average</span><strong>${pct(average(a.filter(p=>p.level==='A2'&&full(p)).map(percent)))}</strong></div></section>`:""}</div>${activityCalendar(studyEvents(a,ss,ms),viewContext(),91)}<section class="panel"><h2>Topic mastery</h2><p>Measured accuracy and your confidence are separate signals.</p>${topics.filter(t=>t.attempted).length?`<div class="table-wrap"><table><thead><tr><th>Topic</th><th>Questions / practice attempts</th><th>Measured accuracy</th><th>Confidence</th><th>Marks lost</th></tr></thead><tbody>${topics.filter(t=>t.attempted).map(t=>`<tr><td>${esc(topicName(t.id))}</td><td>${t.attempted}</td><td>${pct(t.accuracy)}</td><td>${all('topic').find(r=>r.topicId===t.id)?.confidence||'—'}/5</td><td>${t.lost}</td></tr>`).join('')}</tbody></table></div>`:empty('Practice will reveal the pattern.','Link question marks to syllabus topics to measure accuracy.')}</section>`;}
 function syllabusPage(){const subject=state.subject==='all'?defaultSubject():state.subject,settings=all('settings')[0]||{},route=settings.routes?.[subject]||Object.keys(ROUTES[subject]).at(-1),cs=ROUTES[subject][route],ts=topicsFor(state.subject,state.level,state.subject==='all'?null:cs).filter(t=>activeSubjects().includes(t.subject));return heading('Know what you know. Find what needs work.','Track the numbered topics and practical skills in your selected 2026–2027 syllabus.')+filters()+`<form id="syllabus-settings" class="analytics-filters">${select('Examination year','year',[2026,2027],settings.year||state.year)}${activeSubjects().includes('9709')?select('Mathematics examination route','mathRoute',Object.keys(ROUTES['9709']),settings.routes?.['9709']||'A Level: P1 + P3 + P4 + P5'):''}${state.subject!=='all'&&state.subject!=='9709'?select('Qualification route','route',Object.keys(ROUTES[subject]),route):''}<button class="btn">Apply</button></form><div class="notice subtle">${state.subject==='all'?'All components are visible. Select a subject to apply its examination route.':`Showing components for ${esc(route)}.`} Confidence is self-reported; accuracy comes from recorded marks. <div class="source-links">${(state.subject==='all'?activeSubjects():[state.subject]).map(s=>`<a href="${syllabusSource(s,settings.year||state.year)}" target="_blank" rel="noopener">Official ${SUBJECTS[s].name} syllabus ${icon('arrow')}</a>`).join('')}</div></div><div class="table-caption">${ts.length} syllabus subtopics · expand a row to update your progress</div><div class="syllabus-list">${ts.map((t,i)=>{const p=all('topic').find(p=>p.topicId===t.id)||{},m=topicStats(t.id,all('attempt'),all('mistake'),all('session'));return `${mathsComponent(t)&&(!i||ts[i-1].subject!==t.subject||ts[i-1].component!==t.component)?`<h2 class="syllabus-component">${esc(mathsComponent(t))} <span>Paper ${t.component}</span></h2>`:''}<button class="syllabus-row" data-action="topic" data-topic="${t.id}"><span class="topic-status ${p.status==='Complete'?'done':''}">${p.status==='Complete'?icon('check'):''}</span><div><strong>${t.code} ${esc(t.title)}</strong><small>${SUBJECTS[t.subject].name} · P${t.components.join(' / P')} · ${t.level}</small></div><div><strong>${pct(m.accuracy)}</strong><small>${m.attempted} attempts</small></div><div><strong>${p.confidence?`${p.confidence}/5`:'—'}</strong><small>Confidence</small></div><div><strong>${m.lost}</strong><small>Marks lost</small></div><div><strong>${m.repeated}</strong><small>Mistakes</small></div><div><strong>${date(m.last)}</strong><small>Last practised</small></div><div><strong>${date(m.next)}</strong><small>Next review</small></div>${icon('edit')}</button>`;}).join('')}</div>`;}
 function boundariesPage(){
  const thresholds=scoped('threshold');
@@ -495,7 +483,7 @@ function syllabusPlanModal(id){
 function planPage(){
  const plans=[...planned()].sort((a,b)=>Number(a.done)-Number(b.done)||a.date.localeCompare(b.date));
  const exams=scoped('exam').filter(record=>new Date(record.datetime)>Date.now()).sort((a,b)=>a.datetime.localeCompare(b.datetime));
- const task=nextStudyTask({draft:Boolean(W||localStorage.getItem(workspaceKey())),due:dueMistakes(),planned:plans.filter(p=>!p.done),attempts:scoped('attempt'),questions:scoped('question')});
+ const task=nextStudyTask({draft:Boolean(localStorage.getItem(workspaceKey())),due:dueMistakes(),planned:plans.filter(p=>!p.done),attempts:scoped('attempt'),questions:scoped('question')});
  return heading('Study plan','Prepare around your exam dates and keep your next sessions in view.',button(icon('plus')+' Plan a session','plan-session','primary'))+
  `<section class="next-task"><div><h2>${esc(task.title)}</h2><p>${esc(task.copy)}</p>${task.action==='plan'?'':button(task.label,task.action,'primary')}</div>
  <div><span class="task-kicker">Revision goal</span><p class="preserve">${esc(profile().studyGoal)||'Add a goal to guide your study plan.'}</p>${link('Edit profile','profile')}</div></section>
@@ -593,8 +581,22 @@ function examModal(existing=null){const e=existing||{id:uid(),kind:'exam',subjec
 function localDateTime(d){const x=new Date(d);return localDate(x)+`T${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;}
 function questionModal(existing=null){const q=existing||{id:uid(),kind:'question',subject:state.subject==='all'?(activeSubjects().includes('9618')?'9618':defaultSubject()):state.subject,level:'AS',title:'',source:'original',reference:'',topic:'',max:4,difficulty:3,prompt:'',answer:'',attemptId:'',files:[]};if(!existing&&state.route==='bank'&&state.topical?.topic){const topic=TOPICS.find(t=>t.id===state.topical.topic);if(topic){q.subject=topic.subject;q.level=topic.level==='AS/A2'?(state.level==='A2'?'A2':'AS'):topic.level;q.topic=topic.id;}}dialogContext={record:q,files:[...(q.files||[])]};modal(existing?'Edit this practice question.':'Keep a useful question.',`<div class="form-grid">${input('Question title','title',q.title,'text','required')}${select('Subject','subject',subjectOptions(),q.subject)}${select('Stage','level',['AS','A2'],q.level)}${select('Source','source',[['original','Original practice'],['cambridge','Authentic Cambridge past paper']],q.source)}${input('Verified Cambridge paper / question reference','reference',q.reference,'text','placeholder="9709/12/M/J/25 Q2"')}${select('Link to a recorded attempt (optional)','attemptId',[['','No linked attempt'],...all('attempt').map(a=>[a.id,paperCode(a)])],q.attemptId)}${select('Syllabus topic','topic',topicOptions(q.subject,true,q.level),q.topic,'required')}${input('Maximum marks','max',q.max,'number','min="0.25" step="0.25" required')}${select('Difficulty estimate','difficulty',[1,2,3,4,5],q.difficulty)}</div>${textarea('Question / task','prompt',q.prompt,'required')}${textarea('Answer and self-marking guidance','answer',q.answer)}${select('Correct MCQ option','correctOption',[['','Written question'],...'ABCD'],q.correctOption||'')}${input('Question paper link','questionUrl',q.questionUrl,'url')}${input('Mark scheme link','schemeUrl',q.schemeUrl,'url')}<label class="field"><span>Optional question image / PDF</span><input type="file" id="question-files" accept="application/pdf,image/png,image/jpeg,image/webp" multiple></label><div id="modal-attachments"></div>`,'question','Save question');}
 function topicModal(id){const t=TOPICS.find(t=>t.id===id),p=all('topic').find(p=>p.topicId===id)||{id:uid(),kind:'topic',topicId:id,subject:t.subject,level:t.level,status:'Not started',confidence:0};dialogContext={record:p};const s=topicStats(id,all('attempt'),all('mistake'),all('session'));modal(esc(topicName(id)),`<p>${SUBJECTS[t.subject].name}${mathsComponent(t)?' · '+esc(mathsComponent(t)):''} · Paper ${t.components.join(' / ')} · ${t.level}</p><div class="form-grid">${select('Completion status','status',['Not started','Learning','Practising','Complete'],p.status)}${select('Self-reported confidence','confidence',[[0,'Not rated'],[1,'1 · Uncertain'],[2,'2 · Developing'],[3,'3 · Getting there'],[4,'4 · Confident'],[5,'5 · Very confident']],p.confidence)}</div><div class="notice subtle">Measured accuracy: ${pct(s.accuracy)} · ${s.attempted} attempts · ${s.lost} marks lost. Changing confidence does not change these results.</div>`,'topic','Save topic progress');}
-function retryModal(id){const m=get(id);if(!m)return;state.retry=id;state.revealed=false;modal(`Retry Q${esc(m.question)}`,`<p>${esc(topicName(m.topic))}</p><p>Try this question again before revealing the correction.</p><p class="preserve">${esc(m.prompt||get(m.questionId)?.prompt)||'Open the original paper and attempt the question shown below. Your previous working is hidden until you reveal the correction.'}</p>${questionLinks(questionById(m.questionId)||{},false)+(get(m.attemptId)?button('Open original paper','retry-paper','','data-id="'+m.attemptId+'"'):'')}${fileList(m.files)}<label class="field"><span>Your retry working</span><textarea id="retry-working" rows="6"></textarea></label><div id="retry-answer"></div>${button('Reveal correction','reveal-correction','primary')}`);}
-function showRetryAnswer(){const m=get(state.retry);if(!m)return;state.revealed=true;$('#retry-answer').innerHTML=`<div class="answer-block"><h3>Previous working</h3><p class="preserve">${esc(m.original)||'No previous working recorded.'}</p><h3>Correct working</h3><p class="preserve">${esc(m.correctAnswer)||'No correct working recorded yet.'}</p><h3>Remember next time</h3><p class="preserve">${esc(m.remember)}</p></div><p>How well did you recall it?</p><div class="button-row">${button('Again · 1 day','review-rating','','data-rating="again"')}${button('Good · next interval','review-rating','primary','data-rating="good"')}${button('Corrected','review-rating','','data-rating="easy"')}</div>`;}
+const questionLabel=value=>/^(?:Question\b|Q\d)/i.test(value)?value:'Question '+value;
+function retryModal(id){
+ const m=get(id);if(!m)return;
+ state.retry=id;state.revealed=false;
+ const q=questionById(m.questionId)||{};
+ const attached=get(m.attemptId)?.files?.some(f=>f.role==='Question paper');
+ modal('Retry · '+esc(questionLabel(m.question)),`<p>${esc(topicName(m.topic))}</p>
+  <p>Try this question again before revealing the correction.</p>
+  <p class="preserve">${esc(m.prompt||q.prompt||'')}</p>
+  ${sourcePreview(q,false,esc)}${questionLinks(q,false)}
+  ${attached?button('Open original paper','retry-paper','','data-id="'+esc(m.attemptId)+'"'):''}
+  ${fileList(m.files)}
+  <label class="field"><span>Your retry working</span><textarea id="retry-working" rows="6"></textarea></label>
+  <div id="retry-answer"></div>${button('Reveal correction','reveal-correction','primary')}`);
+}
+function showRetryAnswer(){const m=get(state.retry);if(!m)return;state.revealed=true;$('#retry-answer').innerHTML=`<div class="answer-block"><h3>Previous working</h3><p class="preserve">${esc(m.original)||'No previous working recorded.'}</p><h3>Correct working</h3><p class="preserve">${esc(m.correctAnswer)||'No correct working recorded yet.'}</p>${sourcePreview(questionById(m.questionId)||{},true,esc)}<h3>Remember next time</h3><p class="preserve">${esc(m.remember)}</p></div><p>How well did you recall it?</p><div class="button-row">${button('Again · 1 day','review-rating','','data-rating="again"')}${button('Good · next interval','review-rating','primary','data-rating="good"')}${button('Corrected','review-rating','','data-rating="easy"')}</div>`;}
 function updateTimerDisplay(){const mcqClock=$('[data-mcq-clock]'),p=state.practice;if(mcqClock&&p?.test&&!p.test.graded){const remaining=Math.max(0,p.test.deadline-Date.now());mcqClock.textContent=timeText(Math.ceil(remaining/1000)*1000)+' remaining';if(!remaining&&!p.test.submitting&&!busy)run(()=>gradeMcqTest(p));}if(W?.timer){const v=timerValues(W.timer);if($('[data-timer-active]'))$('[data-timer-active]').textContent=timeText(v.activeMs);if($('[data-timer-elapsed]'))$('[data-timer-elapsed]').textContent='Elapsed '+timeText(v.elapsedMs);}for(const e of document.querySelectorAll('[data-countdown]'))e.textContent=countdownText(e.dataset.countdown);if(state.practice&&$('[data-practice-time]'))$('[data-practice-time]').textContent=mins(practiceMinutes(state.practice));}
 function transferMessage({saved,unchanged,conflicts},verb){
  return saved+' '+verb+', '+unchanged+' already present.'+(conflicts?' '+conflicts+' in Cloud conflicts.':'');
@@ -653,8 +655,37 @@ if(type==='bookmark'){
 }
 if(type==='topic'){await save({...record,status:d.status,confidence:+d.confidence});closeModal();render();notify('Topic progress saved. Measured accuracy is unchanged.');}}
 
-document.addEventListener('click',e=>{if(e.target.closest('.skip')){e.preventDefault();$('#main')?.focus();return;}const route=e.target.closest('[data-route]'),subject=e.target.closest('[data-subject]'),level=e.target.closest('[data-level]'),sg=e.target.closest('[data-subject-go]');if(route){closeModal();go(route.dataset.route);return;}if(subject){closeModal();state.subject=subject.dataset.subject;state.component='all';state.dashboardComponent='';state.selected=[];render();return;}if(level){state.level=level.dataset.level;state.dashboardComponent='';render();return;}if(sg){state.subject=sg.dataset.subjectGo;go('syllabus');return;}const el=e.target.closest('[data-action]');if(!el)return;const a=el.dataset.action,id=el.dataset.id;if(a==='close-dialog'){closeModal();return;}run(async()=>{
+document.addEventListener('click',e=>{if(e.target.closest('.skip')){e.preventDefault();$('#main')?.focus();return;}const route=e.target.closest('[data-route]'),subject=e.target.closest('[data-subject]'),level=e.target.closest('[data-level]'),sg=e.target.closest('[data-subject-go]');if(route){closeModal();go(route.dataset.route);return;}if(subject){closeModal();state.subject=subject.dataset.subject;state.component='all';state.dashboardComponent='';state.selected=[];render();return;}if(level){state.level=level.dataset.level;state.dashboardComponent='';render();return;}if(sg){closeModal();state.component='all';state.dashboardComponent='';state.selected=[];state.subject=sg.dataset.subjectGo;go('syllabus');return;}const el=e.target.closest('[data-action]');if(!el)return;const a=el.dataset.action,id=el.dataset.id;if(a==='close-dialog'){closeModal();return;}run(async()=>{
 if(!activeSubjects().length&&['log','new-mistake','new-exam','new-question','new-threshold','practice-selected'].includes(a)){addSubjectModal();return;}
+if(a==='workspace-search'){openSearch({modal,subjects:subjectEntries(),icon,esc});return;}
+if(a==='clear-scope'){state.subject='all';state.component='all';state.dashboardComponent='';state.selected=[];render();$('#main')?.focus();return;}
+if(a==='today-papers'){
+ state.catalogue={subject:state.subject==='all'?'':state.subject,stage:state.level==='all'?'':state.level};state.cataloguePage=1;
+ go('papers');return;
+}
+if(a==='today-bank'){
+ state.topical={subject:state.subject==='all'?state.topical?.subject:state.subject,stage:state.level==='all'?'':state.level};
+ state.topicalId=null;state.topicalAnswer=false;go('bank');return;
+}
+if(a==='inspect-mistake'){
+ state.focusMistake=id;render();$('.cr-inspector')?.focus();return;
+}
+if(a==='read-paper'){
+ const paper=paperCatalogue.find(p=>paperCode(p)===el.dataset.paper);
+ if(!paper)return;
+ const files=resourceLinks(paper);
+ const showFile=index=>{
+  const [label,url]=files[index];
+  modal(esc(paperCode(paper)),`<div class="cr-reader">
+   <div class="button-row">${files.map(([name],i)=>button(name,'reader-switch',i===index?'primary':'',`data-index="${i}" aria-pressed="${i===index}"`)).join('')}
+   <a href="${esc(url)}" target="_blank" rel="noopener">Open PDF in new tab</a></div>
+   <iframe title="${esc(label)}" referrerpolicy="no-referrer" src="${esc(url)}"></iframe>
+   <small>If the archive blocks the preview, open the PDF in a new tab.</small></div>`);
+  for(const tab of document.querySelectorAll('.cr-reader button'))tab.onclick=()=>{showFile(+tab.dataset.index);$('.cr-reader [aria-pressed=true]')?.focus();};
+ };
+ if(files.length)showFile(0);
+ return;
+}
 if(a==='reload-cloud'){await loadRecords();render();notify('Cloud records refreshed.');return;}
 if(a==='cloud-conflicts'){await showCloudConflicts();return;}
 if(a==='export-conflict'){const data=await exportConflict(id);download('cambridge-conflict-'+localDate()+'.json',JSON.stringify(data));return;}
@@ -699,7 +730,7 @@ if(a==='catalogue-filter'||a==='catalogue-reset'||a==='catalogue-page'){
 if(a==='catalogue-log'){
  const paper=paperCatalogue.find(item=>paperCode(item)===el.dataset.paper);
  if(!paper)return;
- if(W||localStorage.getItem(workspaceKey())){
+ if(localStorage.getItem(workspaceKey())){
   go('log');notify('Your existing draft is open. Finish it before starting a new paper.');return;
  }
  if(!activeSubjects().includes(paper.subject)){addSubjectModal();return;}
@@ -795,7 +826,7 @@ if(a==='session-details'){const s=get(id);if(s?.kind==='session')modal(esc(s.tit
 if(a==='set-theme'){window.revisionAppearance.set(el.dataset.themeValue);const choice=el.dataset.themeValue;render();document.querySelector('[data-theme-value="'+choice+'"]')?.focus();}
 else if(a==='toggle-theme'){window.revisionAppearance.set(document.documentElement.dataset.theme==='black'?'blue':'black');render();}
 else if(a==='menu'){state.menu=!state.menu;render();(state.menu?$('#close-navigation'):$('.topbar [data-action="menu"]'))?.focus();}
-else if(a==='log'){if(W||localStorage.getItem(workspaceKey()))go('log');else newWizard();}
+else if(a==='log'){if(localStorage.getItem(workspaceKey()))go('log');else newWizard();}
 else if(routeNames.has(a)&&a!=='detail'){closeModal();go(a);}
 else if(a==='detail')go('detail',id);
 else if(a==='auth')authModal();
@@ -828,7 +859,7 @@ else if(a==='new-mistake')mistakeModal(null,el.dataset.attempt);
 else if(a==='edit-mistake')mistakeModal(get(id));
 else if(a==='edit-draft-mistake')mistakeModal(W.mistakes.find(m=>m.id===id),W.id);
 else if(a==='retry')retryModal(id);
-else if(a==='retry-paper'){const m=get(state.retry),f=get(id)?.files.find(f=>f.role==='Question paper');if(f)await openFile(f);else notify('The original question paper is not attached.','error');}
+else if(a==='retry-paper'){const f=get(id)?.files?.find(f=>f.role==='Question paper');if(f)await openFile(f);else notify('The original question paper is not attached.','error');}
 else if(a==='reveal-correction')showRetryAnswer();
 else if(a==='review-rating'){const m=get(state.retry);const next=nextReview(m,el.dataset.rating);next.reviewHistory.at(-1).working=$('#retry-working')?.value||'';await save(next);closeModal();render();notify('Review saved. The next interval has been scheduled.');}
 else if(a==='match-threshold'){const p=get(id);thresholdModal({id:uid(),kind:'threshold',subject:p.subject,scope:'component',level:p.level==='A2'?'A Level':'AS',paper:p.paper,year:p.year,series:p.series,max:p.max,values:{},official:false,sourceUrl:'',optionCode:'',route:'',files:[]});}
@@ -985,7 +1016,20 @@ async function printBuilder(draft,markScheme){
 }
 function startPractice(ids,timed=true,mode='mixed',test=null){
  if(!ids.length)return;
- if(state.practice){go('practice');notify('Finish or clear the current practice set before starting another.');return;}
+ if(state.practice?.test?.graded)state.practice=null;
+ if(state.practice){
+  const current=state.practice;
+  const duration=test?test.deadline-Date.now():0;
+  confirmCallback=()=>{
+   closeModal();state.practice=null;
+   if(test)test.deadline=Date.now()+duration;
+   startPractice(ids,timed,mode,test);
+  };
+  modal('Unfinished practice',`<p>${esc(questionById(current.ids[current.index])?.title)} · Question ${current.index+1} of ${current.ids.length}</p>
+   <p>Starting this set will discard the unfinished set. Saved results and corrections are kept.</p>
+   <div class="dialog-actions">${button('Cancel','close-dialog')}${link('Resume current set','practice')}${button('Discard and start new set','confirm','danger')}</div>`);
+  return;
+ }
  state.practice={ids:[...ids],index:0,mode,test,startedAt:timed?Date.now():null,activeMs:0,timed,revealed:false,working:''};
  savePracticeDraft();
  go('practice');
@@ -1180,16 +1224,27 @@ function syncRoute(){
  state.menu=false;
  state.preview=null;
  render();
+ window.scrollTo({top:0,behavior:'instant'});
  $('#main')?.focus({preventScroll:true});
 }
 document.addEventListener('click',event=>{
- const group=event.target.closest('.nav-group > summary')?.parentElement;
+ const group=event.target.closest('.cr-group > summary')?.parentElement;
  if(!group||compact)return;
  if(group.open)collapsedGroups.add(group.dataset.group);
  else collapsedGroups.delete(group.dataset.group);
 });
+window.matchMedia('(min-width: 961px)').addEventListener('change',e=>{
+ if(e.matches&&state.menu){state.menu=false;render();$('.cr-resize')?.focus();}
+});
+document.addEventListener('change',event=>{
+ if(event.target.id!=='cr-level')return;
+ state.level=event.target.value;state.dashboardComponent='';render();$('#cr-level')?.focus();
+});
 document.addEventListener('keydown',event=>{
- if(!state.menu)return;
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'&&$('.cr-shell')&&!$('#dialog').open){
+  event.preventDefault();openSearch({modal,subjects:subjectEntries(),icon,esc});return;
+ }
+ if(!state.menu||$('#dialog').open)return;
  if(event.key==='Escape'){
   state.menu=false;
   render();
@@ -1216,6 +1271,6 @@ try{
  if(location.pathname.startsWith('/dashboard')&&[400,401,403].includes(e.status)){
   location.replace('/login');
  }else{
-  $('#app').innerHTML=publicShell(`<div class="folio-width account-layout"><section><h1>Your workspace could not be opened</h1><p>${esc(e.message)}</p><div class="button-row">${button('Try again','reload','primary')}<a class="btn" href="/login">Log in</a><a class="btn" href="/workspace">Open local workspace</a></div></section></div>`);
+  $('#app').innerHTML=publicShell(`<div class="folio-width account-layout"><section><h1>Your workspace could not be opened</h1>${store.mode==='cloud'||location.pathname.startsWith('/dashboard')?'<p>Cloud records could not be loaded. Check your connection and retry. The local workspace is separate and will only show work saved on this device.</p>':''}<p>${esc(e.message)}</p><div class="button-row">${button('Try again','reload','primary')}<a class="btn" href="/login">Log in</a><a class="btn" href="/workspace">Open local workspace</a></div></section></div>`);
  }
 }

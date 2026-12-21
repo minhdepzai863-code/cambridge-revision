@@ -137,8 +137,7 @@ export function catalogueView(c){
    'data-field="'+field+'" data-value="'+value+'" aria-pressed="'+((filters[field]||'')===String(value))+'"')).join('')+
   '</div></fieldset>';
  return '<section class="panel resource-panel"><h2>Find a paper</h2><form id="catalogue-filters" class="resource-filters">'+
-  select('Exam board','board',[['cambridge','Cambridge International']],'cambridge')+
-  select('Qualification','qualification',[['alevel','AS & A Level']],'alevel')+
+  '<small class="cr-course">Cambridge International · AS &amp; A Level</small>'+
   input('Search papers','search',filters.search,'search','placeholder="9702, 9709/11 or Pure Mathematics"')+
   select('Subject','subject',options('All subjects',subjects.map(code=>[code,SUBJECTS[code].name+' ('+code+')'])),filters.subject)+
   select('Stage','stage',options('AS + A2',['AS','A2']),filters.stage)+
@@ -158,7 +157,7 @@ export function catalogueView(c){
    const links=resourceLinks(p).map(([label,href])=>'<a class="btn quiet" href="'+esc(href)+'" target="_blank" rel="noopener" aria-label="'+label+' '+code+'">'+(label==='Question paper'?'QP':'MS')+'</a>').join(' ');
    return '<tr><td><strong>'+esc(code)+'</strong><small>'+esc(SUBJECTS[p.subject].name+' · '+p.label+' · '+SERIES[p.series]+' '+p.year)+'</small></td>'+
     '<td>'+p.level+'</td><td>'+p.max+'</td><td>'+logged.length+'</td><td>'+(scores.length?pct(Math.max(...scores)):'—')+
-    '</td><td><div class="catalogue-files">'+links+'</div></td><td>'+ (catalogQuestions.some(q=>q.reference.startsWith(code+' Q'))?button('Questions','catalogue-questions','quiet','data-paper="'+esc(code)+'" data-syllabus="'+p.subject+'" aria-label="Questions for '+esc(code)+'"'):'')+button('Log','catalogue-log','quiet','data-paper="'+esc(code)+'" aria-label="Log '+code+'"')+'</td></tr>';
+    '</td><td><div class="catalogue-files">'+links+button('Read','read-paper','quiet','data-paper="'+esc(code)+'" aria-label="Read '+esc(code)+'"')+'</div></td><td>'+ (catalogQuestions.some(q=>q.reference.startsWith(code+' Q'))?button('Questions','catalogue-questions','quiet','data-paper="'+esc(code)+'" data-syllabus="'+p.subject+'" aria-label="Questions for '+esc(code)+'"'):'')+button('Log','catalogue-log','quiet','data-paper="'+esc(code)+'" aria-label="Log '+code+'"')+'</td></tr>';
   }).join('')+'</tbody></table></div></section>'+
   '<section class="panel resource-panel"><h2>Official Cambridge paper collections</h2><div class="button-row">'+subjects.map(code=>'<a class="btn quiet" href="'+officialPapers(code)+'" target="_blank" rel="noopener">'+esc(SUBJECTS[code].name)+'</a>').join('')+'</div></section>';
 }
