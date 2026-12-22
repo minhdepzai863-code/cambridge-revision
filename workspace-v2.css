@@ -1,0 +1,185 @@
+/* Scope the new layout to signed-in and device workspaces. */
+.cr-shell {
+ display:grid;grid-template-columns:var(--cr-rail) minmax(0,1fr);min-height:100dvh;
+ background:var(--ground);color:var(--ink);font:var(--cr-body);
+}
+.cr-shell.cr-collapsed {--cr-rail:68px}
+.cr-shell :focus-visible,#dialog :focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+.cr-rail {
+ display:flex;flex-direction:column;background:var(--sidebar);padding:var(--cr-3);
+ position:sticky;top:0;height:100dvh;overflow:auto;scrollbar-width:thin;z-index:10;
+}
+.cr-brand {
+ display:flex;align-items:center;gap:var(--cr-5);min-height:72px;font:700 21px/26px var(--cr-font);
+ letter-spacing:-.45px;text-decoration:none;color:var(--ink);padding-left:20px;
+}
+.cr-rail .icon {width:21px;height:21px;flex:none}
+.cr-rail button,.cr-results button,.cr-group summary,.cr-bar > button {
+ display:flex;align-items:center;text-align:left;width:100%;gap:var(--cr-3);min-height:42px;
+ border:0;background:transparent;color:inherit;padding:6px 11px;
+ font:inherit;border-radius:var(--cr-radius);overflow-wrap:anywhere;
+}
+.cr-rail button[aria-current] {background:var(--selection);font-weight:600}
+.cr-rail button:hover,.cr-group summary:hover,.cr-bar button:hover,.cr-results button:hover {background:var(--hover)}
+.cr-rail button small,.cr-rail kbd {margin-left:auto;color:var(--muted);font:var(--cr-caption)}
+.cr-rail .cr-search {border:var(--cr-border);background:var(--surface);color:var(--muted);margin:8px 0 32px;min-height:40px}
+.cr-rail .cr-search .icon {color:var(--ink)}
+.cr-rail nav {flex:1}
+.cr-group {padding:6px 0 12px;border-bottom:var(--cr-border)}
+.cr-group:first-of-type {padding-top:10px}
+.cr-group summary {font-weight:600;padding:4px 8px;cursor:pointer;list-style:none;min-height:38px}
+.cr-group summary::-webkit-details-marker {display:none}
+.cr-group summary:after {content:"›";margin-left:auto}
+.cr-group[open] summary:after {transform:rotate(90deg)}
+.cr-group:last-child {border:0}
+.cr-preferences {border-top:var(--cr-border);padding:var(--cr-2) 0;display:flex;flex-wrap:wrap}
+.cr-preferences button {width:25%;justify-content:center}
+.cr-preferences button span {display:none}
+.cr-preferences button:first-child {width:100%;justify-content:flex-start}
+.cr-preferences button:first-child span {display:inline}
+.cr-rail .cr-close {position:absolute;right:8px;top:8px;width:42px}
+.cr-content {min-width:0}
+.cr-shell .topbar.cr-bar {
+ display:flex;align-items:center;gap:8px;height:59px;min-height:59px;padding:0 var(--cr-5);
+ border:0;border-bottom:var(--cr-border);background:var(--ground);box-shadow:none;
+ font:var(--cr-body);color:inherit;position:relative;top:auto;z-index:2;
+}
+.cr-shell .cr-bar > span {margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-shell .cr-bar button {width:auto;justify-content:center;min-width:36px;min-height:36px;padding:4px 8px;gap:6px}
+.cr-shell .cr-bar .cr-resize {font-weight:700;margin:0 -10px 0 -6px;color:var(--muted)}
+.cr-shell .cr-bar .cr-menu {display:none}
+.cr-shell .cr-bar .cr-log {font-size:14px;color:var(--cr-link);white-space:nowrap}
+.cr-bar select {width:132px;background:var(--surface);border:var(--cr-border);border-radius:4px;font:inherit;min-height:36px;padding:3px 8px;color:var(--ink)}
+.cr-shell .workspace-tabs {display:flex;position:static;max-width:100%;overflow:auto;background:var(--ground);padding:4px 20px;border-bottom:var(--cr-border)}
+.cr-shell .workspace-tab {display:flex;align-items:center;flex:none}
+.cr-shell .workspace-tab .btn {white-space:nowrap;font:var(--cr-caption);min-height:32px;padding:4px 8px}
+.cr-shell .workspace-tab[data-current] {background:var(--selection);border-radius:4px}
+.cr-shell #main {
+ width:100%;max-width:1520px;margin:0 auto;padding:24px 20px 28px 28px;min-width:0;
+ font:var(--cr-body);color:var(--ink);background:transparent;
+}
+.cr-shell #main h1 {font:var(--cr-title);letter-spacing:-.025em;color:var(--ink);text-wrap:balance}
+.cr-shell #main h2 {font:var(--cr-heading);letter-spacing:-.025em;color:var(--ink)}
+.cr-shell #main h3 {font:600 18px/26px var(--cr-font);color:var(--ink)}
+.cr-shell #main :is(.panel,.btn,.field input,.field select,textarea,.notice,.empty,.table-wrap) {border-radius:var(--cr-radius);box-shadow:none}
+.cr-shell #main .panel {border-color:var(--line);background:var(--surface)}
+.cr-shell #main .btn.primary {background:var(--action);color:var(--on-action);border-color:var(--action)}
+.cr-shell #main .btn.primary:hover {filter:brightness(.91)}
+.cr-shell #main .paper-tool-links {display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:0 0 4px;margin:0 0 22px;border:0;border-bottom:var(--cr-border);background:none;border-radius:0;scroll-padding-inline:4px}
+.cr-shell #main .paper-tool-links button {
+ display:flex;flex:none;align-items:center;gap:8px;white-space:nowrap;min-height:42px;
+ padding:6px 12px;border-radius:4px;border:0;background:transparent;color:var(--muted);
+}
+.cr-shell #main .paper-tool-links button:focus-visible {outline-offset:-2px}
+.cr-shell #main .paper-tool-links button:hover {background:var(--hover)}
+.cr-shell #main .paper-tool-links button[aria-current] {color:var(--ink);background:var(--selection)}
+.cr-shell #main .paper-tool-links strong {font:500 15px/22px var(--cr-font);color:inherit}
+.cr-shell #main .paper-tool-links small {display:none}
+.cr-shell #main :is(.resource-filters,.analytics-filters) :is(select,input) {min-width:0;max-width:100%;text-overflow:ellipsis}
+.cr-shell #main .resource-filters {gap:12px}
+.cr-shell #main .resource-filters .field {min-width:0}
+.cr-shell #main #catalogue-filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.cr-shell #main .catalogue-files {min-width:116px;flex-wrap:wrap}
+.cr-course {grid-column:1/-1;color:var(--muted);font:var(--cr-caption)}
+.cr-results {max-height:55dvh;overflow:auto;padding:6px}
+.cr-results button[hidden] {display:none}
+#cr-query {width:100%;margin:12px 0}
+#dialog:has(.cr-reader) {width:min(1060px,96vw);max-width:none}
+.cr-reader iframe {width:100%;height:65dvh;border:1px solid var(--line);margin-top:12px}
+.cr-reader a {color:var(--action)}
+#dialog .source-question {max-width:100%;height:auto;display:block}
+
+/* Today — queue, subject register and details */
+.cr-shell #main .cr-today :is(h1,h2,p) {margin:0}
+.cr-today > header {padding-bottom:16px;border-bottom:var(--cr-border)}
+.cr-today > header > div,.cr-extra,.cr-exam {display:flex;flex-wrap:wrap;align-items:center;gap:16px;color:var(--muted)}
+.cr-today > header > div {margin-top:12px}
+.cr-today time {border-right:var(--cr-border);padding-right:14px}
+.cr-columns {display:grid;grid-template-columns:minmax(0,1fr) 361px;gap:20px}
+.cr-columns > div {min-width:0;padding-top:24px}
+.cr-shell #main .cr-today :is(button,a) {
+ border:0;padding:0;min-height:24px;background:transparent;color:var(--cr-link);
+ font:inherit;letter-spacing:normal;text-align:left;text-decoration:none;cursor:pointer;overflow-wrap:anywhere;
+}
+.cr-shell #main .cr-today :is(button,a):hover {text-decoration:underline;text-underline-offset:3px}
+.cr-shell #main .cr-today .cr-primary {display:block;width:100%;background:var(--action);color:var(--on-action);padding:10px 8px;border-radius:4px;text-align:center;margin:20px 0 14px;font-weight:600}
+.cr-shell #main .cr-today table {table-layout:fixed;min-width:0;width:100%;border-collapse:collapse;margin-top:8px}
+.cr-shell #main .cr-today :is(td,th) {
+ font:var(--cr-body);text-align:left;background:transparent;border:0;border-bottom:var(--cr-border);height:44px;
+ padding:8px;color:var(--ink);text-transform:none;letter-spacing:-.02em;overflow-wrap:anywhere;white-space:normal;
+}
+.cr-shell #main .cr-today thead th {color:var(--muted);font-weight:600;height:40px}
+.cr-shell #main .cr-today th[colspan] {font-weight:600;border:0;height:40px}
+.cr-shell #main .cr-today th button {color:inherit}
+.cr-shell #main .cr-today tbody tr:hover td,.cr-shell #main .cr-today tbody tr:hover th[scope=row],.cr-shell #main .cr-today .is-selected {background:var(--hover)}
+.cr-queue .is-selected {box-shadow:inset 3px 0 var(--action)}
+.cr-queue thead th:nth-child(1) {width:36%}
+.cr-queue thead th:nth-child(2) {width:26.8%}
+.cr-queue thead th:nth-child(3) {width:22%}
+.cr-progress {margin:28px 0 20px;border-top:var(--cr-border);padding-top:16px}
+.cr-exam {border-block:var(--cr-border);padding:14px 8px 14px 0}
+.cr-exam h2 {margin-right:auto!important}
+.cr-extra {padding-top:10px;font:var(--cr-caption)}
+.cr-inspector {border-left:var(--cr-border);padding:24px 0 24px 20px;min-width:0;overflow-wrap:anywhere}
+.cr-shell #main .cr-inspector h2 + p,.cr-shell #main .cr-inspector strong + p {margin-top:4px;color:var(--muted)}
+.cr-inspector section + section {margin-top:30px;border-top:var(--cr-border);padding-top:18px}
+.cr-inspector strong {display:block;margin-top:12px}
+.cr-inspector dl {border-top:var(--cr-border);margin:24px 0 20px}
+.cr-inspector dl div {display:flex;justify-content:space-between;gap:8px;padding:13px 0;border-bottom:var(--cr-border)}
+.cr-inspector dd {margin:0}
+.cr-inspector progress {appearance:none;border:0;width:100%;height:8px;margin-top:16px;border-radius:4px;overflow:hidden;accent-color:var(--action)}
+.cr-inspector progress::-webkit-progress-bar {background:var(--line)}
+.cr-inspector progress::-webkit-progress-value {background:var(--action);border-radius:4px}
+@media(min-width:961px){
+ .cr-collapsed .cr-rail :is(span,kbd,small,summary) {display:none}
+ .cr-collapsed .cr-rail :is(button,.cr-brand) {justify-content:center;width:100%;padding:4px}
+}
+@media(max-width:1380px){
+ .cr-columns {grid-template-columns:minmax(0,1fr) 28%}
+}
+@media(max-width:1240px){
+ .cr-columns {display:block}
+ .cr-inspector {border:0;border-top:var(--cr-border);padding:20px 0;margin-top:20px}
+}
+@media(max-width:960px){
+ .cr-shell {display:block}
+ .cr-rail {display:none;position:fixed;inset:0 auto 0 0;width:min(300px,92vw);z-index:100}
+ .cr-rail.open {display:flex}
+ .cr-scrim {position:fixed;inset:0;background:#101a2666;border:0;z-index:99}
+ .cr-shell .cr-bar .cr-menu {display:flex}
+ .cr-shell .cr-bar .cr-resize {display:none}
+ .cr-shell #main {padding:20px}
+ .cr-shell .topbar.cr-bar {padding:0 12px}
+}
+@media(max-width:700px){
+ .cr-shell {--cr-title:700 28px/36px var(--cr-font);--cr-heading:700 21px/28px var(--cr-font);--cr-body:400 15px/22px var(--cr-font)}
+ .cr-shell #main {padding:16px}
+ .cr-shell .topbar.cr-bar {padding:0 8px;gap:4px}
+ .cr-shell .cr-bar select {width:98px;padding:4px}
+ .cr-shell .cr-bar .cr-log .icon {display:none}
+ .cr-shell .workspace-tabs {padding:4px 12px}
+ .cr-today > header > div {gap:8px;font-size:14px}
+ .cr-today time {padding-right:8px}
+ .cr-columns > div {padding-top:18px}
+ .cr-shell #main .cr-queue thead {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .cr-shell #main .cr-queue,.cr-queue tbody {display:block}
+ .cr-queue tr {display:grid;grid-template-columns:1fr auto;align-items:center;padding:8px;gap:2px 8px;border-bottom:var(--cr-border)}
+ .cr-shell #main .cr-queue :is(td,th) {height:auto;padding:0;border:0}
+ .cr-shell #main .cr-queue td:not(:last-child) {font:var(--cr-caption);color:var(--muted);grid-column:1}
+ .cr-shell #main .cr-queue td:last-child {grid-area:1/2/4/3}
+ .cr-shell #main .cr-queue td button,.cr-shell #main .cr-queue td .text-link {min-height:44px;display:inline-flex;align-items:center}
+ .cr-exam {gap:8px}
+ .cr-shell #main .cr-exam h2 {width:100%}
+ .cr-shell #main .cr-progress :is(td,th) {padding:8px 4px}
+ .cr-shell #main :is(#catalogue-filters,#topical-filters) {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cr-shell #main .resource-filters :is(label:has([name=subject]),label:has([name=chapter]),label:has([name=topic]),label:has([name=search])) {grid-column:1/-1}
+ .cr-shell #main .paper-tool-links .icon {display:none}
+ .cr-shell #main .paper-tool-links button {min-height:44px;padding:4px 9px}
+ .cr-shell #main .paper-tool-links strong {font-size:14px}
+ .cr-shell #main .cr-today .cr-extra :is(button,a) {min-height:40px;display:inline-flex;align-items:center}
+ .cr-shell #main .cr-today .cr-primary {min-height:44px}
+ .cr-shell #main .cr-today th[scope=row] button {min-height:32px}
+}
+@media(prefers-reduced-motion:reduce){
+ .cr-shell *, .cr-shell *::before,.cr-shell *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

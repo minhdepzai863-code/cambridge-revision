@@ -1,0 +1,49 @@
+/* Workspace tokens. Existing appearance preferences stay in control. */
+:root {
+  --cr-font: "Geist", "Open Sans", "Segoe UI", sans-serif;
+  --cr-title: 700 36px/44px var(--cr-font);
+  --cr-heading: 700 24px/32px var(--cr-font);
+  --cr-body: 400 16px/24px var(--cr-font);
+  --cr-caption: 400 13px/20px var(--cr-font);
+  --cr-1: 4px;
+  --cr-2: 8px;
+  --cr-3: 12px;
+  --cr-4: 16px;
+  --cr-5: 20px;
+  --cr-6: 24px;
+  --cr-7: 28px;
+  --cr-radius: 4px;
+  --cr-row: 44px;
+  --cr-rail: 272px;
+}
+:root[data-theme="blue"] :is(.cr-shell, #dialog) {
+  --ground: #f7f9fa;
+  --sidebar: #f0f2f4;
+  --surface: #fff;
+  --ink: #111b26;
+  --text: var(--ink);
+  --muted: #485868;
+  --line: #cdd5dd;
+  --action: #28536f;
+  --on-action: #fff;
+  --hover: #e4ebf1;
+  --selection: #d4dfe7;
+  --focus: #215d87;
+  --soft: #f0f2f4;
+  --input-line: #8795a2;
+  --input-hover: #28536f;
+  --desk-ground: var(--ground);
+  --desk-ink: var(--ink);
+  --desk-surface: var(--surface);
+  --desk-muted: var(--muted);
+  --desk-rule: var(--line);
+  --desk-focus: var(--focus);
+  --desk-gold: var(--action);
+  --desk-gold-ink: var(--on-action);
+}
+.cr-shell {
+  --cr-border: 1px solid var(--line);
+  --cr-link: var(--action);
+  --font-ui: var(--cr-font);
+  --radius: var(--cr-radius);
+}
