@@ -1,4 +1,6 @@
 // The same destinations power the sidebar, keyboard search and open tabs.
+/** @typedef {[route: string, title: string, glyph: string]} Destination */
+/** @type {Array<[label: string, items: Destination[]]>} */
 export const groups = [
  ['Workspace',[['home','Today','calendar']]],
  ['Practice',[['papers','Past papers','file'],['bank','Topical questions','folder'],['mcq','MCQ practice','check'],['builder','Exam builder','settings']]],
