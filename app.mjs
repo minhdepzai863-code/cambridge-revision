@@ -866,6 +866,17 @@ if(a.startsWith('builder-')){
   if(paper)state.builderDraft=structuredClone(paper);
  }else if(a==='builder-new')state.builderDraft={title:'',ids:[]};
  else if(a==='builder-sit'){startPractice(draft.ids.filter(id=>questionById(id)),true,'mixed');return;}
+ else if(a==='builder-pdf'){
+  const status=$('#export-status');
+  const questions=draft.ids.map(questionById),title=(draft.title||'').trim()||'Practice paper';
+  try{
+   const {examPDF}=await import('./exam-pdf.mjs');
+   const pdf=await examPDF(title,questions,fileBlob,(i,n)=>{status.textContent='Preparing question '+i+' of '+n+'…';});
+   download(title.replace(/[\\/:*?"<>|]/g,'-')+'.pdf',pdf,'application/pdf');
+   status.textContent='PDF ready · '+questions.length+' questions';
+  }catch(error){status.textContent=error.message;throw error;}
+  return;
+ }
  else if(a==='builder-print'||a==='builder-print-scheme'){await printBuilder(draft,a==='builder-print-scheme');return;}
  persistBuilder();render();return;
 }

@@ -1,6 +1,6 @@
 import {SUBJECTS,COMPONENTS,SERIES} from './domain.mjs';
 import {TOPICS} from './syllabus.mjs';
-import {resourceLinks} from './revision-tools.mjs';
+import {resourceLinks,difficultyNames,difficultyText} from './revision-tools.mjs';
 import previews from './question-previews.mjs';
 import csPreviews from './cs-question-previews.mjs';
 
@@ -66,20 +66,20 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   select('Variant','variant',any('All variants',[...new Set(subjectPool.map(q=>details(q).variant).filter(Boolean))].sort()),f.variant)+
   select('Sort questions','sort',[['default','Paper order'],['newest','Newest first'],['oldest','Oldest first']],f.sort)+
   input('Minimum marks','min',f.min,'number','min="1"')+input('Maximum marks','max',f.max,'number','min="1"')+
-  select('Difficulty','difficulty',any('Any difficulty',[...new Set(subjectPool.map(q=>q.difficulty).filter(Number.isFinite))].sort().map(n=>[n,n+'/5'])),f.difficulty)+
+  select('Difficulty','difficulty',any('Any difficulty',[...new Set(subjectPool.map(q=>q.difficulty).filter(Number.isFinite))].sort().map(n=>[n,n+' · '+difficultyNames[n]])),f.difficulty)+
   '</div></details>'+
   select('Progress','status',any('All questions',[['saved','Bookmarked'],['done','Completed'],['todo','Not completed']]),f.status)+
   input('Search questions','search',f.search,'search','placeholder="Topic, keyword or paper reference"')+
   '<button class="btn primary">Apply filters</button>'+button('Reset filters','topical-reset','quiet')+'</form>'+
   (f.paperCode?'<p class="small">Paper '+esc(f.paperCode)+' '+button('Clear paper selection','topical-clear-paper','quiet')+'</p>':'');
- const list=available.slice(start,start+size).map(q=>'<li><button type="button" data-action="topical-open" data-id="'+esc(q.id)+'" '+(q===active?'aria-current="true"':'')+'><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||topicName(q.topic))+' · '+esc(q.max)+' marks</small><small>'+[saved.has(q.id)?'Bookmarked':'',done.has(q.id)?'Completed':''].filter(Boolean).join(' · ')+'</small></button></li>').join('');
+ const list=available.slice(start,start+size).map(q=>'<li><button type="button" data-action="topical-open" data-id="'+esc(q.id)+'" '+(q===active?'aria-current="true"':'')+'><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||topicName(q.topic))+' · '+esc(q.max)+(q.max===1?' mark':' marks')+' · '+difficultyText(q)+'</small><small>'+[saved.has(q.id)?'Bookmarked':'',done.has(q.id)?'Completed':''].filter(Boolean).join(' · ')+'</small></button></li>').join('');
  const answer=state.topicalAnswer&&state.topicalId===active?.id;
  const preview=active?'<section class="panel resource-panel topical-preview"><div class="button-row">'+
   button('Previous','topical-open','quiet',index>0?'data-id="'+esc(available[index-1].id)+'"':'disabled')+
   button('Shuffle','topical-shuffle','quiet',available.length>1?'data-ids="'+esc(available[(index+1+Math.floor(Math.random()*(available.length-1)))%available.length].id)+'"':'disabled')+
   button('Next','topical-open','quiet',index+1<available.length?'data-id="'+esc(available[index+1].id)+'"':'disabled')+
   button(answer?'Show question':'Show mark scheme','topical-answer','quiet','data-id="'+esc(active.id)+'" aria-pressed="'+Boolean(answer)+'"')+
-  '</div><h2 tabindex="-1">'+esc(active.title)+'</h2><p>'+esc(active.reference||'Saved question')+' · '+esc(active.max)+' marks · '+(active.suggested?'Suggested topic · ':'')+esc(topicName(active.topic))+'</p>'+
+  '</div><h2 tabindex="-1">'+esc(active.title)+'</h2><p>'+esc(active.reference||'Saved question')+' · '+esc(active.max)+(active.max===1?' mark · ':' marks · ')+ 'Difficulty '+difficultyText(active)+(active.source==='cambridge'?' (estimate)':'')+' · '+(active.suggested?'Suggested topic · ':'')+esc(topicName(active.topic))+'</p>'+
   (sourcePreview(active,answer,esc)||'<p class="preserve">'+esc(answer?(active.answer||active.correctOption||'See the linked mark scheme.'):active.prompt)+'</p>')+
   (!answer?files(active.files):'')+
   '<div class="button-row">'+resourceLinks(active).filter(([name])=>answer||name==='Question paper').map(([name,href])=>'<a href="'+esc(href)+'" class="btn quiet" target="_blank" rel="noopener">'+name+'</a>').join('')+

@@ -6,6 +6,7 @@ const official='https://www.cambridgeinternational.org/programmes-and-qualificat
 const slugs={'9709':'mathematics','9702':'physics','9618':'computer-science','9231':'mathematics-further','9701':'chemistry','9700':'biology'};
 export const officialPapers=subject=>official+slugs[subject]+'-'+subject+'/past-papers/';
 import {paperIndex} from './paper-index.mjs';
+import {mcqDemand} from './mcq-demand.mjs';
 import {questionIndex} from './question-index.mjs';
 function componentInfo(subject,year,part){
  if(subject==='9709'&&year<2020){
@@ -86,6 +87,33 @@ for(const item of paperCatalogue){
  });
 }
 export const catalogQuestions=[...curated.values(),...indexed];
+export const difficultyNames=['','Easy','Moderate','Standard','Challenging','Very challenging'];
+export function difficultyText(q){
+ return difficultyNames[q.difficulty]?q.difficulty+'/5 · '+difficultyNames[q.difficulty]:'Unrated';
+}
+// Rank against the same syllabus and component, across variants and sessions.
+// Use the middle rank of a tie so identical inputs always get the same band.
+function rateCatalogue(){
+ const groups=new Map();
+ for(const q of catalogQuestions){
+  const [subject,session,part,number]=q.id.split('-');
+  const cohort=subject+'-'+part[0];
+  const score=q.correctOption?mcqDemand[[subject,session,part].join('_')][Number(number.slice(1))-1]:
+   Number(q.max)+Math.min(4,q.pages-1)*0.5;
+  if(!groups.has(cohort))groups.set(cohort,[]);
+  groups.get(cohort).push({q,score});
+ }
+ for(const items of groups.values()){
+  items.sort((a,b)=>a.score-b.score);
+  for(let i=0;i<items.length;){
+   let j=i+1;
+   while(j<items.length&&items[j].score===items[i].score)j++;
+   const band=1+Math.floor(5*(i+j)/(2*items.length));
+   while(i<j)items[i++].q.difficulty=band;
+  }
+ }
+}
+rateCatalogue();
 for(const q of catalogQuestions){
  const code=q.reference.split(' Q')[0];
  questionCounts.set(code,(questionCounts.get(code)||0)+1);
@@ -198,6 +226,7 @@ export function matchingBuilderQuestions(c,questions){
  const attempted=new Set((c.all?.('session')||[]).map(s=>s.questionId));
  return questions.filter(q=>(!filter.year||q.reference?.split('/')[4]?.split(' ')[0]===filter.year.slice(-2))&&
   (!filter.part||q.reference?.split('/')[1]?.startsWith(filter.part))&&
+  (!filter.difficulty||String(q.difficulty)===filter.difficulty)&&
   (!filter.fresh||!attempted.has(q.id))&&(!filter.topic||q.topic===filter.topic)&&(!filter.subject||q.subject===filter.subject)&&
   (!search||[q.title,q.prompt,q.reference,topicName(q.topic)].join(' ').toLowerCase().includes(search)));
 }
@@ -210,7 +239,7 @@ export function builderView(c,questions,draft){
  const tags=new Set(questions.map(q=>q.topic));
  const rows=matches.slice(start,start+size).map(q=>{
   const included=draft.ids.includes(q.id);
-  return '<li><div><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+esc(topicName(q.topic))+' · '+q.max+(q.max===1?' mark':' marks')+'</small></div>'+
+  return '<li><div><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+esc(topicName(q.topic))+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyText(q)+'</small></div>'+
    '<details class="builder-preview"><summary>Preview question</summary><p class="preserve">'+esc(q.prompt)+'</p>'+c.sourcePreview(q,false,esc)+'<details><summary>Show mark scheme</summary>'+(c.sourcePreview(q,true,esc)||'<p>'+esc(q.answer||q.correctOption||'See the source mark scheme.')+'</p>')+'</details><div class="button-row">'+resourceLinks(q).map(([label,href])=>'<a class="btn quiet" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+'</a>').join('')+'</div></details>'+button(included?'Added':'Add question','builder-add','quiet','data-id="'+q.id+'" '+(included?'disabled':''))+'</li>';
  }).join('');
  return heading('Exam builder','Build and sit a paper using questions from your bank and the linked Cambridge catalogue.')+
@@ -220,19 +249,22 @@ export function builderView(c,questions,draft){
   select('Topic','topic',[['','All topics'],...TOPICS.filter(t=>tags.has(t.id)&&(!filter.subject||t.subject===filter.subject)).map(t=>[t.id,SUBJECTS[t.subject].name+' · '+t.title])],filter.topic)+
   select('Year','year',[['','All years'],...Array.from(new Set(paperCatalogue.map(p=>String(p.year)))).sort().reverse()],filter.year)+
   select('Paper','part',[['','All papers'],...['1','2','3','4','5','6'].map(n=>[n,'Paper '+n])],filter.part)+
+  select('Difficulty','difficulty',[['','All levels'],...difficultyNames.slice(1).map((name,i)=>[String(i+1),(i+1)+' · '+name])],filter.difficulty)+
   '<label class="checkbox"><input type="checkbox" name="fresh" '+(filter.fresh?'checked':'')+'> Unattempted only</label>'+
-  '<button class="btn primary">Filter questions</button></form><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+
+  '<button class="btn primary">Filter questions</button></form><details class="refine"><summary>How difficulty is estimated</summary><p>1 is easiest and 5 is most demanding. We rank questions against other years and variants of the same subject and paper. Written estimates use marks and page count. MCQs use reading length, numerical information and comparison or calculation cues. These are workload estimates, not official ratings or student success rates. Your own questions keep your ratings.</p></details><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+
   '<div class="section-heading"><small role="status">'+(matches.length?start+1+'–'+Math.min(start+size,matches.length)+' of ':'')+matches.length+' results</small><div class="button-row">'+
   button('Previous','builder-page','quiet','data-offset="'+(start-size)+'" '+(!start?'disabled':''))+
   button('Next','builder-page','quiet','data-offset="'+(start+size)+'" '+(start+size>=matches.length?'disabled':''))+'</div></div><ul class="resource-list">'+rows+'</ul>'+(rows?'':'<p>No matching questions. Add questions to your bank or change the filters.</p>')+
   '</section><section class="panel resource-panel"><h2>Your paper</h2><p>'+selected.length+' questions · '+selected.reduce((n,q)=>n+Number(q.max),0)+' marks</p>'+
   '<form id="builder-save" class="resource-filters">'+input('Paper title','title',draft.title,'text','required maxlength="120"')+
-  '<button class="btn" '+(selected.length?'':'disabled')+'>Save paper</button></form><ol class="resource-list">'+selected.map((q,index)=>
-   '<li><div><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||topicName(q.topic))+'</small></div><div class="button-row">'+
+  '<button class="btn" '+(selected.length?'':'disabled')+'>Save paper</button></form><div class="button-row">'+
+  button('Download PDF','builder-pdf','primary',selected.length?'':'disabled')+button('Sit this paper','builder-sit','quiet',selected.length?'':'disabled')+
+  '</div><p role="status" id="export-status" aria-live="polite"></p><ol class="resource-list">'+selected.map((q,index)=>
+   '<li><div><strong>'+(/^Question \d+$/.test(q.title)?'Question '+(index+1):esc(q.title))+'</strong><small>'+esc(q.reference||topicName(q.topic))+' · '+difficultyText(q)+'</small></div><div class="button-row">'+
    button('↑','builder-move','quiet','data-id="'+q.id+'" data-step="-1" aria-label="Move question '+(index+1)+' up" '+(index?'':'disabled'))+
    button('↓','builder-move','quiet','data-id="'+q.id+'" data-step="1" aria-label="Move question '+(index+1)+' down" '+(index===selected.length-1?'disabled':''))+
    button('Remove','builder-remove','quiet','data-id="'+q.id+'" aria-label="Remove question '+(index+1)+'"')+'</div></li>').join('')+
-  '</ol><div class="button-row">'+button('Sit this paper','builder-sit','primary',selected.length?'':'disabled')+
+  '</ol><div class="button-row">'+
   button('Print paper','builder-print','quiet',selected.length?'':'disabled')+button('Print mark scheme','builder-print-scheme','quiet',selected.length?'':'disabled')+button('New paper','builder-new','quiet')+
   '</div><h3>Saved papers</h3><ul class="resource-list">'+(c.customPapers||[]).map(p=>
   '<li><div><strong>'+esc(p.title)+'</strong><small>'+p.ids.length+' questions</small></div>'+button('Open','builder-open','quiet','data-id="'+p.id+'"')+'</li>').join('')+'</ul></section></div>';

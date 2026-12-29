@@ -53,3 +53,12 @@ test('PDF endpoint accepts only listed files and rejects archive HTML',async t=>
  assert.equal(res.code,200);
  assert.equal(res.body.toString(),'%PDF-1.5');
 });
+
+test('every catalogue item has a difficulty band and random draws use the filtered pool',()=>{
+ const bands=new Set(catalogQuestions.map(q=>q.difficulty));
+ assert.deepEqual([...bands].sort(),[1,2,3,4,5]);
+ for(const level of bands){
+  const items=matchingBuilderQuestions({state:{builder:{difficulty:String(level)}}},catalogQuestions);
+  assert.ok(items.length>0&&items.every(q=>q.difficulty===level));
+ }
+});

@@ -506,3 +506,41 @@ test('new students can explore, dismiss and reopen the guide without changing st
  assert.equal(await page.evaluate(()=>localStorage.getItem('ct-draft-local-local')),null);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });
+
+test('builder packs reordered questions into one A4 download and filters by difficulty',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#builder');
+ for(let i=0;i<3;i++)await page.getByRole('button',{name:'Add question',exact:true}).first().click();
+ await page.getByLabel('Move question 2 up').click();
+ assert.match(await page.locator('.exam-layout ol li').first().innerText(),/9702\/12\/M\/J\/24 Q2/);
+ await page.getByLabel('Paper title').fill('Practice set');
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download PDF'}).click();
+ const file=await pending;
+ assert.equal(file.suggestedFilename(),'Practice set.pdf');
+ const bytes=await readFile(await file.path());
+ const pdf=bytes.toString('latin1');
+ assert.match(pdf,/^%PDF-1.4/);
+ assert.match(pdf,/\/Type \/Pages \/Count 1 /);
+ assert.match(pdf,/\/MediaBox \[0 0 595.28 841.89\]/);
+ const start=Number(pdf.match(/startxref\n(\d+)/)[1]);
+ assert.equal(pdf.slice(start,start+4),'xref');
+ await page.locator('#builder-filters [name=difficulty]').selectOption('4');
+ await page.getByRole('button',{name:'Filter questions'}).click();
+ const rows=await page.locator('.exam-layout ul:has(.builder-preview) li').allTextContents();
+ assert.ok(rows.length>0&&rows.every(row=>row.includes('4/5')));
+ assert.equal(await page.locator('.exam-layout ol li').count(),3);
+});
+
+test('missing source cannot silently produce a partial exam',async t=>{
+ const page=await localPage(t);
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto(origin+'/workspace#builder');
+ await page.getByRole('button',{name:'Add question',exact:true}).first().click();
+ await page.locator('#builder-filters [name=search]').fill('9702/13/M/J/26 Q1');
+ await page.getByRole('button',{name:'Filter questions'}).click();
+ await page.getByRole('button',{name:'Add question',exact:true}).first().click();
+ await page.getByRole('button',{name:'Download PDF'}).click();
+ await page.locator('#export-status').getByText(/Could not include question 2/).waitFor();
+ assert.equal(await page.locator('.exam-layout ol li').count(),2);
+});
