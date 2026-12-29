@@ -25,7 +25,7 @@ import {groups,workspaceShell,openSearch} from './workspace-ui.mjs';
 import {todayView} from './today-view.mjs';
 const accountPaths = new Set(['/login','/signup','/forgot-password','/reset-password']);
 const routeNames = new Set([...groups.flatMap(([,items])=>items.map(([route])=>route)),'log','detail','settings','profile','onboarding']);
-const collapsedGroups = new Set(['More tools']);
+const collapsedGroups = new Set(['Subjects','Review','More tools']);
 routeNames.add('catalogue');
 let compact=false,accountMessage='';
 const profile=()=>all('settings')[0]||{};
@@ -196,6 +196,40 @@ function go(route,id) {
 function viewContext(){
  return {state,esc,icon,subjectIcon,button,link,heading,filters,badge,pct,mins,date,scoped,all,activeSubjects,countdownText,localDate,input,select,topicName};
 }
+const guideKey=()=>workspaceKey()+'-guide-v1';
+const dismissedGuides=new Set();
+function showIntro(){
+ if(dismissedGuides.has(guideKey()))return false;
+ try{return !localStorage.getItem(guideKey());}catch{return true;}
+}
+function dismissGuide(){
+ dismissedGuides.add(guideKey());
+ try{localStorage.setItem(guideKey(),'done');}catch{/* Device storage may be off. */}
+}
+const lessons=[
+ ['Choose','What do you want to study?','For your first session, try one question. Choose a subject and chapter, work through the question, then reveal the mark scheme.',[
+  ['bank','Topical questions','Practise one chapter at a time'],
+  ['papers','Past papers','Find a full paper and its mark scheme'],
+  ['syllabus','Subjects & syllabus','Check off topics as you learn them']]],
+ ['Practise','How much time do you have?','Try a few multiple-choice questions for a quick check. For a longer session, build a paper with questions from the topics you choose.',[
+  ['mcq','MCQ practice','Pick a question count or sit a timed test'],
+  ['builder','Exam builder','Choose questions or draw a random set'],
+  ['saved-papers','Saved attempts','Revisit papers you have already logged']]],
+ ['Review','What needs another try?','After practice, return to Today to resume unfinished work or see which mistakes are due. Use your results to plan the next session.',[
+  ['mistakes','Mistake log','Review lost marks and retry questions'],
+  ['analytics','Insights','See how your scores are changing'],
+  ['plan','Study plan','Schedule your next revision session']]]
+];
+function openGuide(step=0){
+ const [,title,copy,links]=lessons[step];
+ const steps=lessons.map(([name],i)=>button((i+1)+' '+name,'guide','quiet','data-id="'+i+'" '+(i===step?'aria-current="step"':''))).join('');
+ const rows=links.map(([route,label,note])=>'<button type="button" data-route="'+route+'"><span><strong>'+label+'</strong><small>'+note+'</small></span>'+icon('arrow')+'</button>').join('');
+ modal('Quick guide','<div class="cr-guide"><nav aria-label="Guide steps">'+steps+'</nav>'+
+  '<section><h3 tabindex="-1">'+title+'</h3><p>'+copy+'</p><div class="guide-links">'+rows+'</div></section>'+
+  '<footer>'+button(step?'Back':'Skip guide',step?'guide':'guide-dismiss','quiet','data-id="'+(step-1)+'"')+
+  button(step===2?'Finish guide':'Next',step===2?'guide-dismiss':'guide','primary','data-id="'+(step+1)+'"')+'</footer></div>');
+ $('#dialog .cr-guide h3').focus();
+}
 function home(){
  const due=dueMistakes().sort((a,b)=>String(a.retryDate||'').localeCompare(b.retryDate||''));
  const selected=due.find(m=>m.id===state.focusMistake)||due[0];
@@ -204,6 +238,7 @@ function home(){
  let draft;
  try{draft=JSON.parse(localStorage.getItem(workspaceKey())||'null');}catch{}
  return todayView({...viewContext(),due,draft,full,
+  intro:!draft&&!state.practice&&!due.length&&!all('attempt').length&&!all('session').length&&showIntro(),
   subjectName:s=>SUBJECTS[s]?SUBJECTS[s].name+' '+s:s,
   topicLabel:m=>TOPICS.find(t=>t.id===m.topic)?.title||m.question||'Correction',
   topicIds:s=>new Set(topicsFor(s,state.level).map(t=>t.id)),
@@ -663,6 +698,13 @@ if(type==='topic'){await save({...record,status:d.status,confidence:+d.confidenc
 
 document.addEventListener('click',e=>{if(e.target.closest('.skip')){e.preventDefault();$('#main')?.focus();return;}const route=e.target.closest('[data-route]'),subject=e.target.closest('[data-subject]'),level=e.target.closest('[data-level]'),sg=e.target.closest('[data-subject-go]');if(route){closeModal();go(route.dataset.route);return;}if(subject){closeModal();state.subject=subject.dataset.subject;state.component='all';state.dashboardComponent='';state.selected=[];render();return;}if(level){state.level=level.dataset.level;state.dashboardComponent='';render();return;}if(sg){closeModal();state.component='all';state.dashboardComponent='';state.selected=[];state.subject=sg.dataset.subjectGo;go('syllabus');return;}const el=e.target.closest('[data-action]');if(!el)return;const a=el.dataset.action,id=el.dataset.id;if(a==='close-dialog'){closeModal();return;}run(async()=>{
 if(!activeSubjects().length&&['log','new-mistake','new-exam','new-question','new-threshold','practice-selected'].includes(a)){addSubjectModal();return;}
+if(a==='guide'){openGuide(Number(id||0));return;}
+if(a==='guide-dismiss'){
+ dismissGuide();closeModal();
+ if(state.route==='home')render();
+ $('.cr-bar [data-action="guide"]')?.focus();
+ return;
+}
 if(a==='workspace-search'){openSearch({modal,subjects:subjectEntries(),icon,esc});return;}
 if(a==='clear-scope'){state.subject='all';state.component='all';state.dashboardComponent='';state.selected=[];render();$('#main')?.focus();return;}
 if(a==='today-papers'){

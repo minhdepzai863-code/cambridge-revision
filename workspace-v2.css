@@ -243,3 +243,37 @@
  .cr-shell #main .exam-layout .resource-list {max-height:55dvh;overflow:auto}
  .cr-shell #main .topical-preview {scroll-margin-top:108px}
 }
+
+/* The guide stays optional, including on the first visit. */
+.cr-shell .cr-bar .cr-guide-trigger {font-size:14px;color:var(--action);font-weight:600}
+.cr-shell #main .cr-welcome-actions,.cr-guide footer {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cr-shell #main .cr-welcome-actions button {min-height:40px}
+#dialog:has(.cr-guide) {width:min(520px,calc(100vw - 24px));max-height:90dvh;overflow:auto}
+#dialog:has(.cr-guide) #dialog-title {font:600 24px/1.3 var(--cr-font)}
+.cr-guide nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0 24px}
+#dialog .cr-guide nav button {font-size:14px;padding:8px 2px;border:0;border-radius:0;border-bottom:3px solid var(--line);color:var(--muted);min-height:44px}
+#dialog .cr-guide nav [aria-current] {color:var(--action);border-color:currentColor;font-weight:700}
+.cr-guide h3 {font:600 21px/1.3 var(--cr-font);margin:0}
+.cr-guide p {margin:8px 0 18px;line-height:1.55;color:var(--muted)}
+.guide-links {border-block:1px solid var(--line)}
+.guide-links button {display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;color:var(--ink);font:inherit;width:100%;border:0;text-align:left;cursor:pointer;padding:12px 4px}
+.guide-links button+button {border-top:1px solid var(--line)}
+.guide-links button:hover {background:var(--hover)}
+.guide-links small {display:block;font-size:14px;line-height:1.4;color:var(--muted);margin-top:3px}
+.cr-guide footer {margin-top:18px}
+@media(prefers-reduced-motion:no-preference){
+ .cr-guide section {animation:guide-in .2s ease-out}
+ .guide-links button {animation:guide-in .24s ease-out both}
+ .guide-links button:nth-child(2) {animation-delay:.045s}
+ .guide-links button:nth-child(3) {animation-delay:.09s}
+}
+@keyframes guide-in {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:960px){
+ .cr-shell #main .cr-welcome {display:flex;flex-direction:column}
+ .cr-shell #main .cr-welcome .cr-inspector {order:-1;margin-top:0;padding:16px 0;border-top:0;border-bottom:var(--cr-border)}
+}
+@media(max-width:440px){
+ .cr-shell .cr-bar:has(#cr-level) .cr-log span {display:none}
+ .cr-shell .cr-bar:has(#cr-level) .cr-log .icon {display:block}
+ #dialog .cr-guide nav button {font-size:12px}
+}

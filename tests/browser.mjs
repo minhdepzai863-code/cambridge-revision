@@ -481,3 +481,28 @@ test('builder draws only from the selected subject, component and year',async t=
  assert.equal(await draft.count(),5);
  for(const row of await draft.allTextContents())assert.match(row,/9709\/1\d\/[FMO]\/[MJN]\/25 Q/);
 });
+
+test('new students can explore, dismiss and reopen the guide without changing study data',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844},reducedMotion:'reduce'});
+ await page.goto(origin+'/workspace');
+ await page.getByRole('button',{name:'Take the quick tour'}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('button',{name:'Next',exact:true}).click();
+ await dialog.getByRole('heading',{name:'How much time do you have?'}).waitFor();
+ await dialog.getByRole('button',{name:'Next',exact:true}).click();
+ await dialog.getByRole('button',{name:'Back',exact:true}).click();
+ await dialog.getByRole('button',{name:'1 Choose'}).click();
+ await dialog.getByRole('button',{name:'Skip guide'}).click();
+ await page.reload();
+ await page.getByRole('heading',{name:'Revision queue'}).waitFor();
+ assert.equal(await page.getByText('New here?').count(),0);
+ const trigger=page.getByRole('button',{name:'Open quick guide'});
+ await trigger.click();
+ await page.keyboard.press('Escape');
+ await page.locator('#dialog').waitFor({state:'hidden'});
+ await trigger.click();
+ await dialog.getByRole('button',{name:/Topical questions/}).click();
+ await page.waitForURL('**/workspace#bank');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ct-draft-local-local')),null);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});

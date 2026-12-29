@@ -17,7 +17,7 @@ export function workspaceShell(c, content) {
   return `<button type="button" ${subject?'data-subject-go':'data-route'}="${route}" ${active?'aria-current="page"':''}
     title="${esc(name)}" aria-label="${esc(name)}${count?' · '+count+' due':''}">${icon(glyph)}<span>${esc(name)}</span>${count?'<small>'+count+'</small>':''}</button>`;
  };
- const group=(name,items,isSubject=false)=>`<details class="cr-group" data-group="${name}" ${compact||!collapsed.has(name)?'open':''}>
+ const group=(name,items,isSubject=false)=>`<details class="cr-group" data-group="${name}" ${compact||!collapsed.has(name)||items.some(([route])=>isSubject?current==='syllabus'&&state.subject===route:route===current)?'open':''}>
    <summary>${name}</summary>${items.map(entry=>item(entry,isSubject)).join('')}
    ${isSubject&&!items.length?button('Add subject','new-subject'):''}</details>`;
  const menu=state.menu;
@@ -45,7 +45,8 @@ export function workspaceShell(c, content) {
     <button class="cr-menu" data-action="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="${menu}">${icon('menu')}</button>
     <button class="cr-resize" data-action="compact-menu" aria-label="${compact?'Expand':'Collapse'} sidebar" aria-controls="workspace-navigation" aria-expanded="${!compact}">›</button>
     <span>${esc(title)}</span>
-    ${state.route==='log'?'':button(icon('plus')+' Log paper','log','cr-log')}
+    ${button('Guide','guide','cr-guide-trigger','aria-label="Open quick guide" aria-haspopup="dialog"')}
+    ${state.route==='log'?'':button(icon('plus')+'<span>Log paper</span>','log','cr-log','aria-label="Log paper" title="Log paper"')}
     ${state.route==='home'?`<select aria-label="Qualification level" id="cr-level">${['all','AS','A2'].map(l=>`<option value="${l}" ${state.level===l?'selected':''}>${l==='all'?'AS + A2':l}</option>`).join('')}</select>`:''}
    </header>
    ${state.tabs.length>1?tabs:''}

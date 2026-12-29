@@ -41,9 +41,13 @@ export function todayView(c){
  if(draft)ongoing.push(row('Paper draft',draft.subject,'Step '+(draft.step+1)+' of 5',button('Resume','log','cr-link')));
  const ready=[];
  if(upcoming)ready.push(row(esc(upcoming.title),upcoming.subject,date(upcoming.date),link('View plan','plan')));
- ready.push(row('Past paper bank',state.subject,'—',button('Browse','today-papers','cr-link')),
-  row('Topical questions',state.subject,'—',button('Choose topic','today-bank','cr-link')));
- const inspector=selected?`<h2>${esc(topicLabel(selected))}</h2>
+ ready.push(row('Past paper bank',state.subject,c.intro?'Full exam':'—',button('Browse','today-papers','cr-link')));
+ if(!c.intro)ready.push(row('Topical questions',state.subject,'—',button('Choose topic','today-bank','cr-link')));
+ const welcome=c.intro&&subjects.length;
+ const inspector=welcome?`<h2>New here?</h2>
+  <p>Start with one question. Pick a chapter, try it on your own, then check the mark scheme.</p>
+  ${button('Choose a topic','today-bank','cr-primary')}
+  <div class="cr-welcome-actions">${button('Take the quick tour','guide','cr-link','aria-haspopup="dialog"')}${button('Dismiss','guide-dismiss','cr-link')}</div>`:selected?`<h2>${esc(topicLabel(selected))}</h2>
   <p>${subject(selected.subject)} · ${esc(selected.level)}</p>
   <dl><div><dt>Mistake log</dt><dd>${count(Number(selected.lost),'mark')} lost</dd></div>
   <div><dt>Review due</dt><dd>${!selected.retryDate||selected.retryDate===localDate()?'Today':date(selected.retryDate)}</dd></div></dl>
@@ -57,7 +61,7 @@ export function todayView(c){
  return `<div class="cr-today">
   <header><h1>Today</h1><div><time datetime="${localDate()}">${dayFormat.format(new Date())}</time>${link('View study plan','plan')}
   ${state.subject==='all'?'':button(subject(state.subject)+' ×','clear-scope','cr-link','aria-label="Show all subjects"')}</div></header>
-  <div class="cr-columns"><div>
+  <div class="cr-columns ${welcome?'cr-welcome':''}"><div>
    <section><h2 id="queue-title">Revision queue</h2>
     <table aria-labelledby="queue-title" class="cr-queue"><thead><tr><th>Item</th><th>Subject</th><th>Progress</th><th>Action</th></tr></thead>
     ${group('Needs review',review)}${group('In progress',ongoing)}${group('Ready to study',ready)}</table>
