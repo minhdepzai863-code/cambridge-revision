@@ -14,6 +14,17 @@ function details(q){
 export function sourcePreview(q,answer,esc){
  const pages=previews[q.id],cs=csPreviews[q.id];
  const selected=cs?(answer?cs.scheme:cs.question):pages?(answer?pages.slice(1):pages.slice(0,1)):[];
+ if(!selected.length&&q.page){
+  const url=answer?q.schemeUrl:q.questionUrl;
+  const file=url?.split('#')[0].split('/').pop();
+  const page=Number(answer?q.schemePage:q.page);
+  if(answer&&q.correctOption)return '<p class="answer-block">Correct answer <strong>'+esc(q.correctOption)+'</strong></p>';
+  if(answer&&page===1)return '<p>Open the full mark scheme and find '+esc(q.title)+'.</p>';
+  if(/^\d{4}_[msw]\d{2}_(qp|ms)_\d{2}\.pdf$/.test(file)){
+   const label=(answer?'Mark scheme starts on page ':'Original paper · page ')+page;
+   return '<div class="source-pdf" data-file="'+esc(file)+'" data-page="'+page+'" data-count="'+(answer?1:Number(q.pages))+'" data-crop="'+(answer?'':esc(q.crop?.join(',')||''))+'"><a href="'+esc(url)+'" target="_blank" rel="noopener">'+label+'</a></div>';
+  }
+ }
  return selected.map((src,index)=>'<img class="source-question" src="'+src+'" alt="'+esc((answer?'Mark scheme':'Original question')+' for '+(q.reference||q.title)+(selected.length>1?' · page '+(index+1):''))+'">').join('');
 }
 export function topicalView(c,questions,bookmarks,sessions,files){
@@ -36,9 +47,12 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   const first=details(a),second=details(b),seasons=['F/M','M/J','O/N'];
   return (f.sort==='oldest'?1:-1)*(Number(first.year||0)-Number(second.year||0)||seasons.indexOf(first.series)-seasons.indexOf(second.series));
  });
+ if(f.paperCode&&(!f.sort||f.sort==='default'))available.sort((a,b)=>Number(a.reference.split(' Q')[1])-Number(b.reference.split(' Q')[1]));
  const active=available.find(q=>q.id===state.topicalId)||available[0];
  const index=available.indexOf(active);
  const any=(label,items)=>[['',label],...items];
+ const size=10,start=Math.floor(Math.max(0,index)/size)*size;
+ const jump=(label,pos)=>button(label,'topical-open','quiet',available[pos]?'data-id="'+esc(available[pos].id)+'"':'disabled');
  const filters='<form id="topical-filters" class="resource-filters">'+
   '<small class="cr-course">Cambridge International · AS &amp; A Level</small>'+
   select('Subject','subject',Object.keys(SUBJECTS).map(id=>[id,SUBJECTS[id].name+' ('+id+')']),subject)+
@@ -46,24 +60,26 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   select('Paper','paper',any('All papers',Object.keys(COMPONENTS[subject]).map(p=>[p,'P'+p+' · '+COMPONENTS[subject][p][0]])),f.paper)+
   select('Chapter','chapter',any('All chapters',chapters.map(id=>[id,id+' · '+(subject==='9702'&&[...physics,...physicsA2][Number(id)-1]||subject==='9618'&&computing[Number(id)-1]||COMPONENTS[subject][id]?.[0]||topics.find(t=>chapter(t)===id)?.title||'Syllabus chapter')])),f.chapter)+
   select('Topic / subtopic','topic',any('All topics',topics.filter(t=>!f.chapter||chapter(t)===f.chapter).map(t=>[t.id,t.code+' '+t.title])),f.topic)+
+  '<details class="refine" '+(['year','series','variant','min','max','difficulty','sort'].some(k=>f[k]&&f[k]!=='default')?'open':'')+'><summary>Session, marks and sorting</summary><div class="resource-filters">'+
   select('Year','year',any('All years',[...new Set(subjectPool.map(q=>details(q).year).filter(Boolean))].sort().reverse()),f.year)+
   select('Season','series',any('All seasons',Object.values(SERIES).map((label,i)=>[['F/M','M/J','O/N'][i],label])),f.series)+
   select('Variant','variant',any('All variants',[...new Set(subjectPool.map(q=>details(q).variant).filter(Boolean))].sort()),f.variant)+
   select('Sort questions','sort',[['default','Paper order'],['newest','Newest first'],['oldest','Oldest first']],f.sort)+
   input('Minimum marks','min',f.min,'number','min="1"')+input('Maximum marks','max',f.max,'number','min="1"')+
   select('Difficulty','difficulty',any('Any difficulty',[...new Set(subjectPool.map(q=>q.difficulty).filter(Number.isFinite))].sort().map(n=>[n,n+'/5'])),f.difficulty)+
+  '</div></details>'+
   select('Progress','status',any('All questions',[['saved','Bookmarked'],['done','Completed'],['todo','Not completed']]),f.status)+
   input('Search questions','search',f.search,'search','placeholder="Topic, keyword or paper reference"')+
   '<button class="btn primary">Apply filters</button>'+button('Reset filters','topical-reset','quiet')+'</form>'+
   (f.paperCode?'<p class="small">Paper '+esc(f.paperCode)+' '+button('Clear paper selection','topical-clear-paper','quiet')+'</p>':'');
- const list=available.map(q=>'<li><button type="button" data-action="topical-open" data-id="'+esc(q.id)+'" '+(q===active?'aria-current="true"':'')+'><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||topicName(q.topic))+' · '+esc(q.max)+' marks</small><small>'+[saved.has(q.id)?'Bookmarked':'',done.has(q.id)?'Completed':''].filter(Boolean).join(' · ')+'</small></button></li>').join('');
+ const list=available.slice(start,start+size).map(q=>'<li><button type="button" data-action="topical-open" data-id="'+esc(q.id)+'" '+(q===active?'aria-current="true"':'')+'><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||topicName(q.topic))+' · '+esc(q.max)+' marks</small><small>'+[saved.has(q.id)?'Bookmarked':'',done.has(q.id)?'Completed':''].filter(Boolean).join(' · ')+'</small></button></li>').join('');
  const answer=state.topicalAnswer&&state.topicalId===active?.id;
  const preview=active?'<section class="panel resource-panel topical-preview"><div class="button-row">'+
   button('Previous','topical-open','quiet',index>0?'data-id="'+esc(available[index-1].id)+'"':'disabled')+
-  button('Shuffle','topical-shuffle','quiet',available.length>1?'data-ids="'+available.filter(q=>q!==active).map(q=>esc(q.id)).join(',')+'"':'disabled')+
+  button('Shuffle','topical-shuffle','quiet',available.length>1?'data-ids="'+esc(available[(index+1+Math.floor(Math.random()*(available.length-1)))%available.length].id)+'"':'disabled')+
   button('Next','topical-open','quiet',index+1<available.length?'data-id="'+esc(available[index+1].id)+'"':'disabled')+
   button(answer?'Show question':'Show mark scheme','topical-answer','quiet','data-id="'+esc(active.id)+'" aria-pressed="'+Boolean(answer)+'"')+
-  '</div><h2 tabindex="-1">'+esc(active.title)+'</h2><p>'+esc(active.reference||'Saved question')+' · '+esc(active.max)+' marks · '+esc(topicName(active.topic))+'</p>'+
+  '</div><h2 tabindex="-1">'+esc(active.title)+'</h2><p>'+esc(active.reference||'Saved question')+' · '+esc(active.max)+' marks · '+(active.suggested?'Suggested topic · ':'')+esc(topicName(active.topic))+'</p>'+
   (sourcePreview(active,answer,esc)||'<p class="preserve">'+esc(answer?(active.answer||active.correctOption||'See the linked mark scheme.'):active.prompt)+'</p>')+
   (!answer?files(active.files):'')+
   '<div class="button-row">'+resourceLinks(active).filter(([name])=>answer||name==='Question paper').map(([name,href])=>'<a href="'+esc(href)+'" class="btn quiet" target="_blank" rel="noopener">'+name+'</a>').join('')+
@@ -72,6 +88,6 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   button('Add to exam','topical-add','quiet','data-id="'+esc(active.id)+'"')+'</div></section>':'<section class="panel resource-panel"><h2>No matching questions</h2><p>Change the filters or add a question for this topic. The paper catalogue lists full papers beyond the indexed question bank.</p></section>';
  return heading('Topical questions','Browse the syllabus and practise from the original papers.',button('Add question','new-question','quiet'))+
   '<div class="topical-layout"><section class="panel resource-panel"><h2>Find questions</h2>'+filters+
-  '<p role="status">'+available.length+' of '+subjectPool.length+' available questions</p><ul class="topical-list">'+list+'</ul></section>'+preview+'</div>';
+  '<div class="section-heading"><small role="status">'+(available.length?start+1+'–'+Math.min(start+size,available.length)+' of ':'')+available.length+' questions</small><div class="button-row">'+jump('Back 10',start-size)+jump('Next 10',start+size)+'</div></div><ul class="topical-list">'+list+'</ul></section>'+preview+'</div>';
 }
 

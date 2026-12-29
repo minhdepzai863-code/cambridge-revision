@@ -452,3 +452,32 @@ test('workspace views reflow and navigation stays reachable on small screens',as
  }
  assert.deepEqual(errors,[]);
 });
+
+test('archive filenames open indexed practice with bounded lists and a direct PDF fallback',async t=>{
+ const page=await localPage(t);
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto(origin+'/workspace#papers');
+ await page.getByLabel('Search papers').fill('9702_s26_ms_13.pdf');
+ await page.getByRole('button',{name:'Filter papers'}).click();
+ await page.getByRole('button',{name:'Questions for 9702/13/M/J/26'}).click();
+ await page.locator('.topical-preview').getByText(/Preview unavailable/).waitFor();
+ assert.equal(await page.locator('.topical-list li').count(),10);
+ await page.getByRole('button',{name:'Next 10',exact:true}).click();
+ await page.locator('.topical-preview h2').getByText('Question 11',{exact:true}).waitFor();
+ assert.match(await page.locator('.source-pdf a').getAttribute('href'),/9702_s26_qp_13.pdf#page=/);
+ await page.locator('[data-action=topical-answer]').click();
+ await page.locator('.topical-preview .answer-block').waitFor();
+});
+
+test('builder draws only from the selected subject, component and year',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#builder');
+ await page.locator('#builder-filters [name=subject]').selectOption('9709');
+ await page.locator('#builder-filters [name=year]').selectOption('2025');
+ await page.locator('#builder-filters [name=part]').selectOption('1');
+ await page.locator('#builder-draw button').click();
+ const draft=page.locator('.exam-layout ol li');
+ await draft.first().waitFor();
+ assert.equal(await draft.count(),5);
+ for(const row of await draft.allTextContents())assert.match(row,/9709\/1\d\/[FMO]\/[MJN]\/25 Q/);
+});

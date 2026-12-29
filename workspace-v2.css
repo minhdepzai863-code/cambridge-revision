@@ -183,3 +183,63 @@
 @media(prefers-reduced-motion:reduce){
  .cr-shell *, .cr-shell *::before,.cr-shell *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Paper discovery and question practice share one compact filter layout. */
+.cr-shell #main :is(.paper-shelf,.exam-layout>.panel,.topical-layout>.panel) {padding:20px;min-width:0}
+.cr-shell #main :is(.paper-shelf,.exam-layout,.topical-layout) h2 {font-size:21px;line-height:1.3;margin:0 0 12px}
+.cr-shell #main :is(.paper-shelf,.exam-layout,.topical-layout) .section-heading {align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.cr-shell #main :is(.paper-shelf,.topical-layout) .cr-course {display:none}
+.cr-shell #main #catalogue-filters {grid-template-columns:repeat(5,minmax(0,1fr));align-items:end}
+.cr-shell #main #catalogue-filters>.refine {grid-column:span 2}
+.cr-shell #main .refine {grid-column:1/-1;align-self:center;min-width:0}
+.cr-shell #main .refine[open] {grid-column:1/-1!important}
+.cr-shell #main .refine summary {color:var(--action);font-weight:600;font-size:14px;cursor:pointer;padding:10px 0}
+.cr-shell #main .refine .resource-filters {grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 0;border-block:1px solid var(--line)}
+.cr-shell #main .paper-shelf .refine .resource-filters {grid-template-columns:repeat(4,minmax(0,1fr))}
+.cr-shell #main .paper-shelf tbody tr:hover {background:var(--hover)}
+.cr-shell #main .paper-shelf tbody strong {font-variant-numeric:tabular-nums}
+.cr-shell #main .paper-shelf td small {display:block;line-height:1.45;margin-top:4px;max-width:34ch}
+.cr-shell #main .catalogue-files a {border:1px solid var(--line);min-width:40px;text-decoration:none;font-weight:600}
+.cr-shell #main [data-action=catalogue-questions] {color:var(--action);text-decoration:underline;text-underline-offset:3px}
+.cr-shell #main .topical-preview {align-self:start}
+.cr-shell #main .topical-preview>.button-row:first-child {border-bottom:1px solid var(--line);margin-bottom:16px;padding-bottom:8px}
+.cr-shell #main .topical-preview [data-action=topical-answer] {margin-left:auto;color:var(--action);font-weight:600}
+.cr-shell #main .topical-preview .source-question {margin:12px 0;border-color:var(--line)}
+.cr-shell #main .source-pdf {max-width:100%;min-width:0;padding:10px 0;color:var(--muted);font-size:14px}
+.cr-shell #main .source-pdf canvas {border:1px solid var(--line);margin-top:8px}
+.cr-shell #main #builder-draw {border-block:1px solid var(--line);padding:14px 0;grid-template-columns:minmax(100px,1fr) 2fr;align-items:end}
+.cr-shell #main #builder-draw .btn {border:1px solid var(--line)}
+.cr-shell #main .exam-layout .resource-list {margin-top:8px}
+.cr-shell #main .exam-layout .resource-list li {padding-block:10px}
+@media(min-width:1000px){
+ .cr-shell #main .exam-layout>.panel:last-child {position:sticky;top:112px;align-self:start;max-height:calc(100dvh - 136px);overflow:auto}
+ .cr-shell #main #builder-filters {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cr-shell #main #builder-filters .field:has([name=topic]) {grid-column:span 2}
+}
+@media(max-width:960px){
+ .cr-shell #main #catalogue-filters {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cr-shell #main .paper-shelf .refine .resource-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cr-shell #main .paper-shelf table {display:block;min-width:0}
+ .cr-shell #main .paper-shelf thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .cr-shell #main .paper-shelf tbody {display:block}
+ .cr-shell #main .paper-shelf tr {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:14px 0;border-top:1px solid var(--line)}
+ .cr-shell #main .paper-shelf td {display:block;padding:0;white-space:normal;border:0;font-size:13px}
+ .cr-shell #main .paper-shelf td:first-child {flex-basis:100%;font-size:16px}
+ .cr-shell #main .paper-shelf td:nth-child(3)::after {content:" marks"}
+ .cr-shell #main .paper-shelf td:nth-child(4)::before {content:"Attempts "}
+ .cr-shell #main .paper-shelf td:nth-child(5)::before {content:"Best "}
+ .cr-shell #main .paper-shelf td:nth-child(6) {flex-basis:100%}
+ .cr-shell #main .paper-shelf .table-wrap {overflow:visible}
+ .cr-shell #main .topical-list {max-height:180px;overflow:auto}
+}
+@media(max-width:640px){
+ .cr-shell #main :is(.paper-shelf,.exam-layout>.panel,.topical-layout>.panel) {padding:14px}
+ .cr-shell #main .paper-shelf>.section-heading:first-child {display:block}
+ .cr-shell #main #catalogue-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cr-shell #main #catalogue-filters>:is(label:has([name=search]),.checkbox,.refine) {grid-column:1/-1}
+ .cr-shell #main #catalogue-filters>:is(label:has([name=subject]),label:has([name=year])) {grid-column:auto}
+ .cr-shell #main .exam-layout {display:flex;flex-direction:column}
+ .cr-shell #main .exam-layout>.panel {width:100%}
+ .cr-shell #main .exam-layout .resource-list {max-height:55dvh;overflow:auto}
+ .cr-shell #main .topical-preview {scroll-margin-top:108px}
+}

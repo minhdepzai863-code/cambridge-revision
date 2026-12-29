@@ -1,3 +1,5 @@
+import {renderSources,watchSources} from './paper-pages.mjs';
+watchSources();
 import {submitAccount} from './account-actions.mjs';
 import {renderLanding} from './landing-content.mjs';
 import {overviewView,libraryView,attemptHistoryView,paperAttachmentsView,questionBreakdownView} from './workspace-view.mjs';
@@ -31,8 +33,12 @@ const settingsId=()=>store.mode==='cloud'?store.session.user.id:uid();
 const syllabusPlans=()=>Array.isArray(profile().syllabusPlans)?profile().syllabusPlans:[];
 const planned=()=>Array.isArray(profile().studyPlan)?profile().studyPlan:[];
 const customPapers=()=>Array.isArray(profile().customPapers)?profile().customPapers:[];
-const availableQuestions=()=>[...all('question'),...catalogQuestions].filter(q=>activeSubjects().includes(q.subject));
-const questionById=id=>get(id)||catalogQuestions.find(q=>q.id===id);
+const availableQuestions=()=>{
+ const subjects=new Set(activeSubjects());
+ return [...all('question'),...catalogQuestions].filter(q=>subjects.has(q.subject));
+};
+const byReference=new Map(catalogQuestions.map(q=>[q.id,q]));
+const questionById=id=>get(id)||byReference.get(id);
 const builderKey=()=>workspaceKey()+'-builder';
 function builderDraft(){
  if(state.builderDraft)return state.builderDraft;
@@ -148,7 +154,7 @@ function render() {
  }
  if(state.subject!=='all'&&!activeSubjects().includes(state.subject))state.subject='all';
  if(state.route==='practice'&&state.practice?.timed!==false&&state.practice&&!state.practice.startedAt&&!state.practice.feedback)state.practice.startedAt=Date.now();
- const pages={home,overview,papers,'saved-papers':()=>paperHub(libraryView(viewContext())),history:historyPage,log:wizard,detail:detailPage,mistakes:mistakesPage,review:reviewPage,analytics:analyticsPage,syllabus:syllabusPage,boundaries:boundariesPage,calculator:calculatorPage,exams:examsPage,bank:()=>paperHub(bankPage()),catalogue:papers,builder:()=>paperHub(builderView({...viewContext(),customPapers:customPapers(),sourcePreview},availableQuestions(),builderDraft())),mcq:()=>paperHub(mcqPage()),practice:practicePage,settings:settingsPage,profile:profilePage,onboarding:onboardingPage,plan:planPage,bookmarks:bookmarksPage,calendar:()=>calendarView({...viewContext(),events:events(),planned:planned(),plans:syllabusPlans().filter(inScope)}),'syllabus-plan':()=>syllabusPlansView(viewContext(),syllabusPlans().filter(inScope))};
+ const pages={home,overview,papers,'saved-papers':()=>paperHub(libraryView(viewContext())),history:historyPage,log:wizard,detail:detailPage,mistakes:mistakesPage,review:reviewPage,analytics:analyticsPage,syllabus:syllabusPage,boundaries:boundariesPage,calculator:calculatorPage,exams:examsPage,bank:()=>paperHub(bankPage()),catalogue:papers,builder:()=>paperHub(builderView({...viewContext(),customPapers:customPapers(),sourcePreview},[...all('question'),...catalogQuestions],builderDraft())),mcq:()=>paperHub(mcqPage()),practice:practicePage,settings:settingsPage,profile:profilePage,onboarding:onboardingPage,plan:planPage,bookmarks:bookmarksPage,calendar:()=>calendarView({...viewContext(),events:events(),planned:planned(),plans:syllabusPlans().filter(inScope)}),'syllabus-plan':()=>syllabusPlansView(viewContext(),syllabusPlans().filter(inScope))};
  trackWorkspaceTab();
  const tabScroll=$('.workspace-tabs')?.scrollLeft||0;
  const railScroll=$('.cr-rail')?.scrollTop||0;
@@ -695,8 +701,14 @@ if(a==='reload'){location.reload();return;}
 if(a==='public-theme'){window.revisionAppearance.set(document.documentElement.dataset.theme==='black'?'blue':'black');return;}
 if(a==='compact-menu'){compact=!compact;render();document.querySelector('[data-action="compact-menu"]')?.focus();return;}
 if(a==='activity-day'){state.activityDate=el.dataset.date;const y=scrollY;render();document.querySelector('[data-date="'+state.activityDate+'"]')?.focus({preventScroll:true});window.scrollTo({top:y,behavior:'instant'});return;}
-if(a==='topical-reset'){state.topical={};state.topicalId=null;state.topicalAnswer=false;render();return;}
+if(a==='topical-reset'){state.topical={subject:state.topical?.subject};state.topicalId=null;state.topicalAnswer=false;render();return;}
 if(a==='topical-clear-paper'){delete state.topical.paperCode;render();return;}
+if(a==='subject-papers'){
+ state.catalogue={subject:el.dataset.syllabus};state.cataloguePage=1;go('papers');return;
+}
+if(a==='builder-page'){
+ state.builderOffset=Number(el.dataset.offset);render();$('#builder-filters [name=search]')?.focus();return;
+}
 if(a==='catalogue-questions'){
  state.topical={subject:el.dataset.syllabus,paperCode:el.dataset.paper};
  state.topicalId=null;state.topicalAnswer=false;go('bank');return;
@@ -903,6 +915,7 @@ function mcqPage(){
   '<section class="resource-split"><section class="panel resource-panel"><h2>Start a set</h2>'+
   (questions.length?'<div class="button-row">'+[['practice','Practice'],['test','Timed test'],['paper','Real paper']].map(([key,label])=>button(label,'mcq-mode',mode===key?'primary':'quiet','data-mode="'+key+'" aria-pressed="'+(mode===key)+'" '+(key==='paper'&&!papers.length?'disabled':'') )).join('')+'</div><form id="mcq-start" class="resource-filters">'+
    (mode==='paper'?select('Full paper','paper',papers):'<fieldset class="exam-topic-options"><legend>Chapter (optional)</legend>'+topics.map(id=>{const count=questions.filter(q=>q.topic===id).length;return '<label class="checkbox"><input type="checkbox" name="topics" value="'+esc(id)+'"> '+esc(topicName(id))+' <span class="muted">('+count+')</span></label>';}).join('')+'</fieldset>'+input('Number of questions','count',Math.min(10,questions.length),'number','min="1" max="'+questions.length+'" required')+(mode==='test'?input('Time limit (minutes)','minutes',20,'number','min="1" max="180" required'):''))+
+   (mode==='paper'?'':'<label class="checkbox"><input type="checkbox" name="shuffle"> Random selection</label>')+
    '<button class="btn primary">Start MCQ practice</button></form>':'<p>No selectable MCQs for this syllabus and stage. Choose another syllabus or add questions with a correct answer.</p>')+
   '</section><section class="panel resource-panel"><h2>Chapter performance</h2><div class="table-wrap"><table><thead><tr><th>Chapter</th><th>Available</th><th>Attempted</th><th>Correct</th></tr></thead><tbody>'+chapterStats.map(row=>'<tr><td>'+esc(topicName(row.topic))+'</td><td>'+row.available+'</td><td>'+row.attempted+'</td><td>'+row.right+'</td></tr>').join('')+'</tbody></table></div><h2>MCQ corrections</h2><p>'+due.size+' questions to retry.</p>'+button('Practise my mistakes','mcq-mistakes','quiet',due.size?'':'disabled')+'<h3>Recent answers</h3><ul class="resource-list">'+history.slice(-5).reverse().map(item=>'<li><div><strong>'+esc(item.title)+'</strong><small>'+esc(topicName(item.topic))+'</small></div><strong>'+fmt(item.marks)+'/'+fmt(item.max)+'</strong></li>').join('')+'</ul></section></div>';
 }function mcqQuestionPage(p,q){
@@ -1011,6 +1024,7 @@ async function printBuilder(draft,markScheme){
   ' marks<p style="white-space:pre-wrap">'+esc(markScheme?(q.correctOption?'Answer '+q.correctOption+(q.answer?' · '+q.answer:''):q.answer):q.prompt)+'</p>'+(markScheme?questionLinks(q,true):questionLinks(q,false)+attachments[index].join(''))+sourcePreview(q,markScheme,esc)+
   '<div style="height:5rem;border-bottom:1px solid"></div></li>').join('')+'</ol></main>';
  view.focus();
+ await renderSources(view.document);
  await Promise.all([...view.document.images].map(image=>image.decode().catch(()=>{})));
  view.print();
 }
@@ -1055,8 +1069,15 @@ else if(f.id==='mcq-start'){
  const d=Object.fromEntries(new FormData(f));
  const topics=new FormData(f).getAll('topics'),mode=state.mcqMode||'practice';
  const pool=mcqQuestions().filter(q=>d.paper?q.paper===d.paper:!topics.length||topics.includes(q.topic));
+ if(d.paper)pool.sort((a,b)=>Number(a.reference.split(' Q')[1])-Number(b.reference.split(' Q')[1]));
  const count=d.paper?pool.length:Number(d.count);
  if(!Number.isInteger(count)||count<1||count>pool.length)throw new Error('Choose a count between 1 and '+pool.length+' for these filters.');
+ if(!d.paper&&d.shuffle){
+  for(let i=0;i<count;i++){
+   const j=i+Math.floor(Math.random()*(pool.length-i));
+   [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+ }
  const limit=d.paper?75:Number(d.minutes);
  startPractice((mode==='paper'?pool:pool.slice(0,count)).map(q=>q.id),false,'mcq',mode==='practice'?null:{deadline:Date.now()+limit*60000,answers:{},resultIds:null});
 }
@@ -1069,11 +1090,12 @@ else if(f.id==='mcq-answer'){
  savePracticeDraft();
  render();
 }
-else if(f.id==='catalogue-filters'){state.catalogue={...state.catalogue,...Object.fromEntries(new FormData(f)),attempted:f.elements.attempted.checked};state.cataloguePage=1;render();}
-else if(f.id==='builder-filters'){state.builder=Object.fromEntries(new FormData(f));render();}
+else if(f.id==='catalogue-filters'){state.catalogue={...state.catalogue,...Object.fromEntries(new FormData(f)),indexed:f.elements.indexed.checked,attempted:f.elements.attempted.checked};state.cataloguePage=1;render();}
+else if(f.id==='builder-filters'){state.builderOffset=0;state.builder=Object.fromEntries(new FormData(f));render();}
 else if(f.id==='builder-draw'){
  const count=Number(new FormData(f).get('count')),draft=builderDraft();
- const pool=matchingBuilderQuestions(viewContext(),availableQuestions()).filter(q=>!draft.ids.includes(q.id));
+ state.builder=Object.fromEntries(new FormData($('#builder-filters')));
+ const pool=matchingBuilderQuestions(viewContext(),[...all('question'),...catalogQuestions]).filter(q=>!draft.ids.includes(q.id));
  if(!Number.isInteger(count)||count<1||count>100||count>pool.length)throw new Error('There are '+pool.length+' matching questions left to add. Adjust the count or filters.');
  for(let i=0;i<count;i++){
   const index=i+Math.floor(Math.random()*(pool.length-i));
@@ -1142,7 +1164,7 @@ else if(el.id==='import-backup'&&el.files[0]){const file=el.files[0];if(file.siz
 else if(el.closest('#wizard-form')){captureWizard();if(['scope','subject'].includes(el.name))render();}
 else if(el.form?.dataset.form==='exam'&&['subject','level','paper'].includes(el.name)){const data=new FormData(el.form);const fields=Object.fromEntries(data);fields.topicIds=data.getAll('examTopics');$('#exam-topic-options').innerHTML=examTopicOptions(fields);if(el.name==='level')el.form.elements.target.innerHTML=(el.value==='AS'?['a','b','c','d','e']:['A*','A','B','C','D','E']).map(g=>'<option>'+g+'</option>').join('');}
 else if(el.closest('#modal-form')&&['subject','level'].includes(el.name)){const topic=el.form.querySelector('[name="topic"]'),route=el.form.querySelector('[name="route"]');if(topic)topic.innerHTML=topicOptions(el.form.subject.value,true,el.form.level?.value||'all').map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');const target=el.form.querySelector('[name="target"]');if(target&&el.name==='level')target.innerHTML=(el.value==='AS'?['a','b','c','d','e']:['A*','A','B','C','D','E']).map(g=>`<option>${g}</option>`).join('');if(route&&el.name==='subject')route.innerHTML='<option value="">Choose exact route</option>'+Object.keys(ROUTES[el.value]).map(r=>`<option>${esc(r)}</option>`).join('');}
-else if(el.closest('#builder-filters')&&el.name==='subject'){state.builder={...Object.fromEntries(new FormData(el.form)),topic:''};render();$('#builder-filters [name=subject]')?.focus();}
+else if(el.closest('#builder-filters')&&el.name==='subject'){state.builderOffset=0;state.builder={...Object.fromEntries(new FormData(el.form)),topic:''};render();$('#builder-filters [name=subject]')?.focus();}
 else if(el.closest('#calculator')&&el.name==='route'){state.calcRoute=el.value;state.gradeInputs=null;render();}
 else if(el.closest('#analytics-filters')&&el.name==='range'){state.range=el.value;render();}
 });});
