@@ -92,16 +92,83 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   button('Next','topical-open','quiet',index+1<available.length?'data-id="'+esc(available[index+1].id)+'"':'disabled')+
   button(answer?'Show question':'Show mark scheme','topical-answer','quiet','data-id="'+esc(active.id)+'" aria-pressed="'+Boolean(answer)+'"')+
   '</div><h2 tabindex="-1">'+esc(active.title)+'</h2><p>'+esc(active.reference||'Saved question')+' · '+esc(active.max)+(active.max===1?' mark · ':' marks · ')+ 'Difficulty '+difficultyText(active)+(active.source==='cambridge'?' (estimate)':'')+' · '+(active.suggested?'Suggested topic · ':'')+esc(topicName(active.topic))+'</p>'+
-  (source.includes('source-question')?button('Enlarge pages','expand-source','quiet'):'')+(source||'<p class="preserve">'+esc(answer?(active.answer||active.correctOption||'See the linked mark scheme.'):active.prompt)+'</p>')+
+  (source.includes('source-question')?button('Enlarge pages','expand-source','quiet'):'')+(source?'<div class="working-tools" role="group" aria-label="Session annotations"><button type="button" value="pen" aria-pressed="false">Pen</button><button type="button" value="highlight" aria-pressed="false">Highlight</button><button type="button" value="undo">Undo</button><button type="button" value="clear">Clear</button><small>Until reload</small></div><div class="working-area" data-sheet="'+esc(active.id)+'-'+answer+'">'+source+'<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></div>':'<p class="preserve">'+esc(answer?(active.answer||active.correctOption||'See the linked mark scheme.'):active.prompt)+'</p>')+
   (!answer?files(active.files):'')+
   '<div class="button-row">'+resourceLinks(active).filter(([name])=>answer||name==='Question paper').map(([name,href])=>'<a href="'+esc(href)+'" class="btn quiet" target="_blank" rel="noopener">'+name+'</a>').join('')+
   button('Practise question','open-question','primary','data-id="'+esc(active.id)+'"')+
   button(saved.has(active.id)?'Edit bookmark':'Bookmark','bookmark','quiet','data-id="'+esc(active.id)+'"')+
   button('Add to exam','topical-add','quiet','data-id="'+esc(active.id)+'"')+'</div></section>':'<section class="panel resource-panel"><h2>No matching questions</h2><p>Change the filters or add a question for this topic. The paper catalogue lists full papers beyond the indexed question bank.</p></section>';
+ const showIndex=!state.topicalId&&available.length&&!Object.entries(f).some(([key,value])=>value&&!['stage','subject'].includes(key)&&value!=='default');
+ const counts=new Map();
+ if(showIndex)for(const q of available)counts.set(q.topic,(counts.get(q.topic)||0)+1);
+ const library=showIndex?'<section class="topic-library"><header><h2>CAIE '+esc(f.stage||'AS & A Level')+' '+esc(SUBJECTS[subject].name)+' '+subject+' Question Bank</h2><p>'+available.length+' questions. Choose a topic or open the first question.</p>'+button('Open first question','topical-open','quiet','data-id="'+esc(active.id)+'"')+'</header>'+
+  chapters.filter(id=>chapterCounts.has(id)).map((id,i)=>{
+   const rows=topics.filter(t=>chapter(t)===id&&counts.has(t.id));
+   const title=subject==='9702'&&[...physics,...physicsA2][Number(id)-1]||subject==='9618'&&computing[Number(id)-1]||COMPONENTS[subject][id]?.[0]||'Chapter '+id;
+   return '<details '+(i<3?'open':'')+'><summary>'+esc(id)+' · '+esc(title)+'</summary><div>'+rows.map(t=>'<button type="button" data-library-topic="'+esc(t.id)+'"><span>'+esc(t.code+' '+t.title)+'</span><small>'+counts.get(t.id)+' →</small></button>').join('')+'</div></details>';
+  }).join('')+'</section>':preview;
  return heading('Topical questions','Browse the syllabus and practise from the original papers.',button('Add question','new-question','quiet'))+
   '<div class="topical-layout"><section class="panel resource-panel">'+
   (compact?'<div class="chapter-picker">'+chapterSelect.replace('<select ','<select form="topical-filters" ' )+'</div><details class="filter-fold"><summary>'+esc(SUBJECTS[subject].name)+' · '+(f.topic?esc(topicName(f.topic)):f.chapter?'Chapter '+esc(f.chapter):'All topics')+' · Change filters</summary>':'<h2>Find questions</h2>')+filters+
   (compact?'</details><details class="filter-fold" '+(!active?'open':'')+'><summary>Browse '+available.length+' questions</summary>':'')+
-  '<div class="section-heading"><small role="status">'+(available.length?start+1+'–'+Math.min(start+size,available.length)+' of ':'')+available.length+' questions</small><div class="button-row">'+jump('Back 10',start-size)+jump('Next 10',start+size)+'</div></div><ul class="topical-list">'+list+'</ul>'+(compact?'</details>':'')+'</section>'+preview+'</div>';
+  '<div class="section-heading"><small role="status">'+(available.length?start+1+'–'+Math.min(start+size,available.length)+' of ':'')+available.length+' questions</small><div class="button-row">'+jump('Back 10',start-size)+jump('Next 10',start+size)+'</div></div><ul class="topical-list">'+list+'</ul>'+(compact?'</details>':'')+'</section>'+library+'</div>';
 }
 
+
+// Keep working local to the open study session. Question and scheme use different sheets.
+const sheets=new Map();
+export function mountWorking(root){
+ const area=root.querySelector('.working-area');
+ if(!area)return;
+ const key=area.dataset.sheet;
+ const strokes=sheets.get(key)||[];
+ const svg=area.querySelector('svg');
+ const tools=root.querySelector('.working-tools');
+ let mode='',pointer=null;
+ function paint(){
+  svg.replaceChildren();
+  for(const line of strokes){
+   const path=document.createElementNS(svg.namespaceURI,'polyline');
+   path.setAttribute('points',line.points.join(' '));
+   path.setAttribute('stroke',line.highlight?'#ffce22':'#356eee');
+   path.setAttribute('stroke-width',line.highlight?'16':'2.2');
+   path.setAttribute('vector-effect','non-scaling-stroke');
+   path.setAttribute('opacity',line.highlight?'.42':'1');
+   svg.append(path);
+  }
+  for(const b of tools.querySelectorAll('button')){
+   if(b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',String(b.value===mode));
+   else b.disabled=!strokes.length;
+  }
+  svg.classList.toggle('drawing',!!mode);
+ }
+ tools.onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.value==='undo')strokes.pop();
+  else if(b.value==='clear')strokes.length=0;
+  else mode=mode===b.value?'':b.value;
+  paint();
+ };
+ function move(e){
+  if(e.pointerId!==pointer)return;
+  const r=svg.getBoundingClientRect();
+  const p=Math.round(1000*(e.clientX-r.left)/r.width)+','+Math.round(1000*(e.clientY-r.top)/r.height);
+  const line=strokes.at(-1);
+  if(!line)return;
+  line.points.push(p);
+  svg.lastChild.setAttribute('points',line.points.join(' '));
+ }
+ svg.onpointerdown=e=>{
+  if(pointer!==null||!mode||e.button!==0)return;
+  svg.setPointerCapture(e.pointerId);
+  pointer=e.pointerId;
+  strokes.push({highlight:mode==='highlight',points:[]});
+  sheets.set(key,strokes);
+  if(sheets.size>100)sheets.delete(sheets.keys().next().value);
+  paint();move(e);
+ };
+ svg.onpointermove=move;
+ svg.onlostpointercapture=()=>{pointer=null};
+ paint();
+}

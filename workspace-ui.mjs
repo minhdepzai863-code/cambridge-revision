@@ -21,7 +21,10 @@ export function workspaceShell(c, content) {
    <summary>${name}</summary>${items.map(entry=>item(entry,isSubject)).join('')}
    ${isSubject&&!items.length?button('Add subject','new-subject'):''}</details>`;
  const menu=state.menu;
- return `<div class="cr-shell">
+ const course=['mcq','bank','builder','papers','boundaries','saved-papers','syllabus'].includes(state.route);
+ const links=['syllabus','bank','mcq','builder','boundaries','papers','saved-papers'];
+ const tools=course?'<nav class="course-links-bar" aria-label="Paper tools">'+links.map(route=>item(groups.flatMap(g=>g[1]).find(d=>d[0]===route))).join('')+'</nav>':'';
+ return `<div class="cr-shell${course?' course-mode':''}">
   <aside id="workspace-navigation" class="cr-rail ${menu?'open':''}" ${menu?'role="dialog" aria-modal="true" aria-label="Workspace navigation"':'aria-label="Workspace sidebar"'}>
    <a class="cr-brand" href="${path}#home" aria-label="Cambridge Revision"><svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ffcd71" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#143649" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg><span>Cambridge<br>Revision</span></a>
    ${menu?button(icon('close'),'menu','cr-close','id="close-navigation" aria-label="Close navigation"'):''}
@@ -44,12 +47,14 @@ export function workspaceShell(c, content) {
   <div class="cr-content" ${menu?'inert':''}>
    <header class="topbar cr-bar">
     <button class="cr-menu" data-action="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="${menu}">${icon('menu')}</button>
+    ${course?'<a class="course-brand" href="'+path+'#home">Cambridge Revision</a><div class="course-picker"></div>':''}
     <span>${esc(title)}</span>
    <button type="button" class="cr-search" data-action="workspace-search" aria-label="Search workspace" aria-keyshortcuts="Control+k Meta+k">${icon('search')}<span>Search subjects and tools</span><kbd>Ctrl K</kbd></button>
     ${button('Guide','guide','cr-guide-trigger','aria-label="Open quick guide" aria-haspopup="dialog"')}
     ${state.route==='log'?'':button(icon('plus')+'<span>Log paper</span>','log','cr-log','aria-label="Log paper" title="Log paper"')}
     ${state.route==='home'?`<select aria-label="Qualification level" id="cr-level">${['all','AS','A2'].map(l=>`<option value="${l}" ${state.level===l?'selected':''}>${l==='all'?'AS + A2':l}</option>`).join('')}</select>`:''}
    </header>
+   ${tools}
    ${state.tabs.length>1?tabs:''}
    <main id="main" tabindex="-1">${content}</main>
   </div></div>`;

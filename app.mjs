@@ -10,7 +10,7 @@ import {lineChart,bars,scatter,gradeBars,boundaryChart} from './charts.mjs';
 import {initPaperWalkthrough,bindPreviewTabs,accountView,publicShell} from './public-view.mjs';
 import {activityCalendar,eventRows,nextStudyTask,studyEvents,studyStreak} from './study-view.mjs';
 import {catalogQuestions,paperCatalogue,catalogueView,builderView,matchingBuilderQuestions,topicQuestionIds,resourceLinks,gradeTarget,shiftMonth,distributeTopics,calendarView,syllabusPlansView} from './revision-tools.mjs';
-import {topicalView,sourcePreview} from './topical-view.mjs';
+import {topicalView,sourcePreview,mountWorking} from './topical-view.mjs';
 import {paperJourneyView} from './paper-journey.mjs';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -169,6 +169,63 @@ function render() {
  const railScroll=$('.cr-rail')?.scrollTop||0;
  $('#app').innerHTML=shell((pages[state.route]||home)());
  $('.cr-rail').scrollTop=railScroll;
+ mountWorking($('#app'));
+ $('.topic-library')?.addEventListener('click',event=>{
+  const topic=event.target.closest('[data-library-topic]')?.dataset.libraryTopic;
+  if(!topic)return;
+  const select=$('#topical-filters [name=topic]');
+  select.value=topic;
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  $('.topical-preview h2')?.focus();
+ });
+ const picker=$('.course-picker');
+ if(picker){
+  const source=$('#builder-filters [name=subject],#mcq-filters [name=subject],#topical-filters [name=subject]');
+  if(source){
+   const courses=source.cloneNode(true);
+   courses.removeAttribute('id');
+   courses.removeAttribute('name');
+   courses.removeAttribute('form');
+   courses.setAttribute('aria-label','Switch course');
+   courses.value=source.value;
+   picker.innerHTML='<strong>A Level</strong><span>CAIE</span>';
+   picker.append(courses);
+   courses.onchange=()=>{
+    source.value=courses.value;
+    source.dispatchEvent(new Event('change',{bubbles:true}));
+    $('.course-picker select')?.focus();
+   };
+  }
+  $('.course-links-bar [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+ }
+ if($('#mcq-start [name=count]')){
+  const count=$('#mcq-start [name=count]');
+  const presets=$('.set-size');
+  function updatePool(){
+   const topics=new FormData($('#mcq-start')).getAll('topics');
+   const pool=mcqQuestions().filter(q=>!topics.length||topics.includes(q.topic));
+   count.max=pool.length;
+   if(+count.value>pool.length)count.value=pool.length;
+   presets.querySelector('output').textContent=pool.length+' available';
+   for(const b of presets.querySelectorAll('button')){
+    b.disabled=+b.value>pool.length;
+    b.setAttribute('aria-pressed',String(count.value===b.value));
+   }
+   const sample=$('.mcq-sample');
+   const first=pool[0];
+   sample.hidden=Boolean($('#mcq-start [name=shuffle]')?.checked);
+   if(first&&sample.dataset.question!==first.id){
+    sample.dataset.question=first.id;
+    sample.innerHTML='<summary>Preview · '+esc(first.reference||first.title)+'</summary>'+(sourcePreview(first,false,esc)||'<p>'+esc(first.prompt)+'</p>');
+   }
+  }
+  presets.onclick=e=>{if(e.target.tagName==='BUTTON'){count.value=e.target.value;updatePool()}};
+  count.onchange=updatePool;
+  $('#mcq-start [name=shuffle]').onchange=updatePool;
+  $('.mcq-chapters')?.addEventListener('change',updatePool);
+  updatePool();
+ }
+
  const tabStrip=$('.workspace-tabs');
  const currentTab=$('.workspace-tab[data-current]');
  if(tabStrip&&currentTab){
@@ -1008,9 +1065,9 @@ function mcqPage(){
   select('Subject','subject',subjects.map(s=>[s,SUBJECTS[s].name+' ('+s+')']),subject)+select('Stage','stage',[['all','All'],['AS','AS'],['A2','A2']],stage)+
   '</form><p>'+questions.length+' selectable MCQs in '+esc(SUBJECTS[subject].name)+' '+(stage==='all'?'AS and A2':stage)+'.</p>'+
   (questions.length?'<div class="button-row">'+[['practice','Practice'],['test','Timed test'],['paper','Real paper']].map(([key,label])=>button(label,'mcq-mode',mode===key?'primary':'quiet','data-mode="'+key+'" aria-pressed="'+(mode===key)+'" '+(key==='paper'&&!papers.length?'disabled':'') )).join('')+'</div><form id="mcq-start" class="resource-filters">'+
-   (mode==='paper'?select('Full paper','paper',papers):input('Number of questions','count',Math.min(10,questions.length),'number','min="1" max="'+questions.length+'" required')+(mode==='test'?input('Time limit (minutes)','minutes',20,'number','min="1" max="180" required'):''))+
+   (mode==='paper'?select('Full paper','paper',papers):'<div class="set-size">'+[5,10,20].map(n=>'<button type="button" value="'+n+'">'+n+'</button>').join('')+'<output></output></div>'+input('Number of questions','count',Math.min(10,questions.length),'number','min="1" max="'+questions.length+'" required')+(mode==='test'?input('Time limit (minutes)','minutes',20,'number','min="1" max="180" required'):''))+
    (mode==='paper'?'':'<label class="checkbox"><input type="checkbox" name="shuffle"> Random selection</label>')+
-   '<button class="btn primary">Start MCQ practice</button></form>':'<p>No selectable MCQs for this syllabus and stage. Choose another syllabus or add questions with a correct answer.</p>')+
+   '<button class="btn primary">Start MCQ practice</button></form>'+(pick?'<details class="mcq-sample" open></details>':'')+'':'<p>No selectable MCQs for this syllabus and stage. Choose another syllabus or add questions with a correct answer.</p>')+
   '</section>'+(due.size||history.length?'<section class="panel resource-panel mcq-review"><h2>MCQ corrections</h2><p>'+due.size+' questions to retry.</p>'+button('Practise my mistakes','mcq-mistakes','quiet',due.size?'':'disabled')+
   (history.length?'<h3>Recent answers</h3><ul class="resource-list">'+history.slice(-5).reverse().map(item=>'<li><div><strong>'+esc(item.title)+'</strong><small>'+esc(topicName(item.topic))+'</small></div><strong>'+fmt(item.marks)+'/'+fmt(item.max)+'</strong></li>').join('')+'</ul>':'')+'</section>':'')+'</div>'+
   (chapters?'<section class="panel resource-panel mcq-chapters"><h2>'+(pick?'Choose chapters':'Chapter performance')+'</h2>'+

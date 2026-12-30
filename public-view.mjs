@@ -1,3 +1,4 @@
+import {mountFilm} from './study-film.mjs';
 const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ffcd71" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#143649" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
 const appearance = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg>';
 const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>Cambridge Revision<small>Independent study workspace</small></span></a>`;
@@ -119,32 +120,24 @@ export function initPaperWalkthrough(root) {
   let motion = !reduced.matches;
   let fromPlayback = false;
 
-  const stack = landing.querySelector('.paper-stack');
-  // Replay only after a preview has fully left the viewport.
-  const previews = new IntersectionObserver(entries=>{
-    for(const {target,isIntersecting,intersectionRatio} of entries){
-      if(!isIntersecting)target.classList.remove('popped');
-      else if(intersectionRatio>=.14)target.classList.add('popped');
-    }
-  },{threshold:[0,.14]});
-  landing.querySelectorAll('.scraps,.scene-shot,.study-tour article img,.paper-walkthrough,.retake-chart,.cam-finish img').forEach(el=>previews.observe(el));
-  let frame;
-  function paint() {
-    frame=0;
-    const animate=motion&&!reduced.matches;
-    landing.classList.toggle('still',!animate);
-    if(!animate){stack.style.removeProperty('--turn');return;}
-    const limit=n=>Math.max(0,Math.min(n,1));
-    const progress=limit(scrollY / Math.max(1,stack.offsetTop-100));
-    stack.style.setProperty('--turn',String(progress));
+
+  const request = mountFilm(landing,signal,()=>motion&&!reduced.matches);
+  function refresh(){
+    landing.classList.toggle('still',!motion||reduced.matches);
+    request?.();
   }
-  function schedule(){if(!frame)frame=requestAnimationFrame(paint);}
-  window.addEventListener('scroll',schedule,{passive:true,signal});
-  window.addEventListener('resize',schedule,{signal});
-  control.addEventListener('change',schedule,{signal});
-  reduced.addEventListener('change',schedule,{signal});
-  document.fonts.ready.then(()=>{if(!signal.aborted)schedule();});
-  paint();
+  refresh();
+  const sample=landing.querySelector('.sample-lab');
+  sample.addEventListener('submit',event=>{
+    event.preventDefault();
+    const correct=new FormData(sample).get('range')==='2.4';
+    sample.querySelector('output').textContent=correct?'Correct! 2.4 m':'The ball travels 2.4 m in 0.6 s.';
+    sample.classList.add('solved');
+  },{signal});
+  sample.addEventListener('change',()=>{
+    sample.classList.remove('solved');
+    sample.querySelector('output').textContent='';
+  },{signal});
   const select = bindPreviewTabs(tour, index => {
     active = index;
     if (!fromPlayback) stop();
@@ -184,8 +177,8 @@ export function initPaperWalkthrough(root) {
   }, {signal});
 
   control.checked = motion;
-  control.addEventListener('change', () => { motion = control.checked; }, {signal});
-  reduced.addEventListener('change', () => { motion = control.checked = !reduced.matches; stop(); }, {signal});
+  control.addEventListener('change', () => { motion = control.checked; refresh(); }, {signal});
+  reduced.addEventListener('change', () => { motion = control.checked = !reduced.matches; refresh(); stop(); }, {signal});
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, {signal});
   tour.addEventListener('focusin', event => {
     if (event.target !== play && playing) stop();
@@ -194,9 +187,9 @@ export function initPaperWalkthrough(root) {
     link.closest('details').open = false;
   },{signal}));
   return () => {
-    cancelAnimationFrame(frame);
+
     stop();
-    previews.disconnect();
+
     lifetime.abort();
   };
 }
@@ -210,22 +203,37 @@ export function landingView(signedIn, dashboard, evidence) {
     ['builder','03 / Exam builder','Set your own paper.','Pick individual questions or draw a set by difficulty. Change their order and download a single printable PDF.','Build an exam'],
     ['calendar','04 / Revision calendar','Plan the next attempt.','Put a retake on your calendar and see how it fits around your other subjects.','Open the calendar']
   ];
-  return publicShell(`<section class="river-intro" aria-labelledby="landing-headline">
-    <div class="river-copy">
-      <p class="course-label">Cambridge International &middot; AS &amp; A Level</p>
-      <h1 id="landing-headline">Practise past papers.<br>Know what to <em>revise next.</em></h1>
-      <p>Find questions by chapter, build a mock exam and check your answers against the mark scheme. Keep the marks you missed in one place for your next revision session.</p>
-      <div><a class="btn primary" href="${signedIn?start:'/workspace'}">${signedIn?action:'Try the workspace'} &nbsp; &rarr;</a><a href="/workspace#bank">Browse topics first</a></div>
-      <ul><li>Original exam questions</li><li>Printable mock papers</li><li>Start without an account</li></ul>
-    </div>
-    <div class="paper-stack"><img src="/assets/study-bank.jpg" width="1440" height="920" alt=""><img src="/assets/study-today.jpg" width="1180" height="730" fetchpriority="high" alt="Today in Cambridge Revision, with study shortcuts and a daily plan"></div>
-  </section>
-  <section class="switch-story">
-    <div class="study-scene loose"><div><b>Before</b><h2>Three folders,<br>six tabs, <em>one missing file.</em></h2><p>You found the question. Now where did you put the mark scheme?</p></div>
-    <div class="scraps" aria-hidden="true"><div>Downloads<br><span>9702_s24_qp_12.pdf</span><span>9702_s24_ms_11.pdf</span><span>9709_w23_qp_13.pdf</span><span>9618_w24_ms_21.pdf</span></div><div>Physics AS<p>Have you got the answers for paper 12?</p><p>I only have 11.</p></div><div>Revision plan<br><s>Mon &ndash; Waves</s><br>Tue &ndash; Mechanics</div><div>Which questions did I miss?</div></div></div>
-    <div class="study-scene tidy"><div><b>After</b><h2>Pick up <em>where you left off.</em></h2><p>Open Today to continue a session or go straight to the questions you missed.</p><ul><li>Papers and mark schemes</li><li>Practice by syllabus topic</li><li>A review queue for mistakes</li></ul></div>
-    <div class="scene-shot"><img loading="lazy" src="/assets/study-home.jpg" alt="Cambridge Revision dashboard" width="1440" height="920"><span aria-hidden="true">Switch subjects</span><span aria-hidden="true">Start a practice set</span></div></div>
-  </section>
+  return publicShell(`<section class="film-track" data-scene="0" aria-label="Cambridge past paper library">
+ <div class="film-frame"><canvas aria-hidden="true"></canvas>
+ <div class="film-copy">
+ <h1 id="landing-headline">Before the exam,<br><em>find the right paper.</em></h1>
+ <h2>Thousands of questions.<br><em>One topic at a time.</em></h2>
+ <h2>Your own paper,<br><em>ready to print.</em></h2>
+ <p>Cambridge AS &amp; A Level past papers, sorted by chapter and paired with mark schemes.</p>
+ <div class="film-count"><b>2,962</b> papers &nbsp; · &nbsp; <b>8,210</b> questions &nbsp; · &nbsp; <b>6</b> subjects</div>
+ <div class="film-links"><a href="/workspace#papers">Open the library ↓</a><a href="#method">How it works</a></div>
+ <small>Scroll to sort the papers ↓</small>
+ </div></div>
+</section>
+<section class="lesson"><div>
+ <div><small>PHYSICS &nbsp; / &nbsp; 9702</small><h2>Read the question.<br>Try the maths.<br><span>Check your work.</span></h2>
+ <p>Try this short mechanics problem. Choose an answer to see the calculation, then practise with real past papers.</p>
+ <a href="/workspace#mcq">Start practising →</a></div>
+ <form class="sample-lab">
+ <header><strong>Physics · AS Level</strong><span>01 / 01</span></header>
+ <div><small>Kinematics &nbsp; · &nbsp; 1 mark</small>
+ <p>A ball rolls off a 1.8 m high ledge at 4 m/s. How far from the base does it land? Use g = 10 m/s² and ignore air resistance.</p>
+ <svg viewBox="0 0 520 200" role="img" aria-label="Horizontal launch from a ledge. Find the horizontal range.">
+ <path d="M8 49H83V169H254 M7 169H83 M69 49v120" stroke="#a5acb8" fill="none"/>
+ <path d="M83 39h67l-8 -4m8 4-8 4" stroke="white" fill="none"/>
+ <circle cx="83" cy="39" r="9" fill="#88aaff"/>
+ <path d="M83 39Q242 39 242 169" fill="none" stroke="#abb9e2" stroke-width="2" stroke-dasharray="4 5"/>
+ <g fill="#fff" font-size="16"><text x="103" y="27">4 m/s</text><text x="10" y="112">1.8 m</text><text x="145" y="191">x = ?</text></g>
+ <g class="solution" font-size="23" font-family="Georgia" font-style="italic" fill="white"><text x="287" y="63">1.8 = ½ × 10 × t²</text><text x="287" y="104">t = 0.6 s</text><text x="287" y="145">x = 4 × 0.6 = 2.4 m</text><path d="M415 154q45 -5 56 0" stroke="#ffd375" stroke-width="4" fill="none"/></g>
+ </svg>
+ <div class="answers">${['1.2','2.4','3.6','7.2'].map((n,i)=>`<label><input type="radio" name="range" value="${n}" required>${'ABCD'[i]} &nbsp; ${n} m</label>`).join('')}</div>
+ <footer><output></output><button type="submit">Check answer</button></footer></div></form>
+ </div></section>
   <section class="study-tour" aria-label="Workspace tour">
    ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div><img loading="lazy" src="/assets/study-${key}.jpg" alt="${label}" width="1440" height="920"></article>`).join('')}
   </section>

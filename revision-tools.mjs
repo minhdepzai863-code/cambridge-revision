@@ -256,7 +256,7 @@ export function builderView(c,questions,draft){
   '<div class="resource-split exam-layout"><section class="panel resource-panel"><div class="draft-jump"><h2>Choose questions</h2>'+button('Your paper ('+selected.length+') ↓','jump-draft','quiet')+'</div><form class="resource-filters" id="builder-filters">'+
   input('Search questions','search',filter.search,'search')+
   select('Subject','subject',[['','All subjects'],...Object.keys(SUBJECTS).map(code=>[code,SUBJECTS[code].name])],filter.subject)+
-  '<details class="chapter-bank"><summary>Chapters · <span>'+(filter.topics?.length?filter.topics.length+' selected':'All chapters')+'</span></summary><input type="search" aria-label="Search chapters" placeholder="Search chapters"><div>'+choices+'</div><p hidden>No matching chapters.</p></details>'+
+  '<details class="chapter-bank" '+(compact?'':'open')+'><summary>Chapters · <span>'+(filter.topics?.length?filter.topics.length+' selected':'All chapters')+'</span></summary><input type="search" aria-label="Search chapters" placeholder="Search chapters"><div>'+choices+'</div><p hidden>No matching chapters.</p></details>'+
   '<details class="builder-options" '+(!compact||filter.year||filter.part||filter.difficulty||filter.fresh?'open':'')+'><summary>Paper, year and difficulty</summary><div class="resource-filters">'+
   select('Year','year',[['','All years'],...Array.from(new Set(paperCatalogue.map(p=>String(p.year)))).sort().reverse()],filter.year)+
   select('Paper','part',[['','All papers'],...['1','2','3','4','5','6'].map(n=>[n,'Paper '+n])],filter.part)+

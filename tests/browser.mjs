@@ -425,6 +425,7 @@ test('new practice cannot silently replace a running set',async t=>{
  await page.getByRole('button',{name:'Start MCQ practice'}).click();
  await page.waitForURL('**/workspace#practice');
  await page.goto(origin+'/workspace#bank');
+ await page.getByRole('button',{name:'Open first question'}).click();
  await page.getByRole('button',{name:'Practise question',exact:true}).first().click();
  const dialog=page.getByRole('dialog');
  await dialog.getByText('Unfinished practice').waitFor();
@@ -552,7 +553,7 @@ test('landing tools and the subject register open real practice and syllabus vie
   await page.goto(origin+'/');
   await page.getByRole('navigation',{name:'Revision tools'}).waitFor();
   await page.evaluate(()=>document.fonts.ready);
-  assert.ok(await page.locator('.paper-stack img').evaluateAll(images=>images.length===2&&images.every(img=>img.complete&&img.naturalWidth>0&&getComputedStyle(img).clipPath==='none')));
+  assert.ok(await page.locator('.film-frame canvas').evaluate(c=>c.width>0&&c.height>0));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
  await page.getByRole('navigation',{name:'Revision tools'}).getByRole('link',{name:/Exam builder/}).click();
@@ -635,7 +636,7 @@ test('builder searches multiple chapters and draws a preset without duplicate ch
  const page=await localPage(t);
  await page.goto(origin+'/workspace#builder');
  await page.locator('#builder-filters [name=subject]').selectOption('9702');
- await page.locator('.chapter-bank summary').click();
+ assert.ok(await page.locator('.chapter-bank').evaluate(el=>el.open));
  const search=page.getByLabel('Search chapters');
  await search.fill('zzzz');
  await page.getByText('No matching chapters.').waitFor();
@@ -651,26 +652,46 @@ test('builder searches multiple chapters and draws a preset without duplicate ch
  assert.equal(await page.locator('.chapter-bank :checked').count(),2);
 });
 
-test('the landing tour pairs each section with its own moving preview',async t=>{
+test('scroll sorts the papers, the interactive demo marks an answer and motion can be reduced',async t=>{
  const page=await localPage(t,{viewport:{width:898,height:900}});
  await page.goto(origin+'/');
- const chapters=page.locator('.study-tour article');
- assert.equal(await chapters.count(),4);
- for(const chapter of await chapters.all()){
-  await chapter.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-  await chapter.locator('img.popped').waitFor();
-  assert.equal(await chapter.locator('img').evaluate(el=>getComputedStyle(el).animationName),'preview-pop');
-  assert.ok(await chapter.evaluate(el=>{
-   const img=el.querySelector('img');
-   return img.offsetWidth>0&&getComputedStyle(img).position!=='sticky'&&el.offsetHeight>=innerHeight-90;
-  }));
+ for(const [offset,scene] of [[0,'0'],[1,'1'],[1.95,'2']]){
+  await page.evaluate(y=>scrollTo({top:innerHeight*y,behavior:'instant'}),offset);
+  await page.locator('.film-track[data-scene="'+scene+'"]').waitFor();
  }
+ await page.locator('.answers label').nth(1).click();
+ await page.locator('.sample-lab button').click();
+ assert.match(await page.locator('.sample-lab output').innerText(),/Correct/);
+ assert.equal(await page.locator('.study-tour article').count(),4);
  await page.emulateMedia({reducedMotion:'reduce'});
- assert.equal(await chapters.last().locator('img').evaluate(el=>getComputedStyle(el).animationName),'none');
- assert.equal(await chapters.first().evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.locator('.still .film-track').waitFor();
  await page.setViewportSize({width:320,height:780});
  for(const tab of await page.locator('.demo-rail button').all()){
   await tab.click();
   assert.ok(await page.locator('.demo-scene:not([hidden])').evaluate(el=>el.scrollWidth<=el.clientWidth));
  }
+});
+
+test('course picker, topic explorer, session ink and practice sizes work together',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#bank');
+ const course=page.getByLabel('Switch course');
+ await course.selectOption('9618');
+ assert.equal(await page.locator('#topical-filters [name=subject]').inputValue(),'9618');
+ await course.selectOption('9702');
+ await page.locator('[data-library-topic]').first().click();
+ await page.getByRole('button',{name:'Pen',exact:true}).click();
+ const pad=page.locator('.working-area > svg');
+ await pad.scrollIntoViewIfNeeded();
+ const {x,y}=await pad.boundingBox();
+ await page.mouse.move(x+20,y+20);
+ await page.mouse.down();
+ await page.mouse.move(x+70,y+40);
+ await page.mouse.up();
+ assert.equal(await pad.locator('polyline').count(),1);
+ await page.getByRole('button',{name:'Undo',exact:true}).click();
+ assert.equal(await pad.locator('polyline').count(),0);
+ await page.goto(origin+'/workspace#mcq');
+ await page.locator('.set-size button[value="5"]').click();
+ assert.equal(await page.getByLabel('Number of questions').inputValue(),'5');
 });
