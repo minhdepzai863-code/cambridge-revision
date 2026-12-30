@@ -593,3 +593,27 @@ test('add a subject from Today and retain it across reloads',async t=>{
  await course.waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });
+
+test('Phone users can jump from syllabus to practice and read enlarged paper pages',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#syllabus');
+ const start=page.locator('.topic-start').first();
+ await start.waitFor();
+ const id=await start.getAttribute('data-topic');
+ await start.click();
+ await page.locator('.topical-preview').waitFor();
+ assert.equal(await page.locator('#topical-filters [name=topic]').inputValue(),id);
+ await page.locator('.chapter-picker select').selectOption('');
+ assert.equal(await page.locator('#topical-filters [name=topic]').inputValue(),'');
+ await page.goto(origin+'/workspace#papers');
+ await page.locator('.paper-shelf .filter-fold summary').first().click();
+ await page.getByLabel('Search papers').fill('9618 12 MJ 2024');
+ await page.getByRole('button',{name:'Filter papers'}).click();
+ await page.getByRole('button',{name:'Questions for 9618/12/M/J/24'}).click();
+ const expand=page.getByRole('button',{name:'Enlarge pages'});
+ await expand.click();
+ await page.locator('dialog.reading-dialog img').first().waitFor();
+ await page.keyboard.press('Escape');
+ await page.locator('dialog.reading-dialog').waitFor({state:'detached'});
+ assert.ok(await expand.evaluate(el=>el===document.activeElement));
+});

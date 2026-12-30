@@ -274,3 +274,16 @@
 .course-links {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cr-shell #main .course-links .add-course {border:1px solid var(--action);color:var(--action);border-radius:8px;padding:8px 12px;background:var(--surface)}
 .cr-shell #main .course-links .add-course:hover {background:var(--hover)}
+
+.topic-line{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-right:12px}
+.topic-line .syllabus-row{min-width:0;flex:1;border:0}
+.topic-line .syllabus-row.unstarted>div:nth-of-type(n+3){display:none}
+.topic-line .topic-start{white-space:nowrap;color:var(--accent)}
+.chapter-picker select{width:100%;min-width:0;min-height:44px}
+.chapter-picker{margin-bottom:8px}
+.reading-dialog{background:var(--surface);border:0;border-radius:12px;width:min(96vw,1250px);max-width:96vw;padding:12px}
+.reading-dialog::backdrop{background:#091b28bb}
+.reading-dialog>div{overflow:auto;max-height:76dvh;margin-top:8px}
+.reading-dialog>div img.source-question{display:block;width:100%;min-width:850px;max-width:none;margin:0}
+@media(max-width:1150px){.topic-line .syllabus-row>div:nth-of-type(n+5){display:none}}
+@media(max-width:760px){.topic-line .syllabus-row>div:nth-of-type(n+2){display:none}.topic-line .syllabus-row>div:first-of-type{min-width:0}.topic-line{gap:0;padding-right:6px}}

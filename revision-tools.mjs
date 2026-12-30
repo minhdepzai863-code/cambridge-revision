@@ -181,7 +181,10 @@ export function catalogueView(c){
   if(!attempts.has(code))attempts.set(code,[]);
   attempts.get(code).push(attempt);
  }
- const search=(filters.search||'').trim().toLowerCase().replace(/\.pdf$/,'');
+ const term=(filters.search||'').trim().toLowerCase().replace(/\.pdf$/,'');
+ const quick=term.replace(/[\s/_-]/g,'').match(/^(\d{4})(\d{2})(fm|mj|on|m|s|w)(?:20)?(\d{2})$/);
+ const season={fm:'f/m',mj:'m/j',on:'o/n',m:'f/m',s:'m/j',w:'o/n'};
+ const search=quick?[quick[1],quick[2],season[quick[3]],quick[4]].join('/'):term;
  const papers=paperCatalogue.filter(p=>{
   const code=paperCode(p);
   return (!filters.subject||p.subject===filters.subject)&&(!filters.year||String(p.year)===filters.year)&&
@@ -197,7 +200,7 @@ export function catalogueView(c){
   [['','All subjects'],...subjects.map(s=>[s,SUBJECTS[s].name])].map(([s,name])=>button(esc(name),'catalogue-filter','quiet','data-field="subject" data-value="'+s+'" aria-pressed="'+((filters.subject||'')===s)+'"')).join('')+'</div>'+
   (compact?'<details class="filter-fold" '+(Object.keys(filters).some(k=>k!=='subject'&&filters[k]&&filters[k]!=='newest')?'open':'')+'><summary>Search and filter papers</summary>':'')+'<form id="catalogue-filters" class="resource-filters">'+
   '<small class="cr-course">Cambridge International · AS &amp; A Level</small>'+
-  input('Search papers','search',filters.search,'search','placeholder="Code or file"')+
+  input('Search papers','search',filters.search,'search','placeholder="9702 23 ON 22 or file"')+
   '<input type="hidden" name="subject" value="'+esc(filters.subject||'')+'">'+
   select('Year','year',options('All years',choices(p=>String(p.year)).reverse()),filters.year)+
   select('Session','series',options('All sessions',Object.entries(SERIES)),filters.series)+
@@ -216,7 +219,7 @@ export function catalogueView(c){
   papers.slice((page-1)*size,page*size).map(p=>{
    const code=paperCode(p),logged=attempts.get(code)||[],scores=logged.filter(a=>a.scope!=='partial'&&Number(a.max)>0).map(a=>100*a.marks/a.max);
    const links=resourceLinks(p).map(([label,href])=>'<a class="btn quiet" href="'+esc(href)+'" target="_blank" rel="noopener" aria-label="'+label+' '+code+'">'+label+'</a>').join(' ');
-   return '<tr><td><strong>'+esc(SUBJECTS[p.subject].name+' · '+p.label)+'</strong><small>'+esc(code)+' · '+SERIES[p.series]+' '+p.year+' · '+p.level+' · '+p.max+' marks</small></td>'+
+   return '<tr><td><strong>'+esc(SUBJECTS[p.subject].name+' · Paper '+p.paper[0]+' · Variant '+p.paper[1])+'</strong><small>'+esc(p.label)+'</small><strong class="paper-session">'+SERIES[p.series]+' '+p.year+'</strong><small>'+esc(code)+' · '+p.level+' · '+p.max+' marks</small></td>'+
     '<td><div class="catalogue-files">'+links+button('Read','read-paper','quiet','data-paper="'+esc(code)+'" aria-label="Read '+esc(code)+'"')+'</div></td>'+
     '<td>'+(logged.length?logged.length+(logged.length===1?' attempt':' attempts'):'Untried')+(scores.length?'<small>Best '+pct(Math.max(...scores))+'</small>':'')+'</td><td><div class="paper-actions">'+ (questionCounts.has(code)?button(questionCounts.get(code)+' questions','catalogue-questions','quiet','data-paper="'+esc(code)+'" data-syllabus="'+p.subject+'" aria-label="Questions for '+esc(code)+'"'):'')+(p.canLog?button('Log','catalogue-log','quiet','data-paper="'+esc(code)+'" aria-label="Log '+code+'"'):'')+'</div></td></tr>';
   }).join('')+'</tbody></table></div></section>'+
