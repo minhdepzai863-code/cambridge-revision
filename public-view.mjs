@@ -32,7 +32,7 @@ function paperWalkthrough({attachments, marks}) {
     </div>
     <div class="demo-script-margin">
       <span>Sample mark</span><strong>2<small> / 3</small></strong>
-      <button type="button" class="text-link" data-demo-mark>See the missed mark <span aria-hidden="true">↗</span></button>
+      <button type="button" class="text-link" data-demo-mark>Find the error <span aria-hidden="true">↗</span></button>
     </div>
   </div>`;
   const scenes = [
@@ -44,17 +44,16 @@ function paperWalkthrough({attachments, marks}) {
       ${questionMark}<div class="demo-retry"><p>Find both real roots of <span>3<var>x</var>⁴ − 12<var>x</var>² − 15 = 0.</span></p><details><summary>Reveal correction</summary><p><var>x</var> = −√5 or √5</p></details></div>`]
   ];
   return `<section class="landing-walkthrough paper-walkthrough" id="features" aria-label="Past-paper walkthrough">
-    <header class="demo-mast" id="method">
+    <header class="demo-mast">
       <div><span class="paper-reference">9709/11/M/J/24</span><p>Mathematics, May/June 2024</p></div>
       <button type="button" class="btn quiet demo-play" data-demo-play>Play walkthrough</button>
     </header>
     <div class="demo-rail" role="tablist" aria-label="Paper walkthrough steps">${demoSteps.map((label,i)=>`<button type="button" role="tab" id="demo-step-${i}" aria-controls="demo-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span aria-hidden="true">0${i+1}</span>${label}</button>`).join('')}</div>
     <div class="demo-scenes">
       ${scenes.map(([title, description, scene], index)=>`<section class="demo-scene" role="tabpanel" id="demo-panel-${index}" aria-labelledby="demo-step-${index}" tabindex="0"${index?' hidden':''}>
-        <h2>${title}</h2><p>${description}</p><div class="demo-evidence">${scene}</div>
+        <h3>${title}</h3><p>${description}</p><div class="demo-evidence">${scene}</div>
       </section>`).join('')}
     </div>
-    <footer class="demo-colophon">Example attempt, Cambridge International 9709/11</footer>
   </section>`;
 }
 
@@ -113,14 +112,7 @@ export function initPaperWalkthrough(root) {
       dashboard.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
     });
   },{signal});
-  const progressHeading = landing.querySelector('#progress-story');
-  const reveal = progressHeading && !reduced.matches && typeof IntersectionObserver === 'function'
-    ? new IntersectionObserver(entries => {
-        if (!entries.some(entry=>entry.isIntersecting)) return;
-        progressHeading.classList.add('progress-reveal');
-        reveal.disconnect();
-      }, {threshold:.6}) : null;
-  if (reveal) reveal.observe(progressHeading);
+
   let active = 0;
   let timer;
   let playing = false;
@@ -128,9 +120,6 @@ export function initPaperWalkthrough(root) {
   let fromPlayback = false;
 
   const stack = landing.querySelector('.paper-stack');
-  const transition = landing.querySelector('.switch-story');
-  const screens = [...landing.querySelectorAll('.tour-screen img')];
-  const chapters = [...landing.querySelectorAll('.study-tour article')];
   let frame;
   function paint() {
     frame=0;
@@ -139,11 +128,7 @@ export function initPaperWalkthrough(root) {
     if(!animate){stack.style.removeProperty('--turn');return;}
     const limit=n=>Math.max(0,Math.min(n,1));
     const progress=limit(scrollY / Math.max(1,stack.offsetTop-100));
-    const swap=limit((.22-transition.getBoundingClientRect().top/innerHeight)*1.65);
-    const current=chapters.reduce((index,chapter,i)=>chapter.getBoundingClientRect().top<innerHeight*.54?i:index,0);
     stack.style.setProperty('--turn',String(progress));
-    transition.style.setProperty('--swap',String(swap));
-    screens.forEach((screen,i)=>screen.classList.toggle('shown',i===current));
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(paint);}
   window.addEventListener('scroll',schedule,{passive:true,signal});
@@ -202,7 +187,6 @@ export function initPaperWalkthrough(root) {
   },{signal}));
   return () => {
     cancelAnimationFrame(frame);
-    reveal?.disconnect();
     stop();
     lifetime.abort();
   };
@@ -212,7 +196,7 @@ export function landingView(signedIn, dashboard, evidence) {
   const start = signedIn ? '/dashboard' : '/signup';
   const action = signedIn ? 'Open dashboard' : 'Start revising';
   const stories = [
-    ['bank','01 / Topical questions','Choose a chapter.','Filter Physics by paper and topic. Pick a question and read it exactly as it appeared in the exam.','Practise by topic'],
+    ['bank','01 / Topical questions','Choose a chapter.','Choose a Physics topic and paper to see the original exam questions.','Practise by topic'],
     ['scheme','02 / Mark schemes','Check each mark.','Compare your working with the published scheme. See which steps earned marks before moving on.','Open topical questions'],
     ['builder','03 / Exam builder','Set your own paper.','Pick individual questions or draw a set by difficulty. Change their order and download a single printable PDF.','Build an exam'],
     ['calendar','04 / Revision calendar','Plan the next attempt.','Put a retake on your calendar and see how it fits around your other subjects.','Open the calendar']
@@ -227,34 +211,33 @@ export function landingView(signedIn, dashboard, evidence) {
     </div>
     <div class="paper-stack"><img src="/assets/study-bank.jpg" width="1440" height="920" alt=""><img src="/assets/study-today.jpg" width="1180" height="730" fetchpriority="high" alt="Today in Cambridge Revision, with study shortcuts and a daily plan"></div>
   </section>
-  <section class="switch-story"><div class="pin-story">
+  <section class="switch-story">
     <div class="study-scene loose"><div><b>Before</b><h2>Three folders,<br>six tabs, <em>one missing file.</em></h2><p>You found the question. Now where did you put the mark scheme?</p></div>
     <div class="scraps" aria-hidden="true"><div>Downloads<br><span>9702_s24_qp_12.pdf</span><span>9702_s24_ms_11.pdf</span><span>9709_w23_qp_13.pdf</span><span>9618_w24_ms_21.pdf</span></div><div>Physics AS<p>Have you got the answers for paper 12?</p><p>I only have 11.</p></div><div>Revision plan<br><s>Mon &ndash; Waves</s><br>Tue &ndash; Mechanics</div><div>Which questions did I miss?</div></div></div>
-    <div class="study-scene tidy"><div><b>After</b><h2>One place to <em>pick up again.</em></h2><p>Open Today to continue a session or go straight to the questions you missed.</p><ul><li>Past papers paired with mark schemes</li><li>Practice organised by syllabus topic</li><li>A review queue for mistakes</li></ul></div>
-    <div class="scene-shot"><img loading="lazy" src="/assets/study-home.jpg" alt="Cambridge Revision dashboard" width="1440" height="920"><span>Switch between subjects</span><span>Start a practice set</span></div></div>
-  </div></section>
-  <section class="study-tour" aria-label="Workspace tour">
-   <div class="tour-screen" aria-hidden="true">${stories.map(([key])=>`<img loading="lazy" src="/assets/study-${key}.jpg" alt="">`).join('')}</div>
-   <div>${stories.map(([key,label,title,body,cta])=>`<article><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a><img loading="lazy" src="/assets/study-${key}.jpg" alt="${label}" width="1440" height="920"></article>`).join('')}</div>
+    <div class="study-scene tidy"><div><b>After</b><h2>Pick up <em>where you left off.</em></h2><p>Open Today to continue a session or go straight to the questions you missed.</p><ul><li>Papers and mark schemes</li><li>Practice by syllabus topic</li><li>A review queue for mistakes</li></ul></div>
+    <div class="scene-shot"><img loading="lazy" src="/assets/study-home.jpg" alt="Cambridge Revision dashboard" width="1440" height="920"></div></div>
   </section>
-  <nav aria-label="Revision tools" class="study-paths">
-    <a href="/workspace#papers"><b aria-hidden="true">01</b><span><strong>Past papers ↗</strong><small>Find a paper and its mark scheme</small></span></a>
-    <a href="/workspace#bank"><b aria-hidden="true">02</b><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
-    <a href="/workspace#builder"><b aria-hidden="true">03</b><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
-  </nav>
+  <section class="study-tour" aria-label="Workspace tour">
+   ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div><img loading="lazy" src="/assets/study-${key}.jpg" alt="${label}" width="1440" height="920"></article>`).join('')}
+  </section>
   <div class="folio-width landing-content">
-    <section class="tour-wrap"><div><p class="course-label">A worked example</p><h2>What did you miss?</h2><p>Follow a Maths paper from your first attempt to a second try. See where a mark went and how to earn it back.</p></div>${paperWalkthrough(evidence)}</section>
+    <section class="tour-wrap" id="method"><div><p class="course-label">05 / Worked example</p><h2>Where did that <em>mark go?</em></h2><p>One missing root cost a mark in this Maths question. Follow the example, then try it again from memory.</p></div>${paperWalkthrough(evidence)}</section>
     <section class="landing-dashboard-section" id="preview" aria-labelledby="progress-story">
-      <header><h2 id="progress-story"><span>Find</span> <span>the</span> <span>lost</span> <span>mark.</span><br><span>Fix</span> <span>it</span> <span>on</span> <span>the</span> <span>retake.</span></h2><p>In Q1(b), missing the negative root cost one mark. Keep that correction alongside your retake of the same paper.</p></header>
+      <header><p class="course-label">06 / Progress</p><h2 id="progress-story">See what <em>changed.</em></h2><p>Compare two attempts at the same paper. In this example, the score rose by 16 marks. Check the correction log to see what to practise next.</p></header>
       <div class="landing-trail">
         ${evidence.trail}
         <details class="landing-progress-detail">
-          <summary>See the dashboard preview</summary>
+          <summary>Explore the sample dashboard</summary>
           <figure class="folio-preview landing-dashboard" aria-label="Example marks, score trend and study activity"><figcaption>Example results</figcaption><div class="landing-dashboard-body" inert>${dashboard}</div></figure>
         </details>
       </div>
     </section>
-    <section class="folio-end"><h2>Start with your next paper.</h2><a class="btn primary" href="${start}" data-entry-cta>${action}</a></section>
+  <nav aria-label="Revision tools" class="study-paths">
+    <a href="/workspace#papers"><span><strong>Past papers ↗</strong><small>Find a paper and its mark scheme</small></span></a>
+    <a href="/workspace#bank"><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
+    <a href="/workspace#builder"><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
+  </nav>
+    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><img loading="lazy" src="/assets/river-cam.svg" alt="" width="800" height="420"></section>
   </div>`, signedIn, true);
 }
 

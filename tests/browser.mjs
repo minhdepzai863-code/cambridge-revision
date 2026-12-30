@@ -650,3 +650,24 @@ test('builder searches multiple chapters and draws a preset without duplicate ch
  assert.equal(await page.locator('.exam-layout ol li').count(),10);
  assert.equal(await page.locator('.chapter-bank :checked').count(),2);
 });
+
+test('the landing tour pairs each section with its own moving preview',async t=>{
+ const page=await localPage(t,{viewport:{width:898,height:900}});
+ await page.goto(origin+'/');
+ const chapters=page.locator('.study-tour article');
+ assert.equal(await chapters.count(),4);
+ for(const chapter of await chapters.all()){
+  await chapter.scrollIntoViewIfNeeded();
+  assert.ok(await chapter.evaluate(el=>{
+   const img=el.querySelector('img');
+   return img.offsetWidth>0&&getComputedStyle(img).position!=='sticky'&&el.offsetHeight>=innerHeight-90;
+  }));
+ }
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await chapters.first().evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.setViewportSize({width:320,height:780});
+ for(const tab of await page.locator('.demo-rail button').all()){
+  await tab.click();
+  assert.ok(await page.locator('.demo-scene:not([hidden])').evaluate(el=>el.scrollWidth<=el.clientWidth));
+ }
+});
