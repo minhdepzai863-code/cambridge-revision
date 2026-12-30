@@ -432,8 +432,8 @@
 .river-copy li:before{content:'•';margin-right:9px;color:#80b6a6}
 .paper-stack{--turn:0;position:relative;width:min(1140px,85vw);margin:24px auto 0;aspect-ratio:1.53;perspective:1400px}
 .revision-landing #main .paper-stack img{display:block;position:absolute;height:auto;border-radius:1.3vw;box-shadow:0 25px 65px #091d184a;z-index:auto}
-.paper-stack img:first-child{width:41%;right:-2%;top:0;transform:translateY(calc(var(--turn)*5%)) rotate(3.5deg)}
-.paper-stack img:last-child{width:100%;left:0;top:10%;transform-origin:50% 0;transform:rotateX(calc(5deg - var(--turn)*5deg)) scale(calc(.85 + var(--turn)*.15))}
+.paper-stack img:first-child{width:41%;right:-2%;top:0;transform:translateY(calc(var(--turn)*5%)) rotate(5deg)}
+.paper-stack img:last-child{width:100%;left:0;top:10%;transform-origin:50% 0;transform:rotateX(calc(8deg - var(--turn)*8deg)) rotate(calc(-1.6deg + var(--turn)*1.6deg)) scale(calc(.85 + var(--turn)*.15))}
 .study-scene,.study-tour article{width:min(var(--spread),88%);margin:auto;display:grid;grid-template-columns:38% 54%;gap:8%;align-items:center}
 .revision-landing #main :is(.study-scene,.study-tour) h2{font:600 clamp(38px,4.5vw,64px)/1.04 var(--font-editorial);color:var(--pine);letter-spacing:-.04em;margin:26px 0 20px}
 .revision-landing #main .study-scene em{color:var(--leaf)}
