@@ -1,4 +1,4 @@
-const book = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 6c-3-3-7-3-10-2v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-7-1-10 2zm0 0v15"/></svg>';
+const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ffcd71" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#143649" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
 const appearance = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg>';
 const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>Cambridge Revision<small>Independent study workspace</small></span></a>`;
 
@@ -6,8 +6,8 @@ const appearanceButton=()=>`<button type="button" class="btn quiet folio-theme" 
 export function publicShell(content, signedIn = false, landing = false, accountPath = '') {
   return `<div class="public-folio${landing?' revision-landing':accountPath?' account-entry':''}"><header class="folio-top"><div class="folio-width">
     ${brand}<nav aria-label="Public navigation">
-    ${landing ? '<a class="folio-nav-detail" href="#method">How it works</a><a class="folio-nav-detail" href="#preview">Features</a><a class="folio-nav-detail" href="#cambridge">For Cambridge</a>' : ''}
-    ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Features</a><a class="folio-compact-link" href="#cambridge">For Cambridge</a>${appearanceButton()}<label><input type="checkbox" data-film-control> Animate walkthrough</label></div></details>`:appearanceButton()}
+    ${landing ? '<a class="folio-nav-detail" href="#method">How it works</a><a class="folio-nav-detail" href="#preview">Progress</a><a class="folio-nav-detail" href="#cambridge">About</a>' : ''}
+    ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Progress</a><a class="folio-compact-link" href="#cambridge">About</a>${appearanceButton()}<label><input type="checkbox" data-film-control> Animate walkthrough</label></div></details>`:appearanceButton()}
     ${signedIn ? '<a class="btn primary" href="/dashboard">Open dashboard</a>' : `<a class="btn quiet" href="/login"${accountPath==="/login"?' aria-current="page"':''}>Log in</a><a class="btn primary" href="/signup" data-entry-cta${accountPath==="/signup"?' aria-current="page"':''}>Start revising</a>`}
     </nav></div></header>
     <main id="main" tabindex="-1">${content}</main>
@@ -185,17 +185,22 @@ export function initPaperWalkthrough(root) {
 export function landingView(signedIn, dashboard, evidence) {
   const start = signedIn ? '/dashboard' : '/signup';
   const action = signedIn ? 'Open dashboard' : 'Start revising';
-  return publicShell(`<section class="landing-stage" aria-labelledby="landing-headline">
-    <div class="folio-width landing-desk">
-      <div class="desk-intro">
-        <h1 id="landing-headline">Make lost marks useful.</h1>
-        <p>Track Cambridge AS &amp; A Level papers, scores and corrections.</p>
-        <div class="folio-actions"><a class="btn primary" href="${start}" data-entry-cta>${action}</a><a class="btn hero-tour-link" href="#features">See how it works</a></div>
-      </div>
-      ${paperWalkthrough(evidence)}
+  return publicShell(`<section class="river-intro" aria-labelledby="landing-headline">
+    <div class="river-copy">
+     <p class="course-label">Cambridge AS &amp; A Level</p>
+     <h1 id="landing-headline">Past papers.<br><em>Real progress.</em></h1>
+     <p>Practise by topic, build your own exams and revisit the questions that cost you marks.</p>
+     <div><a class="btn primary" href="${signedIn?start:'/workspace'}">${signedIn?action:'Try the workspace'} →</a><a href="#method">How it works</a></div>
     </div>
+    <img src="/assets/river-cam.svg" alt="A punt passing the college chapel on the River Cam">
   </section>
+  <nav aria-label="Revision tools" class="study-paths">
+    <a href="/workspace#papers"><b aria-hidden="true">01</b><span><strong>Past papers ↗</strong><small>Find a paper and its mark scheme</small></span></a>
+    <a href="/workspace#bank"><b aria-hidden="true">02</b><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
+    <a href="/workspace#builder"><b aria-hidden="true">03</b><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
+  </nav>
   <div class="folio-width landing-content">
+    <section class="tour-wrap"><div><p class="course-label">A worked example</p><h2>What did you miss?</h2><p>Follow a Maths paper from your first attempt to a second try. See where a mark went and how to earn it back.</p></div>${paperWalkthrough(evidence)}</section>
     <section class="landing-dashboard-section" id="preview" aria-labelledby="progress-story">
       <header><h2 id="progress-story"><span>Find</span> <span>the</span> <span>lost</span> <span>mark.</span><br><span>Fix</span> <span>it</span> <span>on</span> <span>the</span> <span>retake.</span></h2><p>In Q1(b), missing the negative root cost one mark. Keep that correction alongside your retake of the same paper.</p></header>
       <div class="landing-trail">

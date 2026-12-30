@@ -44,9 +44,9 @@ export function todayView(c){
  ready.push(row('Past paper bank',state.subject,c.intro?'Full exam':'—',button('Browse','today-papers','cr-link')));
  if(!c.intro)ready.push(row('Topical questions',state.subject,'—',button('Choose topic','today-bank','cr-link')));
  const welcome=c.intro&&subjects.length;
- const inspector=welcome?`<h2>New here?</h2>
-  <p>Start with one question. Pick a chapter, try it on your own, then check the mark scheme.</p>
-  ${button('Choose a topic','today-bank','cr-primary')}
+ const inspector=welcome?`<h2>Start with one question.</h2>
+  <p>Pick a topic, try a past paper question and check your work against the mark scheme.</p>
+  ${button('Choose a topic →','today-bank','cr-primary')}
   <div class="cr-welcome-actions">${button('Take the quick tour','guide','cr-link','aria-haspopup="dialog"')}${button('Dismiss','guide-dismiss','cr-link')}</div>`:selected?`<h2>${esc(topicLabel(selected))}</h2>
   <p>${subject(selected.subject)} · ${esc(selected.level)}</p>
   <dl><div><dt>Mistake log</dt><dd>${count(Number(selected.lost),'mark')} lost</dd></div>
@@ -54,35 +54,43 @@ export function todayView(c){
   <p>Return to the original question, then retry without the mark scheme.</p>
   ${link('Open review queue','review','cr-primary')}
   ${source}`:
-  `<h2>${p?'Continue studying':subjects.length?'Start revising':'Choose your subjects'}</h2>
+  `<h2>${p?'Continue studying':subjects.length?'Ready for another paper?':'Choose your subjects'}</h2>
   <p>${p?esc(question?.title):subjects.length?'Open a past paper or choose a syllabus topic. Your corrections will appear here when they’re due.':'Add a syllabus to see your progress and plan revision.'}</p>
   ${p?link('Resume session','practice','cr-primary'):subjects.length?button('Find a paper','today-papers','cr-primary'):button('Add subject','new-subject','cr-primary')}
   ${link('Open review queue','review')}`;
+ const glyphs={'9702':'⚛','9709':'∫','9618':'&lt;/&gt;','9701':'H₂','9700':'⌬','9231':'Σ'};
  return `<div class="cr-today">
   <header><h1>Today</h1><div><time datetime="${localDate()}">${dayFormat.format(new Date())}</time>${link('View study plan','plan')}
   ${state.subject==='all'?'':button(subject(state.subject)+' ×','clear-scope','cr-link','aria-label="Show all subjects"')}</div></header>
-  <div class="cr-columns ${welcome?'cr-welcome':''}"><div>
+  <aside class="cr-inspector river-banner" aria-label="Revision details" tabindex="-1">
+    <div><section>${inspector}</section>
+    ${session?`<section><strong>${practice} · ${session.answered} of ${session.total} answered</strong>
+    <progress aria-label="Questions answered" value="${session.answered}" max="${session.total}"></progress></section>`:''}</div>
+    <img src="/assets/river-cam.svg" alt="">
+  </aside>
+  <section class="course-shelf" aria-labelledby="progress-title">
+   <div><h2 id="progress-title">Subject progress</h2>${button('Manage subjects','choose-subject','cr-link')}</div>
+   ${subjects.length?`<div class="course-grid">${subjects.map(s=>{
+     const ids=topicIds(s);
+     const done=all('topic').filter(t=>t.status==='Complete'&&ids.has(t.topicId)).length;
+     const progress=progressText(papers.filter(a=>a.subject===s).length,sessions.filter(a=>a.subject===s),done);
+     return `<button type="button" data-subject-go="${s}" aria-label="${subject(s)}, ${done} of ${ids.size} topics complete">
+      <span class="course-symbol" aria-hidden="true">${glyphs[s]||'+'}</span>
+      <span><strong>${esc(subjectName(s).replace(' '+s,''))}</strong><small>${s} · ${done} of ${ids.size} topics</small></span><span aria-hidden="true">↗</span>
+      <span class="course-meter"><i style="width:${ids.size?100*done/ids.size:0}%"></i></span>
+      ${progress==='Not assessed'?'':`<small>${progress}</small>`}</button>`;
+   }).join('')}</div>`:button('Choose subjects','choose-subject','cr-link')}
+  </section>
+  <div class="study-desk">
    <section><h2 id="queue-title">Revision queue</h2>
     <table aria-labelledby="queue-title" class="cr-queue"><thead><tr><th>Item</th><th>Subject</th><th>Progress</th><th>Action</th></tr></thead>
     ${group('Needs review',review)}${group('In progress',ongoing)}${group('Ready to study',ready)}</table>
    </section>
-   <section class="cr-progress"><h2 id="progress-title">Subject progress</h2>
-    ${subjects.length?`<table aria-labelledby="progress-title"><thead><tr><th>Subject</th><th>Progress</th></tr></thead>
-     <tbody>${subjects.map(s=>{
-      const ids=topicIds(s);
-      const done=all('topic').filter(t=>t.status==='Complete'&&ids.has(t.topicId)).length;
-      return `<tr><th scope="row"><button data-subject-go="${s}">${subject(s)}</button></th><td>${progressText(papers.filter(a=>a.subject===s).length,sessions.filter(a=>a.subject===s),done)}</td></tr>`;
-     }).join('')}</tbody></table>`:button('Choose subjects','choose-subject','cr-link')}
+   <section class="next-exam"><h2>Next examination</h2>
+    ${exam?`<strong>${subject(exam.subject)}</strong><p>${date(localDate(new Date(exam.datetime)))}</p>`: '<p>Add an exam date to keep your next deadline in sight.</p>'}
+    ${exam?link('View plan','exams'):button('Set exam date','new-exam','cr-link')}
    </section>
-   <section class="cr-exam"><h2>Next examination</h2>
-    <span>${exam?subject(exam.subject)+' · '+date(localDate(new Date(exam.datetime))):'Exam date not set'}</span>
-    ${exam?link('View plan','exams'):button('Set date','new-exam','cr-link')}
-   </section>
-   <div class="cr-extra">${link('Study overview','overview')}${button('Manage subjects','choose-subject','cr-link')}${link('Calendar','calendar')}</div>
   </div>
-  <aside class="cr-inspector" aria-label="Revision details" tabindex="-1">
-   <section>${inspector}</section>
-   ${session?`<section><h2>Session</h2><strong>${practice}</strong><p>${session.answered} of ${session.total} questions answered</p>
-    <progress aria-label="Questions answered" value="${session.answered}" max="${session.total}"></progress></section>`:''}
-  </aside></div></div>`;
+  <div class="cr-extra">${link('Study overview','overview')}${link('Calendar','calendar')}</div>
+ </div>`;
 }

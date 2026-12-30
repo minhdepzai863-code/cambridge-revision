@@ -495,7 +495,7 @@ test('new students can explore, dismiss and reopen the guide without changing st
  await dialog.getByRole('button',{name:'Skip guide'}).click();
  await page.reload();
  await page.getByRole('heading',{name:'Revision queue'}).waitFor();
- assert.equal(await page.getByText('New here?').count(),0);
+ assert.equal(await page.getByRole('button',{name:'Take the quick tour'}).count(),0);
  const trigger=page.getByRole('button',{name:'Open quick guide'});
  await trigger.click();
  await page.keyboard.press('Escape');
@@ -543,4 +543,21 @@ test('missing source cannot silently produce a partial exam',async t=>{
  await page.getByRole('button',{name:'Download PDF'}).click();
  await page.locator('#export-status').getByText(/Could not include question 2/).waitFor();
  assert.equal(await page.locator('.exam-layout ol li').count(),2);
+});
+
+test('landing tools and the subject register open real practice and syllabus views',async t=>{
+ const page=await localPage(t);
+ for(const width of [1440,820,390,320]){
+  await page.setViewportSize({width,height:900});
+  await page.goto(origin+'/');
+  await page.getByRole('navigation',{name:'Revision tools'}).waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  assert.ok(await page.locator('.river-intro img').evaluate(img=>img.complete&&img.naturalWidth>0));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ await page.getByRole('navigation',{name:'Revision tools'}).getByRole('link',{name:/Exam builder/}).click();
+ await page.locator('#builder-filters').waitFor();
+ await page.goto(origin+'/workspace#home');
+ await page.locator('.course-grid [data-subject-go="9702"]').click();
+ await page.waitForURL('**/workspace#syllabus');
 });

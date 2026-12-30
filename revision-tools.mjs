@@ -242,7 +242,7 @@ export function builderView(c,questions,draft){
   return '<li><div><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+esc(topicName(q.topic))+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyText(q)+'</small></div>'+
    '<details class="builder-preview"><summary>Preview question</summary><p class="preserve">'+esc(q.prompt)+'</p>'+c.sourcePreview(q,false,esc)+'<details><summary>Show mark scheme</summary>'+(c.sourcePreview(q,true,esc)||'<p>'+esc(q.answer||q.correctOption||'See the source mark scheme.')+'</p>')+'</details><div class="button-row">'+resourceLinks(q).map(([label,href])=>'<a class="btn quiet" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+'</a>').join('')+'</div></details>'+button(included?'Added':'Add question','builder-add','quiet','data-id="'+q.id+'" '+(included?'disabled':''))+'</li>';
  }).join('');
- return heading('Exam builder','Build and sit a paper using questions from your bank and the linked Cambridge catalogue.')+
+ return heading('Exam builder','Choose questions, arrange them in order and download a printable exam.')+
   '<div class="resource-split exam-layout"><section class="panel resource-panel"><h2>Choose questions</h2><form class="resource-filters" id="builder-filters">'+
   input('Search questions','search',filter.search,'search')+
   select('Subject','subject',[['','All subjects'],...Object.keys(SUBJECTS).map(code=>[code,SUBJECTS[code].name])],filter.subject)+
@@ -255,7 +255,9 @@ export function builderView(c,questions,draft){
   '<div class="section-heading"><small role="status">'+(matches.length?start+1+'–'+Math.min(start+size,matches.length)+' of ':'')+matches.length+' results</small><div class="button-row">'+
   button('Previous','builder-page','quiet','data-offset="'+(start-size)+'" '+(!start?'disabled':''))+
   button('Next','builder-page','quiet','data-offset="'+(start+size)+'" '+(start+size>=matches.length?'disabled':''))+'</div></div><ul class="resource-list">'+rows+'</ul>'+(rows?'':'<p>No matching questions. Add questions to your bank or change the filters.</p>')+
-  '</section><section class="panel resource-panel"><h2>Your paper</h2><p>'+selected.length+' questions · '+selected.reduce((n,q)=>n+Number(q.max),0)+' marks</p>'+
+  '</section><section class="panel resource-panel"><h2>Your paper</h2>'+
+  (selected.length?'<p class="paper-total">'+selected.length+(selected.length===1?' question':' questions')+' · '+selected.reduce((n,q)=>n+Number(q.max),0)+' marks</p>':
+   '<div class="draft-hint"><svg aria-hidden="true" viewBox="0 0 108 90" width="98" height="82"><circle cx="50" cy="45" r="42" fill="#c4e4d9"/><path d="M15 17L63 6l15 63-48 10z" fill="#458984"/><path d="M39 9l49 8-11 64-49-8z" fill="#fffdf6" stroke="#183d50" stroke-width="2"/><path d="M46 24l25 4m-27 8 33 5m-35 6 28 5m-30 6 18 3" stroke="#628495" stroke-width="3"/><path d="M61 70l3-13 31-40 8 7-33 40z" fill="#f8b444" stroke="#173949" stroke-width="2"/><path d="M61 70l4-9 4 4z" fill="#173949"/></svg><p>Add a question or draw a set from your filters. Use the arrows to change the order before printing.</p></div>')+
   '<form id="builder-save" class="resource-filters">'+input('Paper title','title',draft.title,'text','required maxlength="120"')+
   '<button class="btn" '+(selected.length?'':'disabled')+'>Save paper</button></form><div class="button-row">'+
   button('Download PDF','builder-pdf','primary',selected.length?'':'disabled')+button('Sit this paper','builder-sit','quiet',selected.length?'':'disabled')+

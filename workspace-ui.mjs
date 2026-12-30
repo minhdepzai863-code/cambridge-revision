@@ -23,7 +23,7 @@ export function workspaceShell(c, content) {
  const menu=state.menu;
  return `<div class="cr-shell ${compact?'cr-collapsed':''}">
   <aside id="workspace-navigation" class="cr-rail ${menu?'open':''}" ${menu?'role="dialog" aria-modal="true" aria-label="Workspace navigation"':'aria-label="Workspace sidebar"'}>
-   <a class="cr-brand" href="${path}#home" aria-label="Cambridge Revision">${icon('book')}<span>Cambridge<br>Revision</span></a>
+   <a class="cr-brand" href="${path}#home" aria-label="Cambridge Revision"><svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ffcd71" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#143649" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg><span>Cambridge<br>Revision</span></a>
    ${menu?button(icon('close'),'menu','cr-close','id="close-navigation" aria-label="Close navigation"'):''}
    <button type="button" class="cr-search" data-action="workspace-search" aria-label="Search workspace" aria-keyshortcuts="Control+k Meta+k">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
    <nav aria-label="Main navigation">
