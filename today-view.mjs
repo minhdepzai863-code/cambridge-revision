@@ -65,7 +65,6 @@ export function todayView(c){
   <p>${p?esc(question?.title):subjects.length?'Open a past paper or choose a syllabus topic. Your corrections will appear here when they’re due.':'Add a syllabus to see your progress and plan revision.'}</p>
   ${p?link('Resume session','practice','cr-primary'):subjects.length?button('Find a paper','today-papers','cr-primary'):button('Add subject','new-subject','cr-primary')}
   ${link('Open review queue','review')}`;
- const glyphs={'9702':'⚛','9709':'∫','9618':'&lt;/&gt;','9701':'H₂','9700':'⌬','9231':'Σ'};
  return `<div class="cr-today">
   <header><h1>Today</h1><div><time datetime="${localDate()}">${dayFormat.format(new Date())}</time>${link('View study plan','plan')}
   ${state.subject==='all'?'':button(subject(state.subject)+' ×','clear-scope','cr-link','aria-label="Show all subjects"')}</div></header>
@@ -76,13 +75,13 @@ export function todayView(c){
     <img src="/assets/river-cam.svg" alt="">
   </aside>
   <section class="course-shelf" aria-labelledby="progress-title">
-   <div><h2 id="progress-title">Subject progress</h2>${button('Manage subjects','choose-subject','cr-link')}</div>
+   <div><h2 id="progress-title">Subject progress</h2><div class="course-links">${button('Manage subjects','choose-subject','cr-link')}${c.canAdd?button('+ Add subject','new-subject','add-course'):''}</div></div>
    ${subjects.length?`<div class="course-grid">${subjects.map(s=>{
      const ids=topicIds(s);
      const done=all('topic').filter(t=>t.status==='Complete'&&ids.has(t.topicId)).length;
      const progress=progressText(papers.filter(a=>a.subject===s).length,sessions.filter(a=>a.subject===s),done);
      return `<div class="course-entry"><button type="button" data-subject-go="${s}" aria-label="${subject(s)}, ${done} of ${ids.size} topics complete">
-      <span class="course-symbol" aria-hidden="true">${glyphs[s]||'+'}</span>
+      <span class="study-art" data-art="${s}" aria-hidden="true"></span>
       <span><strong>${esc(subjectName(s).replace(' '+s,''))}</strong><small>${s} · ${done} of ${ids.size} topics</small></span><span aria-hidden="true">↗</span>
       <span class="course-meter"><i style="width:${ids.size?100*done/ids.size:0}%"></i></span>
       ${progress==='Not assessed'?'':`<small>${progress}</small>`}</button>${courseActions(s,subject(s))}</div>`;

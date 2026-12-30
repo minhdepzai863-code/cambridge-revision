@@ -580,3 +580,16 @@ test('subject shortcuts open filtered resources and mobile students can jump to 
  await page.getByRole('button',{name:/Your paper .*1/}).click();
  assert.equal(await page.evaluate(()=>document.activeElement.id),'draft-heading');
 });
+
+test('add a subject from Today and retain it across reloads',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#home');
+ await page.locator('.course-links [data-action=new-subject]').click();
+ await page.getByRole('radio',{name:/Chemistry/}).check();
+ await page.getByRole('dialog').getByRole('button',{name:'Add subject',exact:true}).click();
+ const course=page.locator('.course-grid [data-subject-go="9701"]');
+ await course.waitFor();
+ await page.reload();
+ await course.waitFor();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});

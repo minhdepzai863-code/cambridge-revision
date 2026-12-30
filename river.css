@@ -270,3 +270,41 @@
  .cr-shell #main .paper-shelf .catalogue-files a {font-size:13px}
  .cr-shell #main .paper-shelf .table-wrap {margin:0}
 }
+
+/* Illustrated course and practice landmarks */
+.study-art {
+ display:block; flex:none; width:90px; aspect-ratio:3/2; border-radius:10px;
+ background:url("/assets/study-scenes.webp") var(--scene-x,0%) var(--scene-y,0%)/300% 300% no-repeat;
+}
+[data-art="9709"],[data-art="9701"],[data-art="bank"] {--scene-x:50%}
+[data-art="9702"],[data-art="9231"],[data-art="builder"] {--scene-x:100%}
+[data-art="9700"],[data-art="9701"],[data-art="9231"] {--scene-y:50%}
+[data-art="papers"],[data-art="bank"],[data-art="builder"] {--scene-y:100%}
+.course-links {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cr-shell #main .course-links .add-course {border:1px solid var(--action);color:var(--action);border-radius:8px;padding:8px 12px;background:var(--surface)}
+.cr-shell #main .course-links .add-course:hover {background:var(--hover)}
+.cr-shell #main .course-entry button[data-subject-go] {grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:14px;text-align:left}
+.course-entry .study-art {width:clamp(72px,6.8vw,108px)}
+.cr-shell #main .course-entry .course-meter {grid-column:1/-1}
+.cr-shell #main .page-heading:has(.study-art) {display:flex;align-items:center;gap:16px;justify-content:flex-start}
+.cr-shell #main .page-heading .study-art+div {flex:1;min-width:0}
+.cr-shell #main .page-heading .study-art {width:96px}
+.cr-shell #main .page-heading .study-art+div p {margin:0}
+.subject-choices {display:grid;gap:8px;min-width:0;border:0;padding:0;margin:0}
+.subject-choices legend {padding:0;margin-bottom:14px;color:var(--muted)}
+#dialog .subject-choices label {display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:9px;cursor:pointer;color:var(--ink);font-weight:600}
+#dialog .subject-choices label:has(:checked) {background:var(--hover);border-color:var(--action)}
+#dialog .subject-choices label:focus-within {outline:2px solid var(--action);outline-offset:2px}
+#dialog .subject-choices input {margin-left:auto;accent-color:var(--action);width:18px;height:18px;flex:none}
+.subject-choices small {display:block;font-weight:400;color:var(--muted)}
+.subject-choices .study-art {width:78px}
+.study-paths .study-art {width:clamp(66px,7vw,112px)}
+@media(max-width:760px){
+ .cr-shell #main .page-heading:has(.study-art) {flex-direction:row;flex-wrap:wrap;gap:10px}
+ .cr-shell #main .page-heading .study-art {width:60px}
+ .cr-shell #main .page-heading .study-art+div {flex-basis:160px}
+ .cr-shell #main .page-heading .study-art+div h1 {font-size:26px}
+ .cr-shell #main .course-shelf>div:first-child {margin-bottom:12px}
+ .course-links {gap:12px}
+ .course-entry .study-art {width:84px}
+}
