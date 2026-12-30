@@ -120,6 +120,14 @@ export function initPaperWalkthrough(root) {
   let fromPlayback = false;
 
   const stack = landing.querySelector('.paper-stack');
+  // Replay only after a preview has fully left the viewport.
+  const previews = new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting,intersectionRatio} of entries){
+      if(!isIntersecting)target.classList.remove('popped');
+      else if(intersectionRatio>=.14)target.classList.add('popped');
+    }
+  },{threshold:[0,.14]});
+  landing.querySelectorAll('.scraps,.scene-shot,.study-tour article img,.paper-walkthrough,.retake-chart,.cam-finish img').forEach(el=>previews.observe(el));
   let frame;
   function paint() {
     frame=0;
@@ -188,6 +196,7 @@ export function initPaperWalkthrough(root) {
   return () => {
     cancelAnimationFrame(frame);
     stop();
+    previews.disconnect();
     lifetime.abort();
   };
 }
@@ -215,7 +224,7 @@ export function landingView(signedIn, dashboard, evidence) {
     <div class="study-scene loose"><div><b>Before</b><h2>Three folders,<br>six tabs, <em>one missing file.</em></h2><p>You found the question. Now where did you put the mark scheme?</p></div>
     <div class="scraps" aria-hidden="true"><div>Downloads<br><span>9702_s24_qp_12.pdf</span><span>9702_s24_ms_11.pdf</span><span>9709_w23_qp_13.pdf</span><span>9618_w24_ms_21.pdf</span></div><div>Physics AS<p>Have you got the answers for paper 12?</p><p>I only have 11.</p></div><div>Revision plan<br><s>Mon &ndash; Waves</s><br>Tue &ndash; Mechanics</div><div>Which questions did I miss?</div></div></div>
     <div class="study-scene tidy"><div><b>After</b><h2>Pick up <em>where you left off.</em></h2><p>Open Today to continue a session or go straight to the questions you missed.</p><ul><li>Papers and mark schemes</li><li>Practice by syllabus topic</li><li>A review queue for mistakes</li></ul></div>
-    <div class="scene-shot"><img loading="lazy" src="/assets/study-home.jpg" alt="Cambridge Revision dashboard" width="1440" height="920"></div></div>
+    <div class="scene-shot"><img loading="lazy" src="/assets/study-home.jpg" alt="Cambridge Revision dashboard" width="1440" height="920"><span aria-hidden="true">Switch subjects</span><span aria-hidden="true">Start a practice set</span></div></div>
   </section>
   <section class="study-tour" aria-label="Workspace tour">
    ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div><img loading="lazy" src="/assets/study-${key}.jpg" alt="${label}" width="1440" height="920"></article>`).join('')}

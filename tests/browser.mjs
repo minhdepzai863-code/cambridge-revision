@@ -657,13 +657,16 @@ test('the landing tour pairs each section with its own moving preview',async t=>
  const chapters=page.locator('.study-tour article');
  assert.equal(await chapters.count(),4);
  for(const chapter of await chapters.all()){
-  await chapter.scrollIntoViewIfNeeded();
+  await chapter.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await chapter.locator('img.popped').waitFor();
+  assert.equal(await chapter.locator('img').evaluate(el=>getComputedStyle(el).animationName),'preview-pop');
   assert.ok(await chapter.evaluate(el=>{
    const img=el.querySelector('img');
    return img.offsetWidth>0&&getComputedStyle(img).position!=='sticky'&&el.offsetHeight>=innerHeight-90;
   }));
  }
  await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await chapters.last().locator('img').evaluate(el=>getComputedStyle(el).animationName),'none');
  assert.equal(await chapters.first().evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.setViewportSize({width:320,height:780});
  for(const tab of await page.locator('.demo-rail button').all()){
