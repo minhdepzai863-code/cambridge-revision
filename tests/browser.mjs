@@ -552,7 +552,7 @@ test('landing tools and the subject register open real practice and syllabus vie
   await page.goto(origin+'/');
   await page.getByRole('navigation',{name:'Revision tools'}).waitFor();
   await page.evaluate(()=>document.fonts.ready);
-  assert.ok(await page.locator('.river-intro img').evaluate(img=>img.complete&&img.naturalWidth>0));
+  assert.ok(await page.locator('.paper-stack img').evaluateAll(images=>images.length===2&&images.every(img=>img.complete&&img.naturalWidth>0&&getComputedStyle(img).clipPath==='none')));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
  await page.getByRole('navigation',{name:'Revision tools'}).getByRole('link',{name:/Exam builder/}).click();
@@ -629,4 +629,24 @@ test('small screens keep chapter choices and component marks accessible',async t
  await page.goto(origin+'/workspace#calculator');
  await page.locator('#calculator table').waitFor();
  assert.ok(await page.locator('#calculator .table-wrap').evaluate(el=>el.scrollWidth<=el.clientWidth));
+});
+
+test('builder searches multiple chapters and draws a preset without duplicate choices',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#builder');
+ await page.locator('#builder-filters [name=subject]').selectOption('9702');
+ await page.locator('.chapter-bank summary').click();
+ const search=page.getByLabel('Search chapters');
+ await search.fill('zzzz');
+ await page.getByText('No matching chapters.').waitFor();
+ await search.fill('');
+ const choices=page.locator('.chapter-bank input[type=checkbox]');
+ await choices.nth(0).check();
+ await choices.nth(1).check();
+ await page.getByText('2 selected',{exact:true}).waitFor();
+ await page.locator('[data-count="10"][data-action="draw-size"]').click();
+ await page.locator('#builder-draw button').click();
+ await page.locator('.exam-layout ol li').first().waitFor();
+ assert.equal(await page.locator('.exam-layout ol li').count(),10);
+ assert.equal(await page.locator('.chapter-bank :checked').count(),2);
 });

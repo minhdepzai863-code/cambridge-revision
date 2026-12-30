@@ -233,7 +233,7 @@ export function matchingBuilderQuestions(c,questions){
  return questions.filter(q=>(!filter.year||q.reference?.split('/')[4]?.split(' ')[0]===filter.year.slice(-2))&&
   (!filter.part||q.reference?.split('/')[1]?.startsWith(filter.part))&&
   (!filter.difficulty||String(q.difficulty)===filter.difficulty)&&
-  (!filter.fresh||!attempted.has(q.id))&&(!filter.topic||q.topic===filter.topic)&&(!filter.subject||q.subject===filter.subject)&&
+  (!filter.fresh||!attempted.has(q.id))&&(!filter.topics?.length||filter.topics.includes(q.topic))&&(!filter.subject||q.subject===filter.subject)&&
   (!search||[q.title,q.prompt,q.reference,topicName(q.topic)].join(' ').toLowerCase().includes(search)));
 }
 
@@ -242,7 +242,10 @@ export function builderView(c,questions,draft){
  const selected=draft.ids.map(id=>questions.find(q=>q.id===id)).filter(Boolean);
  const matches=matchingBuilderQuestions(c,questions);
  const size=12,start=Math.min(state.builderOffset||0,Math.floor(Math.max(0,matches.length-1)/size)*size);
- const tags=new Set(questions.map(q=>q.topic));
+ const counts=new Map();
+ for(const q of questions)counts.set(q.topic,(counts.get(q.topic)||0)+1);
+ const topics=TOPICS.filter(t=>counts.has(t.id)&&(!filter.subject||t.subject===filter.subject));
+ const choices=topics.map(t=>'<label><input type="checkbox" name="topics" value="'+esc(t.id)+'" '+(filter.topics?.includes(t.id)?'checked':'')+'>'+esc((filter.subject?'':SUBJECTS[t.subject].name+' / ')+t.title)+'<small>'+counts.get(t.id)+'</small></label>').join('');
  const rows=matches.slice(start,start+size).map(q=>{
   const included=draft.ids.includes(q.id);
   return '<li><div><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+esc(topicName(q.topic))+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyText(q)+'</small></div>'+
@@ -253,13 +256,13 @@ export function builderView(c,questions,draft){
   '<div class="resource-split exam-layout"><section class="panel resource-panel"><div class="draft-jump"><h2>Choose questions</h2>'+button('Your paper ('+selected.length+') ↓','jump-draft','quiet')+'</div><form class="resource-filters" id="builder-filters">'+
   input('Search questions','search',filter.search,'search')+
   select('Subject','subject',[['','All subjects'],...Object.keys(SUBJECTS).map(code=>[code,SUBJECTS[code].name])],filter.subject)+
-  select('Topic','topic',[['','All topics'],...TOPICS.filter(t=>tags.has(t.id)&&(!filter.subject||t.subject===filter.subject)).map(t=>[t.id,SUBJECTS[t.subject].name+' · '+t.title])],filter.topic)+
+  '<details class="chapter-bank"><summary>Chapters · <span>'+(filter.topics?.length?filter.topics.length+' selected':'All chapters')+'</span></summary><input type="search" aria-label="Search chapters" placeholder="Search chapters"><div>'+choices+'</div><p hidden>No matching chapters.</p></details>'+
   '<details class="builder-options" '+(!compact||filter.year||filter.part||filter.difficulty||filter.fresh?'open':'')+'><summary>Paper, year and difficulty</summary><div class="resource-filters">'+
   select('Year','year',[['','All years'],...Array.from(new Set(paperCatalogue.map(p=>String(p.year)))).sort().reverse()],filter.year)+
   select('Paper','part',[['','All papers'],...['1','2','3','4','5','6'].map(n=>[n,'Paper '+n])],filter.part)+
   select('Difficulty','difficulty',[['','All levels'],...difficultyNames.slice(1).map((name,i)=>[String(i+1),(i+1)+' · '+name])],filter.difficulty)+
   '<label class="checkbox"><input type="checkbox" name="fresh" '+(filter.fresh?'checked':'')+'> Unattempted only</label></div></details>'+
-  '<button class="btn primary">Filter questions</button></form>'+(compact?'<details class="filter-fold"><summary>Auto-select questions &amp; difficulty guide</summary>':'')+'<details class="refine"><summary>How difficulty is estimated</summary><p>1 is easiest and 5 is most demanding. We rank questions against other years and variants of the same subject and paper. Written estimates use marks and page count. MCQs use reading length, numerical information and comparison or calculation cues. These are workload estimates, not official ratings or student success rates. Your own questions keep your ratings.</p></details><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+(compact?'</details>':'')+
+  '<button class="btn primary">Filter questions</button></form>'+(compact?'<details class="filter-fold"><summary>Auto-select questions &amp; difficulty guide</summary>':'')+'<details class="refine"><summary>How difficulty is estimated</summary><p>1 is easiest and 5 is most demanding. We rank questions against other years and variants of the same subject and paper. Written estimates use marks and page count. MCQs use reading length, numerical information and comparison or calculation cues. These are workload estimates, not official ratings or student success rates. Your own questions keep your ratings.</p></details><div class="draw-sizes" role="group" aria-label="Set question count">'+[10,15,25].map((count,i)=>button(['Quick','Standard','Long'][i]+'<small>'+count+' questions</small>','draw-size','quiet','data-count="'+count+'"')).join('')+'</div><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+(compact?'</details>':'')+
   '<div class="section-heading"><small role="status">'+(matches.length?start+1+'–'+Math.min(start+size,matches.length)+' of ':'')+matches.length+' results</small><div class="button-row">'+
   button('Previous','builder-page','quiet','data-offset="'+(start-size)+'" '+(!start?'disabled':''))+
   button('Next','builder-page','quiet','data-offset="'+(start+size)+'" '+(start+size>=matches.length?'disabled':''))+'</div></div><ul class="resource-list">'+rows+'</ul>'+(rows?'':'<p>No matching questions. Add questions to your bank or change the filters.</p>')+

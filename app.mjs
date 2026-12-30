@@ -27,7 +27,7 @@ const accountPaths = new Set(['/login','/signup','/forgot-password','/reset-pass
 const routeNames = new Set([...groups.flatMap(([,items])=>items.map(([route])=>route)),'log','detail','settings','profile','onboarding']);
 const collapsedGroups = new Set(['Subjects','Review','More tools']);
 routeNames.add('catalogue');
-let compact=false,accountMessage='';
+let accountMessage='';
 const profile=()=>all('settings')[0]||{};
 const settingsId=()=>store.mode==='cloud'?store.session.user.id:uid();
 const syllabusPlans=()=>Array.isArray(profile().syllabusPlans)?profile().syllabusPlans:[];
@@ -40,6 +40,10 @@ const availableQuestions=()=>{
 const byReference=new Map(catalogQuestions.map(q=>[q.id,q]));
 const questionById=id=>get(id)||byReference.get(id);
 const builderKey=()=>workspaceKey()+'-builder';
+function readBuilderFilters(form){
+ const data=new FormData(form);
+ return {...Object.fromEntries(data),topics:data.getAll('topics')};
+}
 function builderDraft(){
  if(state.builderDraft)return state.builderDraft;
  try{const draft=JSON.parse(sessionStorage.getItem(builderKey()));if(Array.isArray(draft?.ids))state.builderDraft=draft;}catch{}
@@ -137,7 +141,7 @@ function workspaceTabs(){
 }
 function shell(content){
  const cloud=store.mode==='cloud';
- return workspaceShell({state,icon,esc,button,compact,cloud,collapsed:collapsedGroups,
+ return workspaceShell({state,icon,esc,button,cloud,collapsed:collapsedGroups,
   subjects:subjectEntries(),account:cloud?namedAccount()||store.session?.user?.email||'Cloud workspace':'On this device',
   due:dueMistakes().length,title:titleFor(),path:workspacePath(),tabs:workspaceTabs()},content);
 }
@@ -762,12 +766,17 @@ if(a==='apply-conflict'){const versions=reviewedCloudVersions;confirmAction('Use
 if(a==='dismiss-conflict'){confirmAction('Dismiss this recovery entry?','The saved cloud records stay in your workspace. Export the recovery entry first if you need these changes.',async()=>{await dismissConflict(id);await showCloudConflicts();},'Dismiss entry');return;}
 if(a==='reload'){location.reload();return;}
 if(a==='public-theme'){window.revisionAppearance.set(document.documentElement.dataset.theme==='black'?'blue':'black');return;}
-if(a==='compact-menu'){compact=!compact;render();document.querySelector('[data-action="compact-menu"]')?.focus();return;}
 if(a==='activity-day'){state.activityDate=el.dataset.date;const y=scrollY;render();document.querySelector('[data-date="'+state.activityDate+'"]')?.focus({preventScroll:true});window.scrollTo({top:y,behavior:'instant'});return;}
 if(a==='topical-reset'){state.topical={subject:state.topical?.subject};state.topicalId=null;state.topicalAnswer=false;render();return;}
 if(a==='topical-clear-paper'){delete state.topical.paperCode;render();return;}
 if(a==='subject-papers'){
  state.catalogue={subject:el.dataset.syllabus};state.cataloguePage=1;go('papers');return;
+}
+if(a==='draw-size'){
+ const field=$('#builder-draw [name=count]');
+ field.value=el.dataset.count;
+ field.focus();
+ return;
 }
 if(a==='builder-page'){
  state.builderOffset=Number(el.dataset.offset);render();$('#builder-filters [name=search]')?.focus();return;
@@ -1180,10 +1189,10 @@ else if(f.id==='mcq-answer'){
  render();
 }
 else if(f.id==='catalogue-filters'){state.catalogue={...state.catalogue,...Object.fromEntries(new FormData(f)),indexed:f.elements.indexed.checked,attempted:f.elements.attempted.checked};state.cataloguePage=1;render();}
-else if(f.id==='builder-filters'){state.builderOffset=0;state.builder=Object.fromEntries(new FormData(f));render();}
+else if(f.id==='builder-filters'){state.builderOffset=0;state.builder=readBuilderFilters(f);render();}
 else if(f.id==='builder-draw'){
  const count=Number(new FormData(f).get('count')),draft=builderDraft();
- state.builder=Object.fromEntries(new FormData($('#builder-filters')));
+ state.builder=readBuilderFilters($('#builder-filters'));
  const pool=matchingBuilderQuestions(viewContext(),[...all('question'),...catalogQuestions]).filter(q=>!draft.ids.includes(q.id));
  if(!Number.isInteger(count)||count<1||count>100||count>pool.length)throw new Error('There are '+pool.length+' matching questions left to add. Adjust the count or filters.');
  for(let i=0;i<count;i++){
@@ -1261,10 +1270,22 @@ else if(el.id==='import-backup'&&el.files[0]){const file=el.files[0];if(file.siz
 else if(el.closest('#wizard-form')){captureWizard();if(['scope','subject'].includes(el.name))render();}
 else if(el.form?.dataset.form==='exam'&&['subject','level','paper'].includes(el.name)){const data=new FormData(el.form);const fields=Object.fromEntries(data);fields.topicIds=data.getAll('examTopics');$('#exam-topic-options').innerHTML=examTopicOptions(fields);if(el.name==='level')el.form.elements.target.innerHTML=(el.value==='AS'?['a','b','c','d','e']:['A*','A','B','C','D','E']).map(g=>'<option>'+g+'</option>').join('');}
 else if(el.closest('#modal-form')&&['subject','level'].includes(el.name)){const topic=el.form.querySelector('[name="topic"]'),route=el.form.querySelector('[name="route"]');if(topic)topic.innerHTML=topicOptions(el.form.subject.value,true,el.form.level?.value||'all').map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');const target=el.form.querySelector('[name="target"]');if(target&&el.name==='level')target.innerHTML=(el.value==='AS'?['a','b','c','d','e']:['A*','A','B','C','D','E']).map(g=>`<option>${g}</option>`).join('');if(route&&el.name==='subject')route.innerHTML='<option value="">Choose exact route</option>'+Object.keys(ROUTES[el.value]).map(r=>`<option>${esc(r)}</option>`).join('');}
-else if(el.closest('#builder-filters')&&el.name==='subject'){state.builderOffset=0;state.builder={...Object.fromEntries(new FormData(el.form)),topic:''};render();$('#builder-filters [name=subject]')?.focus();}
+else if(el.closest('#builder-filters')&&el.name==='subject'){state.builderOffset=0;state.builder={...readBuilderFilters(el.form),topics:[]};render();$('#builder-filters [name=subject]')?.focus();}
 else if(el.closest('#calculator')&&el.name==='route'){state.calcRoute=el.value;state.gradeInputs=null;render();}
 else if(el.closest('#analytics-filters')&&el.name==='range'){state.range=el.value;render();}
 });});
+document.addEventListener('input',e=>{
+ const bank=e.target.closest('.chapter-bank');
+ if(!bank)return;
+ if(e.target.type==='search'){
+  const text=e.target.value.trim().toLowerCase();
+  for(const label of bank.querySelectorAll('label'))label.hidden=!label.textContent.toLowerCase().includes(text);
+  bank.querySelector('p').hidden=!!bank.querySelector('label:not([hidden])');
+ }else{
+  const n=bank.querySelectorAll(':checked').length;
+  bank.querySelector('summary span').textContent=n?n+' selected':'All chapters';
+ }
+});
 document.addEventListener('input',e=>{if(e.target.form?.id==='builder-save'&&e.target.name==='title'){builderDraft().title=e.target.value;persistBuilder();}if(e.target.closest('#wizard-form')){captureWizard();if($('#live-score'))$('#live-score').innerHTML=scorePreview();if($('#question-summary')){$('#question-summary').textContent=questionSummary(W);$('#question-summary').className='notice '+(questionDiscrepancy(W)?'warning':'subtle');}for(const cell of document.querySelectorAll('[data-question-lost]')){const q=W.questions[+cell.dataset.questionLost];if(q)cell.textContent=fmt(q.max-q.marks);}}if(e.target.id==='practice-working'&&state.practice){state.practice.working=e.target.value;savePracticeDraft();}});
 document.addEventListener('dragover',e=>{if(e.target.closest('#dropzone')){e.preventDefault();$('#dropzone').classList.add('dragging');}});
 document.addEventListener('dragleave',e=>{if(e.target.closest('#dropzone'))$('#dropzone')?.classList.remove('dragging');});
@@ -1348,7 +1369,7 @@ function syncRoute(){
 }
 document.addEventListener('click',event=>{
  const group=event.target.closest('.cr-group > summary')?.parentElement;
- if(!group||compact)return;
+ if(!group)return;
  if(group.open)collapsedGroups.add(group.dataset.group);
  else collapsedGroups.delete(group.dataset.group);
 });

@@ -6,7 +6,7 @@ const appearanceButton=()=>`<button type="button" class="btn quiet folio-theme" 
 export function publicShell(content, signedIn = false, landing = false, accountPath = '') {
   return `<div class="public-folio${landing?' revision-landing':accountPath?' account-entry':''}"><header class="folio-top"><div class="folio-width">
     ${brand}<nav aria-label="Public navigation">
-    ${landing ? '<a class="folio-nav-detail" href="#method">How it works</a><a class="folio-nav-detail" href="#preview">Progress</a><a class="folio-nav-detail" href="#cambridge">About</a>' : ''}
+    ${landing ? '<a class="folio-nav-detail" href="/workspace#bank">Topical questions</a><a class="folio-nav-detail" href="/workspace#papers">Past papers</a><a class="folio-nav-detail" href="/workspace#builder">Exam builder</a><a class="folio-nav-detail" href="#method">How it works</a>' : ''}
     ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Progress</a><a class="folio-compact-link" href="#cambridge">About</a>${appearanceButton()}<label><input type="checkbox" data-film-control> Animate walkthrough</label></div></details>`:appearanceButton()}
     ${signedIn ? '<a class="btn primary" href="/dashboard">Open dashboard</a>' : `<a class="btn quiet" href="/login"${accountPath==="/login"?' aria-current="page"':''}>Log in</a><a class="btn primary" href="/signup" data-entry-cta${accountPath==="/signup"?' aria-current="page"':''}>Start revising</a>`}
     </nav></div></header>
@@ -127,6 +127,31 @@ export function initPaperWalkthrough(root) {
   let motion = !reduced.matches;
   let fromPlayback = false;
 
+  const stack = landing.querySelector('.paper-stack');
+  const transition = landing.querySelector('.switch-story');
+  const screens = [...landing.querySelectorAll('.tour-screen img')];
+  const chapters = [...landing.querySelectorAll('.study-tour article')];
+  let frame;
+  function paint() {
+    frame=0;
+    const animate=motion&&!reduced.matches;
+    landing.classList.toggle('still',!animate);
+    if(!animate){stack.style.removeProperty('--turn');return;}
+    const limit=n=>Math.max(0,Math.min(n,1));
+    const progress=limit(scrollY / Math.max(1,stack.offsetTop-100));
+    const swap=limit((.22-transition.getBoundingClientRect().top/innerHeight)*1.65);
+    const current=chapters.reduce((index,chapter,i)=>chapter.getBoundingClientRect().top<innerHeight*.54?i:index,0);
+    stack.style.setProperty('--turn',String(progress));
+    transition.style.setProperty('--swap',String(swap));
+    screens.forEach((screen,i)=>screen.classList.toggle('shown',i===current));
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(paint);}
+  window.addEventListener('scroll',schedule,{passive:true,signal});
+  window.addEventListener('resize',schedule,{signal});
+  control.addEventListener('change',schedule,{signal});
+  reduced.addEventListener('change',schedule,{signal});
+  document.fonts.ready.then(()=>{if(!signal.aborted)schedule();});
+  paint();
   const select = bindPreviewTabs(tour, index => {
     active = index;
     if (!fromPlayback) stop();
@@ -176,6 +201,7 @@ export function initPaperWalkthrough(root) {
     link.closest('details').open = false;
   },{signal}));
   return () => {
+    cancelAnimationFrame(frame);
     reveal?.disconnect();
     stop();
     lifetime.abort();
@@ -185,14 +211,31 @@ export function initPaperWalkthrough(root) {
 export function landingView(signedIn, dashboard, evidence) {
   const start = signedIn ? '/dashboard' : '/signup';
   const action = signedIn ? 'Open dashboard' : 'Start revising';
+  const stories = [
+    ['bank','01 / Topical questions','Choose a chapter.','Filter Physics by paper and topic. Pick a question and read it exactly as it appeared in the exam.','Practise by topic'],
+    ['scheme','02 / Mark schemes','Check each mark.','Compare your working with the published scheme. See which steps earned marks before moving on.','Open topical questions'],
+    ['builder','03 / Exam builder','Set your own paper.','Pick individual questions or draw a set by difficulty. Change their order and download a single printable PDF.','Build an exam'],
+    ['calendar','04 / Revision calendar','Plan the next attempt.','Put a retake on your calendar and see how it fits around your other subjects.','Open the calendar']
+  ];
   return publicShell(`<section class="river-intro" aria-labelledby="landing-headline">
     <div class="river-copy">
-     <p class="course-label">Cambridge AS &amp; A Level</p>
-     <h1 id="landing-headline">Past papers.<br><em>Real progress.</em></h1>
-     <p>Practise by topic, build your own exams and revisit the questions that cost you marks.</p>
-     <div><a class="btn primary" href="${signedIn?start:'/workspace'}">${signedIn?action:'Try the workspace'} →</a><a href="#method">How it works</a></div>
+      <p class="course-label">Cambridge International &middot; AS &amp; A Level</p>
+      <h1 id="landing-headline">Practise past papers.<br>Know what to <em>revise next.</em></h1>
+      <p>Find questions by chapter, build a mock exam and check your answers against the mark scheme. Keep the marks you missed in one place for your next revision session.</p>
+      <div><a class="btn primary" href="${signedIn?start:'/workspace'}">${signedIn?action:'Try the workspace'} &nbsp; &rarr;</a><a href="/workspace#bank">Browse topics first</a></div>
+      <ul><li>Original exam questions</li><li>Printable mock papers</li><li>Start without an account</li></ul>
     </div>
-    <img src="/assets/river-cam.svg" alt="A punt passing the college chapel on the River Cam">
+    <div class="paper-stack"><img src="/assets/study-bank.jpg" width="1440" height="920" alt=""><img src="/assets/study-today.jpg" width="1180" height="730" fetchpriority="high" alt="Today in Cambridge Revision, with study shortcuts and a daily plan"></div>
+  </section>
+  <section class="switch-story"><div class="pin-story">
+    <div class="study-scene loose"><div><b>Before</b><h2>Three folders,<br>six tabs, <em>one missing file.</em></h2><p>You found the question. Now where did you put the mark scheme?</p></div>
+    <div class="scraps" aria-hidden="true"><div>Downloads<br><span>9702_s24_qp_12.pdf</span><span>9702_s24_ms_11.pdf</span><span>9709_w23_qp_13.pdf</span><span>9618_w24_ms_21.pdf</span></div><div>Physics AS<p>Have you got the answers for paper 12?</p><p>I only have 11.</p></div><div>Revision plan<br><s>Mon &ndash; Waves</s><br>Tue &ndash; Mechanics</div><div>Which questions did I miss?</div></div></div>
+    <div class="study-scene tidy"><div><b>After</b><h2>One place to <em>pick up again.</em></h2><p>Open Today to continue a session or go straight to the questions you missed.</p><ul><li>Past papers paired with mark schemes</li><li>Practice organised by syllabus topic</li><li>A review queue for mistakes</li></ul></div>
+    <div class="scene-shot"><img loading="lazy" src="/assets/study-home.jpg" alt="Cambridge Revision dashboard" width="1440" height="920"><span>Switch between subjects</span><span>Start a practice set</span></div></div>
+  </div></section>
+  <section class="study-tour" aria-label="Workspace tour">
+   <div class="tour-screen" aria-hidden="true">${stories.map(([key])=>`<img loading="lazy" src="/assets/study-${key}.jpg" alt="">`).join('')}</div>
+   <div>${stories.map(([key,label,title,body,cta])=>`<article><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a><img loading="lazy" src="/assets/study-${key}.jpg" alt="${label}" width="1440" height="920"></article>`).join('')}</div>
   </section>
   <nav aria-label="Revision tools" class="study-paths">
     <a href="/workspace#papers"><b aria-hidden="true">01</b><span><strong>Past papers ↗</strong><small>Find a paper and its mark scheme</small></span></a>

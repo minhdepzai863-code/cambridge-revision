@@ -9,7 +9,7 @@ export const groups = [
 ];
 
 export function workspaceShell(c, content) {
- const {state,icon,esc,button,compact,collapsed,subjects,account,cloud,due,title,path,tabs}=c;
+ const {state,icon,esc,button,collapsed,subjects,account,cloud,due,title,path,tabs}=c;
  const current=({log:'papers',catalogue:'papers',detail:'saved-papers',onboarding:'home'})[state.route]||state.route;
  const item=([route,name,glyph],subject=false)=>{
   const active=subject?current==='syllabus'&&state.subject===route:current===route;
@@ -17,11 +17,11 @@ export function workspaceShell(c, content) {
   return `<button type="button" ${subject?'data-subject-go':'data-route'}="${route}" ${active?'aria-current="page"':''}
     title="${esc(name)}" aria-label="${esc(name)}${count?' · '+count+' due':''}">${icon(glyph)}<span>${esc(name)}</span>${count?'<small>'+count+'</small>':''}</button>`;
  };
- const group=(name,items,isSubject=false)=>`<details class="cr-group" data-group="${name}" ${compact||!collapsed.has(name)||items.some(([route])=>isSubject?current==='syllabus'&&state.subject===route:route===current)?'open':''}>
+ const group=(name,items,isSubject=false)=>`<details class="cr-group" data-group="${name}" ${!collapsed.has(name)||items.some(([route])=>isSubject?current==='syllabus'&&state.subject===route:route===current)?'open':''}>
    <summary>${name}</summary>${items.map(entry=>item(entry,isSubject)).join('')}
    ${isSubject&&!items.length?button('Add subject','new-subject'):''}</details>`;
  const menu=state.menu;
- return `<div class="cr-shell ${compact?'cr-collapsed':''}">
+ return `<div class="cr-shell">
   <aside id="workspace-navigation" class="cr-rail ${menu?'open':''}" ${menu?'role="dialog" aria-modal="true" aria-label="Workspace navigation"':'aria-label="Workspace sidebar"'}>
    <a class="cr-brand" href="${path}#home" aria-label="Cambridge Revision"><svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ffcd71" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#143649" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg><span>Cambridge<br>Revision</span></a>
    ${menu?button(icon('close'),'menu','cr-close','id="close-navigation" aria-label="Close navigation"'):''}
@@ -44,7 +44,6 @@ export function workspaceShell(c, content) {
   <div class="cr-content" ${menu?'inert':''}>
    <header class="topbar cr-bar">
     <button class="cr-menu" data-action="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="${menu}">${icon('menu')}</button>
-    <button class="cr-resize" data-action="compact-menu" aria-label="${compact?'Expand':'Collapse'} sidebar" aria-controls="workspace-navigation" aria-expanded="${!compact}">›</button>
     <span>${esc(title)}</span>
    <button type="button" class="cr-search" data-action="workspace-search" aria-label="Search workspace" aria-keyshortcuts="Control+k Meta+k">${icon('search')}<span>Search subjects and tools</span><kbd>Ctrl K</kbd></button>
     ${button('Guide','guide','cr-guide-trigger','aria-label="Open quick guide" aria-haspopup="dialog"')}
