@@ -287,3 +287,102 @@
 .reading-dialog>div img.source-question{display:block;width:100%;min-width:850px;max-width:none;margin:0}
 @media(max-width:1150px){.topic-line .syllabus-row>div:nth-of-type(n+5){display:none}}
 @media(max-width:760px){.topic-line .syllabus-row>div:nth-of-type(n+2){display:none}.topic-line .syllabus-row>div:first-of-type{min-width:0}.topic-line{gap:0;padding-right:6px}}
+
+/* Shared study workspace */
+:root[data-theme=blue] .cr-shell .cr-rail{--hover:#1c4356;--selection:#235365;--muted:#bfd5da}
+.cr-shell .topbar.cr-bar{background:#102f40;color:white;--hover:#23475b;--muted:#d8e4eb;--focus:#ffcf70;border-bottom:1px solid #294858}
+.cr-shell .cr-bar button.cr-search{display:flex;flex:1 1 320px;max-width:440px;margin-inline:auto;justify-content:flex-start;gap:10px;color:#f2f6fa;background:#1a4051;border:1px solid #557181;border-radius:9px;padding:0 12px;min-height:38px}
+.cr-shell .cr-bar button.cr-search:hover{background:#265267}
+.cr-shell .cr-bar .cr-search kbd{margin-left:auto;color:#c7d9e1;font:inherit;font-size:12px}
+.cr-shell .cr-bar .cr-guide-trigger{color:white}
+.cr-shell .cr-bar .cr-log{background:#ffcf70;color:#102f40}
+.cr-shell .cr-bar .cr-log:hover{background:#ffdf9e}
+.cr-shell .cr-bar select{color:var(--ink)}
+.cr-shell .workspace-tabs{background:var(--surface);border-bottom:1px solid var(--line);scrollbar-width:thin}
+.cr-shell #main{max-width:clamp(1520px,87%,2600px)}
+.cr-shell #main :is(.resource-panel,form,fieldset,.resource-split>*,.table-wrap){min-width:0;max-width:100%}
+.cr-shell #main :is(input,select,textarea){min-width:0;max-width:100%}
+.cr-shell #main .paper-shelf #catalogue-filters{background:var(--surface);padding:16px;border:1px solid var(--line);border-radius:10px;gap:12px}
+.cr-shell #main .paper-shelf .table-wrap{border:1px solid var(--line);border-radius:10px}
+.cr-shell #main .paper-shelf .catalogue-files a{border:1px solid var(--line);border-radius:7px}
+.cr-shell #main .paper-shelf .catalogue-files a:hover{border-color:var(--action)}
+.cr-shell #main .topical-preview{gap:12px}
+.cr-shell #main .topical-preview [data-action=expand-source]{align-self:start;justify-self:start;color:var(--action);border:1px solid var(--line);padding-inline:12px}
+.cr-shell #main .topical-preview .source-question{max-width:100%;height:auto;margin:0 auto}
+.cr-shell #main .topical-list button[aria-current=true]{background:var(--selection);box-shadow:inset 3px 0 var(--action)}
+.mcq-work{display:grid;grid-template-columns:minmax(345px,36%) minmax(0,1fr);gap:20px;align-items:start}
+.mcq-setup{display:grid;gap:16px;min-width:0}
+.cr-shell #main .mcq-work .panel{margin:0;padding:20px;gap:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.cr-shell #main .mcq-work h2{font-size:23px;margin:0}
+.cr-shell #main .mcq-work p{margin:0;color:var(--muted);font-size:14px}
+.cr-shell #main #mcq-filters,.cr-shell #main #mcq-start{display:grid;grid-template-columns:minmax(0,1fr) 102px;margin:0;gap:12px}
+.cr-shell #main #mcq-start{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cr-shell #main #mcq-start :is(button,.checkbox),.cr-shell #main #mcq-start label:has(select){grid-column:1/-1}
+.cr-shell #main .mcq-setup .button-row{display:flex;gap:3px;padding:4px;background:var(--ground);border-radius:9px}
+.cr-shell #main .mcq-setup .button-row button{flex:1;font-size:14px;padding:5px;white-space:normal}
+.cr-shell #main .chapter-scroll{max-height:max(300px,calc(100dvh - 305px));overflow:auto;scrollbar-width:thin}
+.cr-shell #main .chapter-scroll table{display:table;width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.cr-shell #main .chapter-scroll thead{display:table-header-group}
+.cr-shell #main .chapter-scroll tbody{display:table-row-group}
+.cr-shell #main .chapter-scroll tr{display:table-row}
+.cr-shell #main .chapter-scroll :is(th,td){display:table-cell;white-space:normal;overflow-wrap:anywhere;padding:9px 8px;text-align:right;font:500 14px/1.4 var(--cr-font);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line);color:var(--ink)}
+.cr-shell #main .chapter-scroll th:first-child{text-align:left}
+.cr-shell #main .chapter-scroll thead th{position:sticky;top:0;z-index:1;background:var(--ground);font-size:13px;color:var(--muted)}
+.cr-shell #main .chapter-scroll th:nth-child(2){width:68px}
+.cr-shell #main .chapter-scroll th:nth-child(3){width:110px}
+.cr-shell #main .chapter-scroll tbody th{background:transparent}
+.cr-shell #main .chapter-scroll label{display:flex;gap:10px;align-items:center;min-height:28px;cursor:pointer;font:inherit;color:inherit}
+.cr-shell #main .chapter-scroll input{width:16px;height:16px;flex:none;accent-color:var(--action)}
+.cr-shell #main .chapter-scroll tr:has(:checked){background:var(--selection)}
+@media(min-width:1100px){
+ .cr-shell #main .topical-layout{grid-template-columns:clamp(320px,30%,430px) minmax(0,1fr)}
+ .cr-shell #main .topical-layout>.panel:first-child{position:sticky;top:12px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}
+}
+@media(max-width:1150px){
+ .mcq-work{grid-template-columns:minmax(295px,40%) minmax(0,1fr);gap:12px}
+ .cr-shell #main .mcq-work .panel{padding:14px}
+}
+@media(max-width:850px){
+ .cr-shell .cr-bar button.cr-search{flex:0 0 36px;padding:0;justify-content:center;margin:0}
+ .cr-shell .cr-bar .cr-search :is(kbd,span){display:none}
+ .mcq-work{grid-template-columns:minmax(0,1fr)}
+ .mcq-setup{display:contents}
+ .mcq-review{order:3}
+ .cr-shell #main .chapter-scroll{max-height:48dvh}
+}
+@media(max-width:540px){
+ .cr-shell #main .chapter-scroll :is(td,th){font-size:13px;padding:8px 4px}
+ .cr-shell #main .chapter-scroll th:nth-child(2){width:48px}
+ .cr-shell #main .chapter-scroll th:nth-child(3){width:66px}
+ .cr-shell #main .paper-shelf #catalogue-filters{grid-template-columns:1fr;padding:12px}
+ .cr-shell .cr-bar>span{font-size:13px}
+ .cr-shell #main #mcq-filters{grid-template-columns:minmax(0,1fr) 82px;gap:6px}
+}
+
+.cr-shell #main #calculator .table-wrap table{min-width:0;width:100%;table-layout:fixed}
+.cr-shell #main #calculator td{white-space:normal;overflow-wrap:anywhere}
+.cr-shell #main #calculator td :is(input,select){width:100%;min-width:0}
+.cr-shell .workspace-tabs .tab-picker{display:none;flex:1;gap:6px;min-width:0}
+.cr-shell .tab-picker select{flex:1;min-width:0;height:36px;padding:4px 10px;color:var(--ink);background:var(--surface)}
+.cr-shell .workspace-tabs:has(.tab-picker):has(> .workspace-tab:nth-child(8)) .workspace-tab{display:none}
+.cr-shell .workspace-tabs:has(> .workspace-tab:nth-child(8)) .tab-picker{display:flex}
+@media(max-width:1050px){
+ .cr-shell .workspace-tabs:has(.tab-picker) .workspace-tab{display:none}
+ .cr-shell .workspace-tabs .tab-picker{display:flex}
+}
+@media(max-width:760px){
+ .cr-shell #main #calculator :is(table,tbody){display:block}
+ .cr-shell #main #calculator thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .cr-shell #main #calculator tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;border-bottom:1px solid var(--line)}
+ .cr-shell #main #calculator td{display:block;padding:0;border:0;min-width:0}
+ .cr-shell #main #calculator td:is(:first-child,:last-child){grid-column:1/-1}
+ .cr-shell #main #calculator td:first-child{font-weight:600}
+ .cr-shell #main #calculator td::before{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+ .cr-shell #main #calculator td:nth-child(2)::before{content:'Raw marks'}
+ .cr-shell #main #calculator td:nth-child(3)::before{content:'Maximum'}
+ .cr-shell #main #calculator td:last-child::before{content:'Result type'}
+}
+@media(max-width:540px){
+ .cr-shell #main:has(.paper-shelf,.exam-layout,.topical-layout,#mcq-filters) .page-heading h1{font-size:23px}
+ .cr-shell #main #mcq-filters>label{grid-column:auto}
+}

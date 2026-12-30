@@ -169,9 +169,9 @@ test('a custom paper survives refresh and MCQ feedback flows into the review que
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.reload();
  await page.getByText('You chose A. Correct answer C.').waitFor();
- await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Exam builder',exact:true}).click();
+ await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('combobox',{name:'Switch open tab'}).selectOption({label:'Exam builder'});
  await page.getByRole('heading',{name:'Exam builder'}).waitFor();
- await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Close Exam builder tab'}).click();
+ await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Close current tab'}).click();
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.goto(origin+'/workspace#review');
  await page.getByRole('heading',{name:'Scheduled corrections'}).waitFor();
@@ -616,4 +616,17 @@ test('Phone users can jump from syllabus to practice and read enlarged paper pag
  await page.keyboard.press('Escape');
  await page.locator('dialog.reading-dialog').waitFor({state:'detached'});
  assert.ok(await expand.evaluate(el=>el===document.activeElement));
+});
+
+test('small screens keep chapter choices and component marks accessible',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#mcq');
+ await page.locator('#mcq-filters [name=subject]').selectOption('9702');
+ const field=page.locator('.chapter-scroll input').first();
+ await field.check();
+ assert.equal(await page.locator('#mcq-start').evaluate(form=>new FormData(form).get('topics')),await field.inputValue());
+ assert.ok(await page.locator('.chapter-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth));
+ await page.goto(origin+'/workspace#calculator');
+ await page.locator('#calculator table').waitFor();
+ assert.ok(await page.locator('#calculator .table-wrap').evaluate(el=>el.scrollWidth<=el.clientWidth));
 });

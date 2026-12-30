@@ -123,7 +123,12 @@ function trackWorkspaceTab(){
  sessionStorage.setItem(tabKey(),JSON.stringify(state.tabs));
 }
 function workspaceTabs(){
- return '<nav class="workspace-tabs" aria-label="Open workspace tabs">'+state.tabs.map((tab,index)=>{
+ const current=state.tabs.findIndex(tab=>tab.route===state.route&&(tab.id||null)===(state.detail||null));
+ const picker=current>=0&&state.tabs.length>1?'<div class="tab-picker"><select id="open-tabs" aria-label="Switch open tab">'+
+  state.tabs.map((tab,i)=>'<option value="'+i+'" '+(i===current?'selected':'')+'>'+esc(tab.title)+'</option>').join('')+
+  '</select>'+button(icon('close'),'close-workspace-tab','quiet','data-index="'+current+'" aria-label="Close current tab"')+'</div>':'';
+
+ return '<nav class="workspace-tabs" aria-label="Open workspace tabs">'+picker+state.tabs.map((tab,index)=>{
   const active=tab.route===state.route&&(tab.id||null)===(state.detail||null);
   return '<div class="workspace-tab" '+(active?'data-current':'')+'>'+
    button(esc(tab.title),'switch-workspace-tab','quiet','data-index="'+index+'" '+(active?'aria-current="page"':''))+
@@ -821,7 +826,8 @@ if(a==='switch-workspace-tab'||a==='close-workspace-tab'){
   go(next?.route||'home',next?.id);
  }else{
   render();
-  $('.workspace-tab[data-current] [data-action="switch-workspace-tab"]')?.focus();
+  const picker=$('#open-tabs');
+  (picker?.offsetWidth?picker:$('.workspace-tab[data-current] [data-action="switch-workspace-tab"]'))?.focus();
  }
  return;
 }
@@ -980,15 +986,27 @@ function mcqPage(){
  const due=new Set(all('mistake').filter(m=>!m.corrected&&matchesSyllabus(questionById(m.questionId))).map(m=>m.questionId));
  const history=all('session').filter(item=>matchesSyllabus(questionById(item.questionId)));
  const chapterStats=topics.map(topic=>{const qs=questions.filter(q=>q.topic===topic),ids=new Set(qs.map(q=>q.id));const done=history.filter(s=>ids.has(s.questionId));const right=done.filter(s=>Number(s.marks)>=Number(s.max)).length;return {topic,available:qs.length,attempted:done.length,right};});
- return heading('Multiple-choice practice','Choose a syllabus and chapter, then practise immediately or sit a timed set.',link('Question bank','bank'))+
-  '<section class="panel resource-panel"><h2>Choose a syllabus</h2><form id="mcq-filters" class="resource-filters">'+select('Subject','subject',subjects.map(s=>[s,`${SUBJECTS[s]?.name||s} (${s})`]),subject)+select('Stage','stage',['all','AS','A2'],stage)+
-  '</form><p>'+questions.length+' selectable MCQs in '+esc(SUBJECTS[subject]?.name||subject)+' '+(stage==='all'?'AS and A2':stage)+'.</p></section>'+
-  '<section class="resource-split"><section class="panel resource-panel"><h2>Start a set</h2>'+
+ const byTitle=new Intl.Collator('en',{numeric:true});
+ chapterStats.sort((a,b)=>byTitle.compare(topicName(a.topic),topicName(b.topic)));
+ const pick=mode!=='paper';
+ const chapters=chapterStats.map(row=>{
+  const title=esc(topicName(row.topic));
+  const name=pick?'<label><input type="checkbox" form="mcq-start" name="topics" value="'+esc(row.topic)+'">'+title+'</label>':title;
+  return '<tr><th scope="row">'+name+'</th><td>'+row.available+'</td><td>'+(row.attempted?row.right+' / '+row.attempted:'&mdash;')+'</td></tr>';
+ }).join('');
+ return heading('Multiple-choice practice','',link('Question bank','bank'))+
+  '<div class="mcq-work"><div class="mcq-setup"><section class="panel resource-panel"><h2>Start a set</h2><form id="mcq-filters" class="resource-filters">'+
+  select('Subject','subject',subjects.map(s=>[s,SUBJECTS[s].name+' ('+s+')']),subject)+select('Stage','stage',[['all','All'],['AS','AS'],['A2','A2']],stage)+
+  '</form><p>'+questions.length+' selectable MCQs in '+esc(SUBJECTS[subject].name)+' '+(stage==='all'?'AS and A2':stage)+'.</p>'+
   (questions.length?'<div class="button-row">'+[['practice','Practice'],['test','Timed test'],['paper','Real paper']].map(([key,label])=>button(label,'mcq-mode',mode===key?'primary':'quiet','data-mode="'+key+'" aria-pressed="'+(mode===key)+'" '+(key==='paper'&&!papers.length?'disabled':'') )).join('')+'</div><form id="mcq-start" class="resource-filters">'+
-   (mode==='paper'?select('Full paper','paper',papers):'<fieldset class="exam-topic-options"><legend>Chapter (optional)</legend>'+topics.map(id=>{const count=questions.filter(q=>q.topic===id).length;return '<label class="checkbox"><input type="checkbox" name="topics" value="'+esc(id)+'"> '+esc(topicName(id))+' <span class="muted">('+count+')</span></label>';}).join('')+'</fieldset>'+input('Number of questions','count',Math.min(10,questions.length),'number','min="1" max="'+questions.length+'" required')+(mode==='test'?input('Time limit (minutes)','minutes',20,'number','min="1" max="180" required'):''))+
+   (mode==='paper'?select('Full paper','paper',papers):input('Number of questions','count',Math.min(10,questions.length),'number','min="1" max="'+questions.length+'" required')+(mode==='test'?input('Time limit (minutes)','minutes',20,'number','min="1" max="180" required'):''))+
    (mode==='paper'?'':'<label class="checkbox"><input type="checkbox" name="shuffle"> Random selection</label>')+
    '<button class="btn primary">Start MCQ practice</button></form>':'<p>No selectable MCQs for this syllabus and stage. Choose another syllabus or add questions with a correct answer.</p>')+
-  '</section><section class="panel resource-panel"><h2>Chapter performance</h2><div class="table-wrap"><table><thead><tr><th>Chapter</th><th>Available</th><th>Attempted</th><th>Correct</th></tr></thead><tbody>'+chapterStats.map(row=>'<tr><td>'+esc(topicName(row.topic))+'</td><td>'+row.available+'</td><td>'+row.attempted+'</td><td>'+row.right+'</td></tr>').join('')+'</tbody></table></div><h2>MCQ corrections</h2><p>'+due.size+' questions to retry.</p>'+button('Practise my mistakes','mcq-mistakes','quiet',due.size?'':'disabled')+'<h3>Recent answers</h3><ul class="resource-list">'+history.slice(-5).reverse().map(item=>'<li><div><strong>'+esc(item.title)+'</strong><small>'+esc(topicName(item.topic))+'</small></div><strong>'+fmt(item.marks)+'/'+fmt(item.max)+'</strong></li>').join('')+'</ul></section></div>';
+  '</section>'+(due.size||history.length?'<section class="panel resource-panel mcq-review"><h2>MCQ corrections</h2><p>'+due.size+' questions to retry.</p>'+button('Practise my mistakes','mcq-mistakes','quiet',due.size?'':'disabled')+
+  (history.length?'<h3>Recent answers</h3><ul class="resource-list">'+history.slice(-5).reverse().map(item=>'<li><div><strong>'+esc(item.title)+'</strong><small>'+esc(topicName(item.topic))+'</small></div><strong>'+fmt(item.marks)+'/'+fmt(item.max)+'</strong></li>').join('')+'</ul>':'')+'</section>':'')+'</div>'+
+  (chapters?'<section class="panel resource-panel mcq-chapters"><h2>'+(pick?'Choose chapters':'Chapter performance')+'</h2>'+
+  (pick?'<p>Leave all unchecked to practise every chapter.</p>':'')+
+  '<div tabindex="0" role="region" aria-label="Chapter performance" class="chapter-scroll"><table><thead><tr><th>Chapter</th><th>MCQs</th><th>Correct / tried</th></tr></thead><tbody>'+chapters+'</tbody></table></div></section>':'')+'</div>';
 }function mcqQuestionPage(p,q){
  if(p.test)return mcqTestPage(p,q);
  const result=p.feedback;
@@ -1214,6 +1232,11 @@ function calculate(form){
   (source?'<p>'+source+'</p>':'')+(!form.eligible.checked?'<p>Centre confirmation for entry and carry-forward is pending.</p>':'')+'</div>';
 }
 document.addEventListener('change',e=>{const el=e.target;run(async()=>{
+if(el.id==='open-tabs'){
+ const tab=state.tabs[Number(el.value)];
+ if(tab){go(tab.route,tab.id);$('#open-tabs')?.focus();}
+ return;
+}
 if(el.form?.id==='topical-filters'&&['subject','stage','paper','chapter','topic'].includes(el.name)){
  const values={...state.topical,...Object.fromEntries(new FormData(el.form))};
  if(el.name==='subject')Object.assign(values,{chapter:'',topic:'',paper:'',year:'',series:'',variant:'',difficulty:'',paperCode:''});
