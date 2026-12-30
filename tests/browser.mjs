@@ -585,7 +585,7 @@ test('add a subject from Today and retain it across reloads',async t=>{
  const page=await localPage(t,{viewport:{width:390,height:844}});
  await page.goto(origin+'/workspace#home');
  await page.locator('.course-links [data-action=new-subject]').click();
- await page.getByRole('radio',{name:/Chemistry/}).check();
+ await page.locator('#modal-form select[name=subject]').selectOption('9701');
  await page.getByRole('dialog').getByRole('button',{name:'Add subject',exact:true}).click();
  const course=page.locator('.course-grid [data-subject-go="9701"]');
  await course.waitFor();

@@ -195,9 +195,9 @@ export function landingView(signedIn, dashboard, evidence) {
     <img src="/assets/river-cam.svg" alt="A punt passing the college chapel on the River Cam">
   </section>
   <nav aria-label="Revision tools" class="study-paths">
-    <a href="/workspace#papers"><span class="study-art" aria-hidden="true" data-art="papers"></span><span><strong>Past papers ↗</strong><small>Find a paper and its mark scheme</small></span></a>
-    <a href="/workspace#bank"><span class="study-art" aria-hidden="true" data-art="bank"></span><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
-    <a href="/workspace#builder"><span class="study-art" aria-hidden="true" data-art="builder"></span><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
+    <a href="/workspace#papers"><b aria-hidden="true">01</b><span><strong>Past papers ↗</strong><small>Find a paper and its mark scheme</small></span></a>
+    <a href="/workspace#bank"><b aria-hidden="true">02</b><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
+    <a href="/workspace#builder"><b aria-hidden="true">03</b><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
   </nav>
   <div class="folio-width landing-content">
     <section class="tour-wrap"><div><p class="course-label">A worked example</p><h2>What did you miss?</h2><p>Follow a Maths paper from your first attempt to a second try. See where a mark went and how to earn it back.</p></div>${paperWalkthrough(evidence)}</section>
