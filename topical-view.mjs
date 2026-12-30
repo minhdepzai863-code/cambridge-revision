@@ -35,6 +35,14 @@ export function topicalView(c,questions,bookmarks,sessions,files){
  const chapter=t=>String(t.group).split('.')[0];
  const chapters=[...new Set(topics.map(chapter))];
  const subjectPool=questions.filter(q=>q.subject===subject);
+ const chapterCounts=new Map();
+ const chapterByTopic=new Map(topics.map(t=>[t.id,chapter(t)]));
+ for(const q of subjectPool){
+  const id=chapterByTopic.get(q.topic);
+  if(id&&(!f.stage||q.level===f.stage)&&(!f.paper||details(q).paper===f.paper)){
+   chapterCounts.set(id,(chapterCounts.get(id)||0)+1);
+  }
+ }
  const available=subjectPool.filter(q=>{
   const d=details(q), t=topics.find(item=>item.id===q.topic);
   return (!f.stage||q.level===f.stage)&&(!f.paper||d.paper===f.paper)&&(!f.year||d.year===f.year)&&(!f.series||d.series===f.series)&&
@@ -53,12 +61,13 @@ export function topicalView(c,questions,bookmarks,sessions,files){
  const any=(label,items)=>[['',label],...items];
  const size=10,start=Math.floor(Math.max(0,index)/size)*size;
  const jump=(label,pos)=>button(label,'topical-open','quiet',available[pos]?'data-id="'+esc(available[pos].id)+'"':'disabled');
+ const compact=globalThis.matchMedia?.('(max-width: 880px)').matches;
  const filters='<form id="topical-filters" class="resource-filters">'+
   '<small class="cr-course">Cambridge International · AS &amp; A Level</small>'+
   select('Subject','subject',Object.keys(SUBJECTS).map(id=>[id,SUBJECTS[id].name+' ('+id+')']),subject)+
   select('Stage','stage',any('AS + A2',['AS','A2']),f.stage)+
   select('Paper','paper',any('All papers',Object.keys(COMPONENTS[subject]).map(p=>[p,'P'+p+' · '+COMPONENTS[subject][p][0]])),f.paper)+
-  select('Chapter','chapter',any('All chapters',chapters.map(id=>[id,id+' · '+(subject==='9702'&&[...physics,...physicsA2][Number(id)-1]||subject==='9618'&&computing[Number(id)-1]||COMPONENTS[subject][id]?.[0]||topics.find(t=>chapter(t)===id)?.title||'Syllabus chapter')])),f.chapter)+
+  select('Chapter','chapter',any('All chapters',chapters.map(id=>[id,id+' · '+(subject==='9702'&&[...physics,...physicsA2][Number(id)-1]||subject==='9618'&&computing[Number(id)-1]||COMPONENTS[subject][id]?.[0]||topics.find(t=>chapter(t)===id)?.title||'Syllabus chapter')+' ('+(chapterCounts.get(id)||0)+')'])),f.chapter)+
   select('Topic / subtopic','topic',any('All topics',topics.filter(t=>!f.chapter||chapter(t)===f.chapter).map(t=>[t.id,t.code+' '+t.title])),f.topic)+
   '<details class="refine" '+(['year','series','variant','min','max','difficulty','sort'].some(k=>f[k]&&f[k]!=='default')?'open':'')+'><summary>Session, marks and sorting</summary><div class="resource-filters">'+
   select('Year','year',any('All years',[...new Set(subjectPool.map(q=>details(q).year).filter(Boolean))].sort().reverse()),f.year)+
@@ -87,7 +96,9 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   button(saved.has(active.id)?'Edit bookmark':'Bookmark','bookmark','quiet','data-id="'+esc(active.id)+'"')+
   button('Add to exam','topical-add','quiet','data-id="'+esc(active.id)+'"')+'</div></section>':'<section class="panel resource-panel"><h2>No matching questions</h2><p>Change the filters or add a question for this topic. The paper catalogue lists full papers beyond the indexed question bank.</p></section>';
  return heading('Topical questions','Browse the syllabus and practise from the original papers.',button('Add question','new-question','quiet'))+
-  '<div class="topical-layout"><section class="panel resource-panel"><h2>Find questions</h2>'+filters+
-  '<div class="section-heading"><small role="status">'+(available.length?start+1+'–'+Math.min(start+size,available.length)+' of ':'')+available.length+' questions</small><div class="button-row">'+jump('Back 10',start-size)+jump('Next 10',start+size)+'</div></div><ul class="topical-list">'+list+'</ul></section>'+preview+'</div>';
+  '<div class="topical-layout"><section class="panel resource-panel">'+
+  (compact?'<details class="filter-fold"><summary>'+esc(SUBJECTS[subject].name)+' · '+(f.topic?esc(topicName(f.topic)):f.chapter?'Chapter '+esc(f.chapter):'All topics')+' · Change filters</summary>':'<h2>Find questions</h2>')+filters+
+  (compact?'</details><details class="filter-fold" '+(!active?'open':'')+'><summary>Browse '+available.length+' questions</summary>':'')+
+  '<div class="section-heading"><small role="status">'+(available.length?start+1+'–'+Math.min(start+size,available.length)+' of ':'')+available.length+' questions</small><div class="button-row">'+jump('Back 10',start-size)+jump('Next 10',start+size)+'</div></div><ul class="topical-list">'+list+'</ul>'+(compact?'</details>':'')+'</section>'+preview+'</div>';
 }
 

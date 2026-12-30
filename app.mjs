@@ -22,7 +22,7 @@ let state={route:'home',subject:'all',level:'all',year:2027,menu:false,detail:nu
 const workspaceKey=()=>`ct-draft-${store.mode}-${store.session?.user?.id||'local'}`;
 let W=null,activeTimer=null,busy=false;
 import {groups,workspaceShell,openSearch} from './workspace-ui.mjs';
-import {todayView} from './today-view.mjs';
+import {courseActions,todayView} from './today-view.mjs';
 const accountPaths = new Set(['/login','/signup','/forgot-password','/reset-password']);
 const routeNames = new Set([...groups.flatMap(([,items])=>items.map(([route])=>route)),'log','detail','settings','profile','onboarding']);
 const collapsedGroups = new Set(['Subjects','Review','More tools']);
@@ -154,7 +154,7 @@ function render() {
  }
  if(state.subject!=='all'&&!activeSubjects().includes(state.subject))state.subject='all';
  if(state.route==='practice'&&state.practice?.timed!==false&&state.practice&&!state.practice.startedAt&&!state.practice.feedback)state.practice.startedAt=Date.now();
- const pages={home,overview,papers,'saved-papers':()=>paperHub(libraryView(viewContext())),history:historyPage,log:wizard,detail:detailPage,mistakes:mistakesPage,review:reviewPage,analytics:analyticsPage,syllabus:syllabusPage,boundaries:boundariesPage,calculator:calculatorPage,exams:examsPage,bank:()=>paperHub(bankPage()),catalogue:papers,builder:()=>paperHub(builderView({...viewContext(),customPapers:customPapers(),sourcePreview},[...all('question'),...catalogQuestions],builderDraft())),mcq:()=>paperHub(mcqPage()),practice:practicePage,settings:settingsPage,profile:profilePage,onboarding:onboardingPage,plan:planPage,bookmarks:bookmarksPage,calendar:()=>calendarView({...viewContext(),events:events(),planned:planned(),plans:syllabusPlans().filter(inScope)}),'syllabus-plan':()=>syllabusPlansView(viewContext(),syllabusPlans().filter(inScope))};
+ const pages={home,overview,papers,'saved-papers':()=>libraryView(viewContext()),history:historyPage,log:wizard,detail:detailPage,mistakes:mistakesPage,review:reviewPage,analytics:analyticsPage,syllabus:syllabusPage,boundaries:boundariesPage,calculator:calculatorPage,exams:examsPage,bank:bankPage,catalogue:papers,builder:()=>builderView({...viewContext(),customPapers:customPapers(),sourcePreview},[...all('question'),...catalogQuestions],builderDraft()),mcq:mcqPage,practice:practicePage,settings:settingsPage,profile:profilePage,onboarding:onboardingPage,plan:planPage,bookmarks:bookmarksPage,calendar:()=>calendarView({...viewContext(),events:events(),planned:planned(),plans:syllabusPlans().filter(inScope)}),'syllabus-plan':()=>syllabusPlansView(viewContext(),syllabusPlans().filter(inScope))};
  trackWorkspaceTab();
  const tabScroll=$('.workspace-tabs')?.scrollLeft||0;
  const railScroll=$('.cr-rail')?.scrollTop||0;
@@ -256,22 +256,8 @@ function overview(){
   planned:planned().filter(p=>!p.done).sort((a,b)=>a.date.localeCompare(b.date)),attempts,questions:scoped('question'),dueBookmarks});
  return overviewView({...c,next,activity,dueBookmarks,streak:studyStreak(activity)});
 }
-function paperHub(content){
- const current=state.route==='catalogue'?'papers':state.route;
- const tools=[
-  ['papers','Find a paper','Question papers and mark schemes','file'],
-  ['bank','Topical questions','Find questions by syllabus topic','book'],
-  ['builder','Exam builder','Choose questions for a custom paper','edit'],
-  ['mcq','MCQ practice','Build a set or sit a real paper','check'],
-  ['saved-papers','Saved attempts','Your uploaded papers and results','folder']
- ];
- return '<nav class="paper-tool-links" aria-label="Paper tools">'+tools.map(([route,title,description,symbol])=>
-  '<button type="button" data-route="'+route+'" '+(current===route?'aria-current="page"':'')+'>'+
-  icon(symbol)+'<span><strong>'+title+'</strong><small>'+description+'</small></span></button>').join('')+'</nav>'+content;
-}
 function papers(){
- return heading('Past papers','Find a Cambridge paper, build a custom exam or practise multiple choice.',button('Upload & log paper','log','primary'))+
- paperHub(catalogueView(viewContext()));
+ return heading('Past papers','')+catalogueView(viewContext());
 }
 
 function historyPage(){
@@ -427,7 +413,7 @@ function analyticsPage(){
  if(!a.length&&!ms.length&&!ss.length) return title+filters()+filterForm+
   studyFolio('No activity in this selection','Try another subject, component or date range.',button('Log a paper','log','primary'));
  return title+filters()+filterForm+paperJourneyView(viewContext(),a,ms)+`${s.count?`<section class="metrics analytics-metrics analytics-summary">${metric('Papers completed',s.count,`${s.partial} partial attempts excluded`)}${metric('Marks earned / available',`${fmt(s.earned)} / ${fmt(s.available)}`,'Totals, not a raw-mark average')}${metric('Average percentage',pct(s.avg),'Equal weight per completed attempt')}</section><details class="folio-section analytics-evidence"><summary>More performance measures</summary><section class="metrics analytics-metrics">${metric('Most recent score',pct(s.latest))}${metric('Best paper score',pct(s.best))}${metric('Average working time',mins(s.avgTime))}${metric('Total study time',mins(s.totalTime))}${metric('Recorded mistakes',s.mistakes)}${metric('Corrected mistakes',s.corrected)}${metric('Performance trend',s.trend==null?'—':`${s.trend>=0?'+':''}${fmt(s.trend)} pp`,'Latest 3 vs previous 3 papers')}</section></details><section class="panel"><div class="section-heading"><div><h2>Marks over time</h2><p>Solid: attempts · dashed: 3-attempt moving average within each component.</p></div><span class="pill">Full papers only</span></div><div class="performance-plot" tabindex="0" role="region" aria-label="Paper scores over time">${lineChart(a,true,{width:900,height:340,left:96,right:44,top:28,bottom:56,axisLabelX:76})}</div><p class="small muted">Each subject/component has its own line. Hover or focus a point for the date, paper and score.</p></section><div class="chart-grid"><section class="panel"><h2>Time vs performance</h2>${scatter(a)}</section><section class="panel"><h2>Component grade distribution</h2>${gradeBars(a,all('threshold'))}</section></div>`:`<p class="notice">Complete a full paper to see score trends. ${ss.length} practice attempts · ${ms.length} recorded mistakes.</p>`}<div class="chart-grid">${lostTopics.length?`<section class="panel"><h2>Marks lost by topic</h2>${bars(lostTopics.slice(0,8).map(t=>({label:t.title,value:t.lost,color:SUBJECTS[t.subject].color})))}</section>`:""}${mistakesByCategory.length?`<section class="panel"><h2>Marks lost by mistake type</h2>${bars(mistakesByCategory)}</section>`:""}${s.count?`<section class="panel"><h2>AS vs A2</h2>${bars(['AS','A2'].map(level=>({label:`${level} completed papers`,value:a.filter(p=>p.level===level&&full(p)).length})))}<div class="split"><span>AS average</span><strong>${pct(average(a.filter(p=>p.level==='AS'&&full(p)).map(percent)))}</strong></div><div class="split"><span>A2 average</span><strong>${pct(average(a.filter(p=>p.level==='A2'&&full(p)).map(percent)))}</strong></div></section>`:""}</div>${activityCalendar(studyEvents(a,ss,ms),viewContext(),91)}<section class="panel"><h2>Topic mastery</h2><p>Measured accuracy and your confidence are separate signals.</p>${topics.filter(t=>t.attempted).length?`<div class="table-wrap"><table><thead><tr><th>Topic</th><th>Questions / practice attempts</th><th>Measured accuracy</th><th>Confidence</th><th>Marks lost</th></tr></thead><tbody>${topics.filter(t=>t.attempted).map(t=>`<tr><td>${esc(topicName(t.id))}</td><td>${t.attempted}</td><td>${pct(t.accuracy)}</td><td>${all('topic').find(r=>r.topicId===t.id)?.confidence||'—'}/5</td><td>${t.lost}</td></tr>`).join('')}</tbody></table></div>`:empty('Practice will reveal the pattern.','Link question marks to syllabus topics to measure accuracy.')}</section>`;}
-function syllabusPage(){const subject=state.subject==='all'?defaultSubject():state.subject,settings=all('settings')[0]||{},route=settings.routes?.[subject]||Object.keys(ROUTES[subject]).at(-1),cs=ROUTES[subject][route],ts=topicsFor(state.subject,state.level,state.subject==='all'?null:cs).filter(t=>activeSubjects().includes(t.subject));return heading('Know what you know. Find what needs work.','Track the numbered topics and practical skills in your selected 2026–2027 syllabus.')+filters()+`<form id="syllabus-settings" class="analytics-filters">${select('Examination year','year',[2026,2027],settings.year||state.year)}${activeSubjects().includes('9709')?select('Mathematics examination route','mathRoute',Object.keys(ROUTES['9709']),settings.routes?.['9709']||'A Level: P1 + P3 + P4 + P5'):''}${state.subject!=='all'&&state.subject!=='9709'?select('Qualification route','route',Object.keys(ROUTES[subject]),route):''}<button class="btn">Apply</button></form><div class="notice subtle">${state.subject==='all'?'All components are visible. Select a subject to apply its examination route.':`Showing components for ${esc(route)}.`} Confidence is self-reported; accuracy comes from recorded marks. <div class="source-links">${(state.subject==='all'?activeSubjects():[state.subject]).map(s=>`<a href="${syllabusSource(s,settings.year||state.year)}" target="_blank" rel="noopener">Official ${SUBJECTS[s].name} syllabus ${icon('arrow')}</a>`).join('')}</div></div><div class="table-caption">${ts.length} syllabus subtopics · expand a row to update your progress</div><div class="syllabus-list">${ts.map((t,i)=>{const p=all('topic').find(p=>p.topicId===t.id)||{},m=topicStats(t.id,all('attempt'),all('mistake'),all('session'));return `${mathsComponent(t)&&(!i||ts[i-1].subject!==t.subject||ts[i-1].component!==t.component)?`<h2 class="syllabus-component">${esc(mathsComponent(t))} <span>Paper ${t.component}</span></h2>`:''}<button class="syllabus-row" data-action="topic" data-topic="${t.id}"><span class="topic-status ${p.status==='Complete'?'done':''}">${p.status==='Complete'?icon('check'):''}</span><div><strong>${t.code} ${esc(t.title)}</strong><small>${SUBJECTS[t.subject].name} · P${t.components.join(' / P')} · ${t.level}</small></div><div><strong>${pct(m.accuracy)}</strong><small>${m.attempted} attempts</small></div><div><strong>${p.confidence?`${p.confidence}/5`:'—'}</strong><small>Confidence</small></div><div><strong>${m.lost}</strong><small>Marks lost</small></div><div><strong>${m.repeated}</strong><small>Mistakes</small></div><div><strong>${date(m.last)}</strong><small>Last practised</small></div><div><strong>${date(m.next)}</strong><small>Next review</small></div>${icon('edit')}</button>`;}).join('')}</div>`;}
+function syllabusPage(){const subject=state.subject==='all'?defaultSubject():state.subject,settings=all('settings')[0]||{},route=settings.routes?.[subject]||Object.keys(ROUTES[subject]).at(-1),cs=ROUTES[subject][route],ts=topicsFor(state.subject,state.level,state.subject==='all'?null:cs).filter(t=>activeSubjects().includes(t.subject));return heading(state.subject==='all'?'Subjects & syllabus':esc(SUBJECTS[subject].name)+' · '+subject,'Track topic progress across the 2026–2027 syllabus.')+filters()+(state.subject==='all'?'':courseActions(subject,esc(SUBJECTS[subject].name)))+`<form id="syllabus-settings" class="analytics-filters">${select('Examination year','year',[2026,2027],settings.year||state.year)}${activeSubjects().includes('9709')?select('Mathematics examination route','mathRoute',Object.keys(ROUTES['9709']),settings.routes?.['9709']||'A Level: P1 + P3 + P4 + P5'):''}${state.subject!=='all'&&state.subject!=='9709'?select('Qualification route','route',Object.keys(ROUTES[subject]),route):''}<button class="btn">Apply</button></form><div class="notice subtle">${state.subject==='all'?'All components are visible. Select a subject to apply its examination route.':`Showing components for ${esc(route)}.`} Confidence is self-reported; accuracy comes from recorded marks. <div class="source-links">${(state.subject==='all'?activeSubjects():[state.subject]).map(s=>`<a href="${syllabusSource(s,settings.year||state.year)}" target="_blank" rel="noopener">Official ${SUBJECTS[s].name} syllabus ${icon('arrow')}</a>`).join('')}</div></div><div class="table-caption">${ts.length} syllabus subtopics · expand a row to update your progress</div><div class="syllabus-list">${ts.map((t,i)=>{const p=all('topic').find(p=>p.topicId===t.id)||{},m=topicStats(t.id,all('attempt'),all('mistake'),all('session'));return `${mathsComponent(t)&&(!i||ts[i-1].subject!==t.subject||ts[i-1].component!==t.component)?`<h2 class="syllabus-component">${esc(mathsComponent(t))} <span>Paper ${t.component}</span></h2>`:''}<button class="syllabus-row" data-action="topic" data-topic="${t.id}"><span class="topic-status ${p.status==='Complete'?'done':''}">${p.status==='Complete'?icon('check'):''}</span><div><strong>${t.code} ${esc(t.title)}</strong><small>${SUBJECTS[t.subject].name} · P${t.components.join(' / P')} · ${t.level}</small></div><div><strong>${pct(m.accuracy)}</strong><small>${m.attempted} attempts</small></div><div><strong>${p.confidence?`${p.confidence}/5`:'—'}</strong><small>Confidence</small></div><div><strong>${m.lost}</strong><small>Marks lost</small></div><div><strong>${m.repeated}</strong><small>Mistakes</small></div><div><strong>${date(m.last)}</strong><small>Last practised</small></div><div><strong>${date(m.next)}</strong><small>Next review</small></div>${icon('edit')}</button>`;}).join('')}</div>`;}
 function boundariesPage(){
  const thresholds=scoped('threshold');
  const hasThresholds=all('threshold').length>0;
@@ -707,6 +693,18 @@ if(a==='guide-dismiss'){
 }
 if(a==='workspace-search'){openSearch({modal,subjects:subjectEntries(),icon,esc});return;}
 if(a==='clear-scope'){state.subject='all';state.component='all';state.dashboardComponent='';state.selected=[];render();$('#main')?.focus();return;}
+if(a==='course-practice'){
+ const subject=el.dataset.course, mode=el.dataset.mode;
+ if(mode==='papers'){
+  state.catalogue={subject,stage:state.level==='all'?'':state.level};state.cataloguePage=1;
+ }else if(mode==='bank'){
+  state.topical={subject,stage:state.level==='all'?'':state.level};state.topicalId=null;state.topicalAnswer=false;
+ }else if(mode==='builder'){
+  state.builder={subject};state.builderOffset=0;
+ }else return;
+ go(mode);return;
+}
+if(a==='jump-draft'){document.getElementById('draft-heading')?.focus();return;}
 if(a==='today-papers'){
  state.catalogue={subject:state.subject==='all'?'':state.subject,stage:state.level==='all'?'':state.level};state.cataloguePage=1;
  go('papers');return;
@@ -776,10 +774,12 @@ if(a==='catalogue-filter'||a==='catalogue-reset'||a==='catalogue-page'){
  else if(a==='catalogue-page')state.cataloguePage=Math.max(1,(state.cataloguePage||1)+Number(el.dataset.step));
  else{
   const form=$('#catalogue-filters');
-  state.catalogue={...state.catalogue,...Object.fromEntries(new FormData(form)),attempted:form.elements.attempted.checked,[el.dataset.field]:el.dataset.value};
+  state.catalogue={...state.catalogue,...Object.fromEntries(new FormData(form)),indexed:form.elements.indexed.checked,attempted:form.elements.attempted.checked,[el.dataset.field]:el.dataset.value};
   state.cataloguePage=1;
  }
- render();return;
+ render();
+ if(a==='catalogue-filter')$('.subject-switch [aria-pressed=true]')?.focus();
+ return;
 }
 if(a==='catalogue-log'){
  const paper=paperCatalogue.find(item=>paperCode(item)===el.dataset.paper);
@@ -1201,7 +1201,10 @@ if(el.form?.id==='topical-filters'&&['subject','stage','paper','chapter','topic'
  if(el.name==='subject')Object.assign(values,{chapter:'',topic:'',paper:'',year:'',series:'',variant:'',difficulty:'',paperCode:''});
  if(el.name==='stage'||el.name==='paper')Object.assign(values,{chapter:'',topic:'',paperCode:''});
  if(el.name==='chapter')values.topic='';
- state.topical=values;state.topicalId=null;state.topicalAnswer=false;render();$('#topical-filters [name='+el.name+']')?.focus();
+ state.topical=values;state.topicalId=null;state.topicalAnswer=false;render();
+ const fold=$('#topical-filters')?.closest('details.filter-fold');
+ if(fold)fold.open=true;
+ $('#topical-filters [name='+el.name+']')?.focus();
 }
 else if(el.form?.id==='mcq-test-answer'&&el.checked&&state.practice?.test&&!state.practice.test.submitting){state.practice.test.answers[state.practice.index]=el.value;savePracticeDraft();}
 else if(el.form?.id==='mcq-filters'){state.mcqSubject=el.form.elements.subject.value;state.mcqStage=el.form.elements.stage.value;render();}

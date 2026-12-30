@@ -187,3 +187,86 @@
  .revision-landing #main .river-copy .primary {padding:10px 12px}
  .revision-landing #main .river-copy a {font-size:14px}
 }
+/* Course shortcuts share the subject card's border and keyboard order. */
+.course-entry {min-width:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.cr-shell #main .course-entry button[data-subject-go] {width:100%;border:0;flex:1}
+.course-actions,.subject-switch,.paper-actions,.draft-jump {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.course-actions {margin:10px 0 16px}
+.course-entry .course-actions {margin:0 10px;padding:4px 0;border-top:1px solid var(--line);justify-content:space-around;gap:0}
+.cr-shell #main .course-actions button,.cr-shell #main .subject-switch button {display:inline-flex;align-items:center;background:none;border:0;color:var(--action);padding:7px 10px;font:600 14px/1.4 var(--cr-font);min-height:38px;border-radius:6px}
+.cr-shell #main .course-entry .course-actions button {padding:4px;font-size:13px}
+.cr-shell #main .course-actions button:hover,.cr-shell #main .subject-switch button:hover {background:var(--hover);transform:none}
+.cr-shell #main .subject-switch button[aria-pressed=true] {background:var(--action);color:var(--surface)}
+.cr-shell #main .subject-switch {border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.cr-shell #main:has(.paper-shelf,.exam-layout,.topical-layout,#mcq-filters) .page-heading {margin:4px 0 14px}
+.cr-shell #main:has(.paper-shelf,.exam-layout,.topical-layout,#mcq-filters) .page-heading h1 {font-size:32px;line-height:1.12}
+.cr-shell #main .page-heading p:empty {display:none}
+.cr-shell #main .panel.resource-panel.paper-shelf {padding:0;gap:6px;background:transparent;border:0;box-shadow:none}
+.cr-shell #main .paper-shelf>.section-heading:first-child h2 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.cr-shell #main .paper-shelf>.section-heading:first-child {display:block;margin:0 0 10px}
+.cr-shell #main #catalogue-filters {margin:0}
+.cr-shell #main #catalogue-filters>.refine {grid-column:auto}
+.cr-shell #main #catalogue-filters>.refine[open] {grid-column:1/-1}
+.cr-shell #main .paper-shelf table {background:var(--surface);min-width:0}
+.cr-shell #main .paper-shelf td {white-space:normal;padding:9px 10px}
+.cr-shell #main .paper-shelf td small {max-width:none;font-size:13px}
+.cr-shell #main .paper-shelf .catalogue-files,.cr-shell #main .paper-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cr-shell #main .paper-shelf .catalogue-files a {padding:8px 10px;white-space:nowrap;color:var(--action);background:var(--hover)}
+.cr-shell #main .paper-shelf .paper-actions button {padding:6px}
+.cr-shell #main .paper-shelf td:nth-child(n)::before,.cr-shell #main .paper-shelf td:nth-child(n)::after {content:none}
+.draft-jump {justify-content:space-between}
+.cr-shell #main .draft-jump button {display:none}
+.cr-shell #main #builder-filters {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cr-shell #main #builder-filters .field:has([name=topic]) {grid-column:auto}
+.builder-options {grid-column:1/-1}
+.builder-options summary {cursor:pointer;font-weight:600;color:var(--action);padding:6px 0}
+.cr-shell #main .builder-options .resource-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.cr-shell #main #builder-filters>.primary {grid-column:1/-1;justify-self:start}
+@media(max-width:1050px){
+ .cr-shell #main .paper-shelf td {padding:6px 0}
+ .cr-shell #main .paper-shelf tr {padding:12px}
+}
+@media(max-width:760px){
+ .cr-shell #main .subject-switch {gap:4px}
+ .cr-shell #main .subject-switch button {font-size:13px;padding:6px 8px}
+ .cr-shell #main .paper-shelf td:nth-child(2) {flex-basis:100%}
+ .cr-shell #main .paper-shelf .catalogue-files a {padding:7px;font-size:13px}
+ .cr-shell #main #builder-filters,.cr-shell #main .builder-options .resource-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cr-shell #main #builder-filters label:has([name=search]) {grid-column:1/-1}
+ .cr-shell #main .draft-jump {position:sticky;top:58px;background:var(--surface);padding:4px 0;z-index:2}
+ .cr-shell #main .draft-jump h2 {margin:0;font-size:18px}
+ .cr-shell #main .draft-jump button {display:inline-flex;background:var(--hover);padding:6px}
+ .cr-shell #main #draft-heading {scroll-margin-top:90px}
+ .cr-shell #main #builder-draw {margin:4px 0;padding:8px 0;display:flex;align-items:end;flex-wrap:wrap}
+ .cr-shell #main #builder-draw label {width:105px}
+ .cr-shell #main #builder-draw button {white-space:normal;flex:1;min-width:108px}
+}
+
+
+.cr-shell #main .filter-fold>summary {font-weight:600;color:var(--action);padding:10px 0;cursor:pointer;min-height:42px}
+.cr-shell #main .filter-fold+.filter-fold {border-top:1px solid var(--line)}
+.cr-shell #main .paper-shelf #catalogue-filters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.cr-shell #main .paper-shelf #catalogue-filters>label {grid-column:auto}
+.cr-shell #main .paper-shelf .section-heading {margin-block:6px}
+.cr-shell #main .paper-shelf .section-heading p {margin:0}
+@media(max-width:1050px){
+ .cr-shell #main .paper-shelf #catalogue-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:880px){
+ .cr-shell #main:has(.exam-layout,.topical-layout) .page-heading p {display:none}
+ .cr-shell #main .topical-layout>.panel:first-child {padding-block:4px}
+}
+@media(max-width:760px){
+ .cr-shell #main .exam-layout #builder-filters {margin:6px 0;gap:7px}
+ .cr-shell #main .exam-layout .section-heading {margin:3px 0}
+ .cr-shell #main .exam-layout .section-heading .button-row {gap:4px}
+ .cr-shell #main .exam-layout .resource-list {margin-top:0}
+}
+
+@media(min-width:1120px){
+ .cr-shell #main .paper-shelf .catalogue-files {flex-wrap:nowrap;gap:6px}
+ .cr-shell #main .paper-shelf td:first-child {width:40%}
+ .cr-shell #main .paper-shelf td:nth-child(2) {width:31%}
+ .cr-shell #main .paper-shelf .catalogue-files a {font-size:13px}
+ .cr-shell #main .paper-shelf .table-wrap {margin:0}
+}

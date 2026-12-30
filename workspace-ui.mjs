@@ -3,9 +3,9 @@
 /** @type {Array<[label: string, items: Destination[]]>} */
 export const groups = [
  ['Workspace',[['home','Today','calendar']]],
- ['Practice',[['papers','Past papers','file'],['bank','Topical questions','folder'],['mcq','MCQ practice','check'],['builder','Exam builder','settings']]],
+ ['Practice',[['papers','Past papers','file'],['bank','Topical questions','folder'],['mcq','MCQ practice','check'],['builder','Exam builder','edit'],['saved-papers','Saved attempts','file']]],
  ['Review',[['mistakes','Mistake log','flag'],['history','History','clock'],['analytics','Insights','chart']]],
- ['More tools',[['plan','Study plan','calendar'],['calendar','Study calendar','calendar'],['saved-papers','Saved attempts','file'],['practice','Focused study','play'],['syllabus','Subjects & syllabus','check'],['bookmarks','Bookmarks','flag'],['review','Review queue','repeat'],['exams','Examination planner','calendar'],['boundaries','Grade thresholds','flag'],['calculator','Grade targets','chart'],['syllabus-plan','Syllabus plans','book'],['overview','Study overview','chart']]]
+ ['More tools',[['plan','Study plan','calendar'],['calendar','Study calendar','calendar'],['practice','Focused study','play'],['syllabus','Subjects & syllabus','check'],['bookmarks','Bookmarks','flag'],['review','Review queue','repeat'],['exams','Examination planner','calendar'],['boundaries','Grade thresholds','flag'],['calculator','Grade targets','chart'],['syllabus-plan','Syllabus plans','book'],['overview','Study overview','chart']]]
 ];
 
 export function workspaceShell(c, content) {
@@ -29,7 +29,8 @@ export function workspaceShell(c, content) {
    <nav aria-label="Main navigation">
     ${item(groups[0][1][0])}
     ${group('Subjects',subjects,true)}
-    ${groups.slice(1).map(([name,items])=>group(name,items)).join('')}
+    <div role="navigation" aria-label="Paper tools">${group(groups[1][0],groups[1][1])}</div>
+    ${groups.slice(2).map(([name,items])=>group(name,items)).join('')}
    </nav>
    <div class="cr-preferences">
     ${item(['settings','Settings','settings'])}

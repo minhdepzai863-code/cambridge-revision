@@ -561,3 +561,22 @@ test('landing tools and the subject register open real practice and syllabus vie
  await page.locator('.course-grid [data-subject-go="9702"]').click();
  await page.waitForURL('**/workspace#syllabus');
 });
+
+test('subject shortcuts open filtered resources and mobile students can jump to their draft',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#home');
+ await page.locator('[data-course="9709"][data-mode="papers"]').click();
+ await page.locator('.subject-switch [data-value="9709"][aria-pressed=true]').waitFor();
+ assert.match(await page.locator('.paper-shelf tbody tr').first().innerText(),/9709/);
+ await page.locator('.subject-switch [data-value="9702"]').click();
+ await page.locator('.subject-switch [data-value="9702"][aria-pressed=true]').waitFor();
+ await page.goto(origin+'/workspace#home');
+ await page.locator('[data-course="9702"][data-mode="builder"]').click();
+ await page.locator('#builder-filters').waitFor();
+ assert.equal(await page.locator('#builder-filters [name=subject]').inputValue(),'9702');
+ const add=page.locator('[data-action=builder-add]').first();
+ assert.ok((await add.boundingBox()).y<844);
+ await add.click();
+ await page.getByRole('button',{name:/Your paper .*1/}).click();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'draft-heading');
+});

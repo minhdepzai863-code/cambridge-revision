@@ -18,6 +18,13 @@ export function progressText(papers,sessions,topics){
  return pieces.join(' · ')||'Not assessed';
 }
 
+export function courseActions(code,name){
+ return '<div class="course-actions" role="group" aria-label="'+name+' practice">'+
+  [['papers','Past papers'],['bank','By topic'],['builder','Build test']].map(([mode,label])=>
+   '<button type="button" data-action="course-practice" data-course="'+code+'" data-mode="'+mode+'">'+label+'</button>'
+  ).join('')+'</div>';
+}
+
 export function todayView(c){
  const {state,esc,button,link,localDate,date,activeSubjects,all,scoped,subjectName,topicLabel,
   full,due,source,draft,question,upcoming,bookmarks,topicIds}=c;
@@ -74,11 +81,11 @@ export function todayView(c){
      const ids=topicIds(s);
      const done=all('topic').filter(t=>t.status==='Complete'&&ids.has(t.topicId)).length;
      const progress=progressText(papers.filter(a=>a.subject===s).length,sessions.filter(a=>a.subject===s),done);
-     return `<button type="button" data-subject-go="${s}" aria-label="${subject(s)}, ${done} of ${ids.size} topics complete">
+     return `<div class="course-entry"><button type="button" data-subject-go="${s}" aria-label="${subject(s)}, ${done} of ${ids.size} topics complete">
       <span class="course-symbol" aria-hidden="true">${glyphs[s]||'+'}</span>
       <span><strong>${esc(subjectName(s).replace(' '+s,''))}</strong><small>${s} · ${done} of ${ids.size} topics</small></span><span aria-hidden="true">↗</span>
       <span class="course-meter"><i style="width:${ids.size?100*done/ids.size:0}%"></i></span>
-      ${progress==='Not assessed'?'':`<small>${progress}</small>`}</button>`;
+      ${progress==='Not assessed'?'':`<small>${progress}</small>`}</button>${courseActions(s,subject(s))}</div>`;
    }).join('')}</div>`:button('Choose subjects','choose-subject','cr-link')}
   </section>
   <div class="study-desk">
