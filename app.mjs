@@ -182,21 +182,21 @@ function render() {
  if(picker){
   const source=$('#builder-filters [name=subject],#mcq-filters [name=subject],#topical-filters [name=subject]');
   if(source){
-   const courses=source.cloneNode(true);
-   courses.removeAttribute('id');
-   courses.removeAttribute('name');
-   courses.removeAttribute('form');
-   courses.setAttribute('aria-label','Switch course');
-   courses.value=source.value;
+   const formId=source.form.id;
+   const label=source.closest('label');
+   source.setAttribute('form',formId);
+   source.setAttribute('aria-label','Switch course');
    picker.innerHTML='<strong>A Level</strong><span>CAIE</span>';
-   picker.append(courses);
-   courses.onchange=()=>{
-    source.value=courses.value;
-    source.dispatchEvent(new Event('change',{bubbles:true}));
-    $('.course-picker select')?.focus();
-   };
+   picker.append(source);
+   label.remove();
   }
-  $('.course-links-bar [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  const current=$('.course-links-bar [aria-current]');
+  if(current)current.parentElement.scrollLeft=Math.max(0,current.offsetLeft-current.parentElement.clientWidth/2);
+  const subjectButton=$('#main .subject-tabs [data-action=choose-subject]');
+  if(subjectButton){
+   picker.append(subjectButton);
+   picker.classList.add('has-subject');
+  }
  }
  if($('#mcq-start [name=count]')){
   const count=$('#mcq-start [name=count]');
@@ -482,7 +482,7 @@ function analyticsPage(){
 function syllabusPage(){
  const counts=new Map();
  for(const q of [...all('question'),...catalogQuestions])counts.set(q.topic,(counts.get(q.topic)||0)+1);
- const subject=state.subject==='all'?defaultSubject():state.subject,settings=all('settings')[0]||{},route=settings.routes?.[subject]||Object.keys(ROUTES[subject]).at(-1),cs=ROUTES[subject][route],ts=topicsFor(state.subject,state.level,state.subject==='all'?null:cs).filter(t=>activeSubjects().includes(t.subject));return heading(state.subject==='all'?'Subjects & syllabus':esc(SUBJECTS[subject].name)+' · '+subject,'Track topic progress across the 2026–2027 syllabus.')+filters()+(state.subject==='all'?'':courseActions(subject,esc(SUBJECTS[subject].name)))+`<form id="syllabus-settings" class="analytics-filters">${select('Examination year','year',[2026,2027],settings.year||state.year)}${activeSubjects().includes('9709')?select('Mathematics examination route','mathRoute',Object.keys(ROUTES['9709']),settings.routes?.['9709']||'A Level: P1 + P3 + P4 + P5'):''}${state.subject!=='all'&&state.subject!=='9709'?select('Qualification route','route',Object.keys(ROUTES[subject]),route):''}<button class="btn">Apply</button></form><div class="notice subtle">${state.subject==='all'?'All components are visible. Select a subject to apply its examination route.':`Showing components for ${esc(route)}.`} Confidence is self-reported; accuracy comes from recorded marks. <div class="source-links">${(state.subject==='all'?activeSubjects():[state.subject]).map(s=>`<a href="${syllabusSource(s,settings.year||state.year)}" target="_blank" rel="noopener">Official ${SUBJECTS[s].name} syllabus ${icon('arrow')}</a>`).join('')}</div></div><div class="table-caption">${ts.length} syllabus subtopics · expand a row to update your progress</div><div class="syllabus-list">${ts.map((t,i)=>{const p=all('topic').find(p=>p.topicId===t.id)||{},m=topicStats(t.id,all('attempt'),all('mistake'),all('session'));return `${mathsComponent(t)&&(!i||ts[i-1].subject!==t.subject||ts[i-1].component!==t.component)?`<h2 class="syllabus-component">${esc(mathsComponent(t))} <span>Paper ${t.component}</span></h2>`:''}<div class="topic-line"><button class="syllabus-row ${m.attempted?"":"unstarted"}" data-action="topic" data-topic="${t.id}"><span class="topic-status ${p.status==='Complete'?'done':''}">${p.status==='Complete'?icon('check'):''}</span><div><strong>${t.code} ${esc(t.title)}</strong><small>${SUBJECTS[t.subject].name} · P${t.components.join(' / P')} · ${t.level}</small></div><div><strong>${pct(m.accuracy)}</strong><small>${m.attempted} attempts</small></div><div><strong>${p.confidence?`${p.confidence}/5`:'—'}</strong><small>Confidence</small></div><div><strong>${m.lost}</strong><small>Marks lost</small></div><div><strong>${m.repeated}</strong><small>Mistakes</small></div><div><strong>${date(m.last)}</strong><small>Last practised</small></div><div><strong>${date(m.next)}</strong><small>Next review</small></div>${icon('edit')}</button>${counts.has(t.id)?`<button class="btn quiet topic-start" data-action="start-topic" data-topic="${t.id}" aria-label="Practise ${esc(t.title)}, ${counts.get(t.id)} questions">Practise &middot; ${counts.get(t.id)}</button>`:''}</div>`;}).join('')}</div>`;}
+ const subject=state.subject==='all'?defaultSubject():state.subject,settings=all('settings')[0]||{},route=settings.routes?.[subject]||Object.keys(ROUTES[subject]).at(-1),cs=ROUTES[subject][route],ts=topicsFor(state.subject,state.level,state.subject==='all'?null:cs).filter(t=>activeSubjects().includes(t.subject));return heading(state.subject==='all'?'Subjects & syllabus':esc(SUBJECTS[subject].name)+' · '+subject,'Track topic progress across the 2026–2027 syllabus.')+filters()+(state.subject==='all'?'':courseActions(subject,esc(SUBJECTS[subject].name)))+`<form id="syllabus-settings" class="analytics-filters">${select('Examination year','year',[2026,2027],settings.year||state.year)}${['all','9709'].includes(state.subject)&&activeSubjects().includes('9709')?select('Mathematics examination route','mathRoute',Object.keys(ROUTES['9709']),settings.routes?.['9709']||'A Level: P1 + P3 + P4 + P5'):''}${state.subject!=='all'&&state.subject!=='9709'?select('Qualification route','route',Object.keys(ROUTES[subject]),route):''}<button class="btn">Apply</button></form><div class="notice subtle">${state.subject==='all'?'All components are visible. Select a subject to apply its examination route.':`Showing components for ${esc(route)}.`} Confidence is self-reported; accuracy comes from recorded marks. <div class="source-links">${(state.subject==='all'?activeSubjects():[state.subject]).map(s=>`<a href="${syllabusSource(s,settings.year||state.year)}" target="_blank" rel="noopener">Official ${SUBJECTS[s].name} syllabus ${icon('arrow')}</a>`).join('')}</div></div><div class="table-caption">${ts.length} syllabus subtopics · expand a row to update your progress</div><div class="syllabus-list">${ts.map((t,i)=>{const p=all('topic').find(p=>p.topicId===t.id)||{},m=topicStats(t.id,all('attempt'),all('mistake'),all('session'));return `${mathsComponent(t)&&(!i||ts[i-1].subject!==t.subject||ts[i-1].component!==t.component)?`<h2 class="syllabus-component">${esc(mathsComponent(t))} <span>Paper ${t.component}</span></h2>`:''}<div class="topic-line"><button class="syllabus-row ${m.attempted?"":"unstarted"}" data-action="topic" data-topic="${t.id}"><span class="topic-status ${p.status==='Complete'?'done':''}">${p.status==='Complete'?icon('check'):''}</span><div><strong>${t.code} ${esc(t.title)}</strong><small>${SUBJECTS[t.subject].name} · P${t.components.join(' / P')} · ${t.level}</small></div><div><strong>${pct(m.accuracy)}</strong><small>${m.attempted} attempts</small></div><div><strong>${p.confidence?`${p.confidence}/5`:'—'}</strong><small>Confidence</small></div><div><strong>${m.lost}</strong><small>Marks lost</small></div><div><strong>${m.repeated}</strong><small>Mistakes</small></div><div><strong>${date(m.last)}</strong><small>Last practised</small></div><div><strong>${date(m.next)}</strong><small>Next review</small></div>${icon('edit')}</button>${counts.has(t.id)?`<button class="btn quiet topic-start" data-action="start-topic" data-topic="${t.id}" aria-label="Practise ${esc(t.title)}, ${counts.get(t.id)} questions">Practise &middot; ${counts.get(t.id)}</button>`:''}</div>`;}).join('')}</div>`;}
 function boundariesPage(){
  const thresholds=scoped('threshold');
  const hasThresholds=all('threshold').length>0;
@@ -1310,11 +1310,11 @@ if(el.form?.id==='topical-filters'&&['subject','stage','paper','chapter','topic'
  if(el.name==='chapter')values.topic='';
  state.topical=values;state.topicalId=null;state.topicalAnswer=false;render();
  const fold=$('#topical-filters')?.closest('details.filter-fold');
- if(fold&&el.name!=='chapter')fold.open=true;
+ if(fold&&!['chapter','subject'].includes(el.name))fold.open=true;
  $('#topical-filters')?.elements.namedItem(el.name)?.focus();
 }
 else if(el.form?.id==='mcq-test-answer'&&el.checked&&state.practice?.test&&!state.practice.test.submitting){state.practice.test.answers[state.practice.index]=el.value;savePracticeDraft();}
-else if(el.form?.id==='mcq-filters'){state.mcqSubject=el.form.elements.subject.value;state.mcqStage=el.form.elements.stage.value;render();}
+else if(el.form?.id==='mcq-filters'){state.mcqSubject=el.form.elements.subject.value;state.mcqStage=el.form.elements.stage.value;render();$('#mcq-filters').elements.namedItem(el.name)?.focus();}
 else if(el.form?.id==='mcq-answer'&&el.checked&&state.practice){state.practice.choice=el.value;savePracticeDraft();}
 else if(el.id==='notebook-grid'){window.revisionAppearance.set(window.revisionAppearance.theme,el.checked);}
 else if(el.closest('#focused-study')&&el.name==='subject'){state.focusSubject=el.value;const topic=el.form.elements.topic;topic.innerHTML=[['','All topics'],...topicOptions(el.value,false,state.level)].map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');}
@@ -1327,7 +1327,7 @@ else if(el.id==='import-backup'&&el.files[0]){const file=el.files[0];if(file.siz
 else if(el.closest('#wizard-form')){captureWizard();if(['scope','subject'].includes(el.name))render();}
 else if(el.form?.dataset.form==='exam'&&['subject','level','paper'].includes(el.name)){const data=new FormData(el.form);const fields=Object.fromEntries(data);fields.topicIds=data.getAll('examTopics');$('#exam-topic-options').innerHTML=examTopicOptions(fields);if(el.name==='level')el.form.elements.target.innerHTML=(el.value==='AS'?['a','b','c','d','e']:['A*','A','B','C','D','E']).map(g=>'<option>'+g+'</option>').join('');}
 else if(el.closest('#modal-form')&&['subject','level'].includes(el.name)){const topic=el.form.querySelector('[name="topic"]'),route=el.form.querySelector('[name="route"]');if(topic)topic.innerHTML=topicOptions(el.form.subject.value,true,el.form.level?.value||'all').map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');const target=el.form.querySelector('[name="target"]');if(target&&el.name==='level')target.innerHTML=(el.value==='AS'?['a','b','c','d','e']:['A*','A','B','C','D','E']).map(g=>`<option>${g}</option>`).join('');if(route&&el.name==='subject')route.innerHTML='<option value="">Choose exact route</option>'+Object.keys(ROUTES[el.value]).map(r=>`<option>${esc(r)}</option>`).join('');}
-else if(el.closest('#builder-filters')&&el.name==='subject'){state.builderOffset=0;state.builder={...readBuilderFilters(el.form),topics:[]};render();$('#builder-filters [name=subject]')?.focus();}
+else if(el.form?.id==='builder-filters'&&el.name==='subject'){state.builderOffset=0;state.builder={...readBuilderFilters(el.form),topics:[]};render();$('.course-picker select')?.focus();}
 else if(el.closest('#calculator')&&el.name==='route'){state.calcRoute=el.value;state.gradeInputs=null;render();}
 else if(el.closest('#analytics-filters')&&el.name==='range'){state.range=el.value;render();}
 });});

@@ -1,3 +1,4 @@
+import {notebook,animateWriting} from './handwriting.mjs';
 import {mountFilm} from './study-film.mjs';
 const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ffcd71" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#143649" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
 const appearance = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg>';
@@ -21,28 +22,23 @@ export const demoQuestions = [
   {number:'1(a)',marks:2,max:2,topic:'Quadratics'},
   {number:'1(b)',marks:2,max:3,topic:'Quadratics'}
 ];
-const demoSteps = ['Upload', 'Mark', 'Correct', 'Review'];
+function featureScene(key){
+ const visuals={
+  bank:'<b>AS Physics · 9702</b><span>1 &nbsp; Physical quantities and units</span><span>2 &nbsp; Kinematics</span><span>3 &nbsp; Dynamics</span><strong>2.1 &nbsp; Equations of motion →</strong>',
+  scheme:'<b>Mark scheme · Kinematics</b><span>Time of flight &nbsp; &nbsp; 0.60 s</span><span>Horizontal distance &nbsp; &nbsp; 2.4 m</span><strong>✓ &nbsp; 2 marks earned</strong>',
+  builder:'<b>Your paper</b><span>01 &nbsp; Kinematics</span><span>02 &nbsp; Forces and motion</span><span>03 &nbsp; Energy</span><strong>↓ &nbsp; Physics practice.pdf</strong>',
+  calendar:'<b>Revision calendar</b><div>'+Array.from({length:21},(_,i)=>'<i>'+ (i+1)+'</i>').join('')+'</div><strong>14 &nbsp; · &nbsp; Retake Physics</strong>'
+ };
+ return '<div class="feature-stage '+key+'" aria-hidden="true"><div>'+visuals[key]+'</div></div>';
+}
 
-function paperWalkthrough({attachments, marks}) {
-  const questionMark = '<span class="demo-question-mark"><strong>Q1(b)</strong><span>1 mark lost</span></span>';
-  const markedPaper = `<div class="demo-script">
-    <div class="demo-script-question">
-      <div class="demo-script-meta"><span>Pure Mathematics 1</span><span>Question 1(b)</span></div>
-      <p>Find the real roots of</p>
-      <div class="demo-script-equation">3<var>x</var>⁴ − 12<var>x</var>² − 15 = 0</div>
-    </div>
-    <div class="demo-script-margin">
-      <span>Sample mark</span><strong>2<small> / 3</small></strong>
-      <button type="button" class="text-link" data-demo-mark>Find the error <span aria-hidden="true">↗</span></button>
-    </div>
-  </div>`;
+const demoSteps = ['Simplify','Factorise','Correct','Check'];
+function paperWalkthrough() {
   const scenes = [
-    ['Attach the source files', 'Keep the paper, mark scheme and your working together.', `${markedPaper}${attachments}`],
-    ['See where the mark went', 'This sample covers two questions from the paper.', `<div class="demo-score"><strong>4 / 5</strong><span>Marks on attempted questions</span></div>${marks}`],
-    ['Write the correction', 'Give the lost mark a topic and a reason you can revisit.', `
-      ${questionMark}<dl class="demo-record"><div><dt>Topic</dt><dd>Quadratics</dd></div><div><dt>Missed step</dt><dd>I wrote only the positive root.</dd></div><div><dt>Correction</dt><dd>If <var>x</var>² = 5, take both roots: −√5 and √5.</dd></div></dl>`],
-    ['Retry from memory', 'Open the correction when you are ready to check your working.', `
-      ${questionMark}<div class="demo-retry"><p>Find both real roots of <span>3<var>x</var>⁴ − 12<var>x</var>² − 15 = 0.</span></p><details><summary>Reveal correction</summary><p><var>x</var> = −√5 or √5</p></details></div>`]
+    ['Make the coefficient 1','Divide every term by 3. The roots stay the same.',notebook('start')],
+    ['Find the two factors','A real number squared cannot equal −1.',notebook('factor')],
+    ['Recover the missing root','Both signs give 5 when squared. Writing only the positive root loses a mark.',notebook('fix')],
+    ['Substitute both answers','Both roots satisfy the original equation.',notebook('review')]
   ];
   return `<section class="landing-walkthrough paper-walkthrough" id="features" aria-label="Past-paper walkthrough">
     <header class="demo-mast">
@@ -133,6 +129,7 @@ export function initPaperWalkthrough(root) {
     const correct=new FormData(sample).get('range')==='2.4';
     sample.querySelector('output').textContent=correct?'Correct! 2.4 m':'The ball travels 2.4 m in 0.6 s.';
     sample.classList.add('solved');
+    animateWriting(sample.querySelector('.ink-page'),()=>motion&&!reduced.matches);
   },{signal});
   sample.addEventListener('change',()=>{
     sample.classList.remove('solved');
@@ -140,11 +137,10 @@ export function initPaperWalkthrough(root) {
   },{signal});
   const select = bindPreviewTabs(tour, index => {
     active = index;
+    animateWriting(tour.querySelector('#demo-panel-'+index+' .ink-page'),()=>motion&&!reduced.matches);
     if (!fromPlayback) stop();
   }, () => motion);
-  tour.querySelector('[data-demo-mark]')?.addEventListener('click',event=>{
-    select(2,{focus:true,motion:event.detail>0});
-  },{signal});
+
 
   function stop() {
     clearTimeout(timer);
@@ -162,15 +158,27 @@ export function initPaperWalkthrough(root) {
       select(active + 1, {motion:true});
       fromPlayback = false;
       advance();
-    }, active === 0 ? 3000 : 3800);
+    }, active === 0 ? 5100 : 6500);
   }
 
+  const appear=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      entry.target.classList.add('on-stage');
+      if(entry.target===tour)animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
+      appear.unobserve(entry.target);
+    }
+  },{threshold:.22});
+  appear.observe(tour);
+  landing.querySelectorAll('.study-tour article').forEach(el=>appear.observe(el));
+  signal.addEventListener('abort',()=>{appear.disconnect();landing.querySelectorAll('.ink-page').forEach(page=>page.stopPen?.())});
   play.addEventListener('click', () => {
     if (playing) {
       stop();
       return;
     }
     if (active === demoSteps.length - 1) select(0, {motion:true});
+    animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
     playing = true;
     play.textContent = 'Pause walkthrough';
     advance();
@@ -204,7 +212,7 @@ export function landingView(signedIn, dashboard, evidence) {
     ['calendar','04 / Revision calendar','Plan the next attempt.','Put a retake on your calendar and see how it fits around your other subjects.','Open the calendar']
   ];
   return publicShell(`<section class="film-track" data-scene="0" aria-label="Cambridge past paper library">
- <div class="film-frame"><canvas aria-hidden="true"></canvas>
+ <div class="film-frame"><canvas aria-hidden="true"></canvas><div class="flakes" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${i*47%101}%;width:${i%4+1}px;height:${i%4+1}px;opacity:${.25+i%6*.11};animation-duration:${16+i%13}s;animation-delay:-${(i*73)%39}s"></i>`).join('')}</div>
  <div class="film-copy">
  <h1 id="landing-headline">Before the exam,<br><em>find the right paper.</em></h1>
  <h2>Thousands of questions.<br><em>One topic at a time.</em></h2>
@@ -223,22 +231,21 @@ export function landingView(signedIn, dashboard, evidence) {
  <header><strong>Physics · AS Level</strong><span>01 / 01</span></header>
  <div><small>Kinematics &nbsp; · &nbsp; 1 mark</small>
  <p>A ball rolls off a 1.8 m high ledge at 4 m/s. How far from the base does it land? Use g = 10 m/s² and ignore air resistance.</p>
- <svg viewBox="0 0 520 200" role="img" aria-label="Horizontal launch from a ledge. Find the horizontal range.">
+ <div class="physics-notes"><svg viewBox="0 0 270 200" role="img" aria-label="Horizontal launch from a ledge. Find the horizontal range.">
  <path d="M8 49H83V169H254 M7 169H83 M69 49v120" stroke="#a5acb8" fill="none"/>
  <path d="M83 39h67l-8 -4m8 4-8 4" stroke="white" fill="none"/>
  <circle cx="83" cy="39" r="9" fill="#88aaff"/>
  <path d="M83 39Q242 39 242 169" fill="none" stroke="#abb9e2" stroke-width="2" stroke-dasharray="4 5"/>
  <g fill="#fff" font-size="16"><text x="103" y="27">4 m/s</text><text x="10" y="112">1.8 m</text><text x="145" y="191">x = ?</text></g>
- <g class="solution" font-size="23" font-family="Georgia" font-style="italic" fill="white"><text x="287" y="63">1.8 = ½ × 10 × t²</text><text x="287" y="104">t = 0.6 s</text><text x="287" y="145">x = 4 × 0.6 = 2.4 m</text><path d="M415 154q45 -5 56 0" stroke="#ffd375" stroke-width="4" fill="none"/></g>
- </svg>
+ </svg><div class="physics-work">${notebook("physics")}</div></div>
  <div class="answers">${['1.2','2.4','3.6','7.2'].map((n,i)=>`<label><input type="radio" name="range" value="${n}" required>${'ABCD'[i]} &nbsp; ${n} m</label>`).join('')}</div>
  <footer><output></output><button type="submit">Check answer</button></footer></div></form>
  </div></section>
   <section class="study-tour" aria-label="Workspace tour">
-   ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div><img loading="lazy" src="/assets/study-${key}.jpg" alt="${label}" width="1440" height="920"></article>`).join('')}
+   ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div>${featureScene(key)}</article>`).join('')}
   </section>
   <div class="folio-width landing-content">
-    <section class="tour-wrap" id="method"><div><p class="course-label">05 / Worked example</p><h2>Where did that <em>mark go?</em></h2><p>One missing root cost a mark in this Maths question. Follow the example, then try it again from memory.</p></div>${paperWalkthrough(evidence)}</section>
+    <section class="tour-wrap" id="method"><div><p class="course-label">05 / Worked example</p><h2>Where did that <em>mark go?</em></h2><p>One missing root cost a mark in this Maths question. Follow the example, then try it again from memory.</p></div>${paperWalkthrough()}</section>
     <section class="landing-dashboard-section" id="preview" aria-labelledby="progress-story">
       <header><p class="course-label">06 / Progress</p><h2 id="progress-story">See what <em>changed.</em></h2><p>Compare two attempts at the same paper. In this example, the score rose by 16 marks. Check the correction log to see what to practise next.</p></header>
       <div class="landing-trail">

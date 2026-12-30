@@ -169,8 +169,10 @@ test('a custom paper survives refresh and MCQ feedback flows into the review que
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.reload();
  await page.getByText('You chose A. Correct answer C.').waitFor();
+ await page.locator('.cr-menu').click();
  await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('combobox',{name:'Switch open tab'}).selectOption({label:'Exam builder'});
  await page.getByRole('heading',{name:'Exam builder'}).waitFor();
+ await page.locator('.cr-menu').click();
  await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Close current tab'}).click();
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.goto(origin+'/workspace#review');
@@ -325,7 +327,8 @@ test('Past papers opens the catalogue, filters paired PDFs, and keeps saved atte
  assert.match(await row.getByRole('link',{name:'Mark scheme 9709/12/F/M/25'}).getAttribute('href'),/9709_m25_ms_12\.pdf$/);
  await page.getByRole('navigation',{name:'Paper tools'}).getByRole('button',{name:/Saved attempts/}).click();
  await page.waitForURL('**/workspace#saved-papers');
- await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Past papers',exact:true}).click();
+ await page.locator('.cr-menu').click();
+ await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('combobox',{name:'Switch open tab'}).selectOption({label:'Past papers'});
  await row.getByRole('button',{name:'Log 9709/12/F/M/25'}).click();
  await page.waitForURL('**/workspace#log');
  await page.getByRole('link',{name:'Mark scheme',exact:true}).waitFor();
@@ -334,7 +337,7 @@ test('Past papers opens the catalogue, filters paired PDFs, and keeps saved atte
 test('timed MCQ tests keep choices through reload and reveal answers only after submission',async t=>{
  const page=await localPage(t);
  await page.goto(origin+'/workspace#mcq');
- await page.locator('#mcq-filters [name=subject]').selectOption('9702');
+ await page.locator('.course-picker [name=subject]').selectOption('9702');
  await page.locator('#mcq-filters [name=stage]').selectOption('AS');
  assert.match(await page.locator('#main').innerText(),/selectable MCQs in Physics AS/);
  await page.getByRole('button',{name:'Timed test',exact:true}).click();
@@ -374,7 +377,7 @@ test('catalogue opens Computer Science questions with subject-specific topics an
  await page.getByRole('button',{name:'Filter papers'}).click();
  await page.getByRole('button',{name:'Questions for 9618/12/M/J/24'}).click();
  await page.getByRole('heading',{name:'Topical questions'}).waitFor();
- assert.equal(await page.locator('#topical-filters [name=subject]').inputValue(),'9618');
+ assert.equal(await page.locator('.course-picker [name=subject]').inputValue(),'9618');
  await page.locator('#topical-filters [name=search]').fill('');
  await page.locator('#topical-filters [name=chapter]').selectOption('8');
  const preview=page.locator('.topical-preview');
@@ -397,7 +400,7 @@ test('Today opens the original routes, searches by keyboard and never creates an
  await page.waitForURL('**/workspace#syllabus');
  await action(page,'log').click();
  await page.waitForURL('**/workspace#log');
- await page.locator('.cr-rail [data-route=home]').click();
+ await page.locator('.course-links-bar [data-route=home]').click();
  await page.waitForURL('**/workspace#home');
  assert.doesNotMatch(await page.locator('.cr-queue').innerText(),/Paper draft/);
  assert.equal(await page.evaluate(()=>localStorage.getItem('ct-draft-local-local')),null);
@@ -473,7 +476,7 @@ test('archive filenames open indexed practice with bounded lists and a direct PD
 test('builder draws only from the selected subject, component and year',async t=>{
  const page=await localPage(t);
  await page.goto(origin+'/workspace#builder');
- await page.locator('#builder-filters [name=subject]').selectOption('9709');
+ await page.locator('.course-picker [name=subject]').selectOption('9709');
  await page.locator('#builder-filters [name=year]').selectOption('2025');
  await page.locator('#builder-filters [name=part]').selectOption('1');
  await page.locator('#builder-draw button').click();
@@ -574,7 +577,7 @@ test('subject shortcuts open filtered resources and mobile students can jump to 
  await page.goto(origin+'/workspace#home');
  await page.locator('[data-course="9702"][data-mode="builder"]').click();
  await page.locator('#builder-filters').waitFor();
- assert.equal(await page.locator('#builder-filters [name=subject]').inputValue(),'9702');
+ assert.equal(await page.locator('.course-picker [name=subject]').inputValue(),'9702');
  const add=page.locator('[data-action=builder-add]').first();
  assert.ok((await add.boundingBox()).y<844);
  await add.click();
@@ -622,7 +625,7 @@ test('Phone users can jump from syllabus to practice and read enlarged paper pag
 test('small screens keep chapter choices and component marks accessible',async t=>{
  const page=await localPage(t,{viewport:{width:390,height:844}});
  await page.goto(origin+'/workspace#mcq');
- await page.locator('#mcq-filters [name=subject]').selectOption('9702');
+ await page.locator('.course-picker [name=subject]').selectOption('9702');
  const field=page.locator('.chapter-scroll input').first();
  await field.check();
  assert.equal(await page.locator('#mcq-start').evaluate(form=>new FormData(form).get('topics')),await field.inputValue());
@@ -635,7 +638,7 @@ test('small screens keep chapter choices and component marks accessible',async t
 test('builder searches multiple chapters and draws a preset without duplicate choices',async t=>{
  const page=await localPage(t);
  await page.goto(origin+'/workspace#builder');
- await page.locator('#builder-filters [name=subject]').selectOption('9702');
+ await page.locator('.course-picker [name=subject]').selectOption('9702');
  assert.ok(await page.locator('.chapter-bank').evaluate(el=>el.open));
  const search=page.getByLabel('Search chapters');
  await search.fill('zzzz');
@@ -662,7 +665,10 @@ test('scroll sorts the papers, the interactive demo marks an answer and motion c
  await page.locator('.answers label').nth(1).click();
  await page.locator('.sample-lab button').click();
  assert.match(await page.locator('.sample-lab output').innerText(),/Correct/);
- assert.equal(await page.locator('.study-tour article').count(),4);
+ assert.equal(await page.locator('.study-tour .feature-stage').count(),4);
+ assert.ok(await page.locator('.sample-lab .ink-page path').count()>30);
+ await page.locator('.study-tour article').last().scrollIntoViewIfNeeded();
+ await page.locator('.study-tour article.on-stage').last().waitFor();
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.locator('.still .film-track').waitFor();
  await page.setViewportSize({width:320,height:780});
@@ -677,7 +683,7 @@ test('course picker, topic explorer, session ink and practice sizes work togethe
  await page.goto(origin+'/workspace#bank');
  const course=page.getByLabel('Switch course');
  await course.selectOption('9618');
- assert.equal(await page.locator('#topical-filters [name=subject]').inputValue(),'9618');
+ assert.match(await page.locator('.topic-library h2').innerText(),/9618/);
  await course.selectOption('9702');
  await page.locator('[data-library-topic]').first().click();
  await page.getByRole('button',{name:'Pen',exact:true}).click();
