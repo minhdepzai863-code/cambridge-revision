@@ -320,7 +320,7 @@ export function calendarView(c){
    label==='Syllabus'?button('Practise','practise-topic','quiet','data-topic="'+record.id+'"'):'';
   return '<li><div><strong>'+esc(title)+'</strong><small>'+label+(minutes?' · '+mins(minutes):'')+'</small></div>'+actions+'</li>';
  }).join('')+'</ul>':'<p>Nothing planned or recorded for this day.</p>')+
- '<div class="button-row">'+c.link('Study plan','plan')+c.link('Examination plan','exams')+'</div></section></div>';
+ '</section></div>';
 }
 export function syllabusPlansView(c,plans){
  const {heading,button,filters,all,esc,date,topicName}=c;

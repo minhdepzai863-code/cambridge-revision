@@ -89,9 +89,11 @@ export function topicalView(c,questions,bookmarks,sessions,files){
  const preview=active?'<section class="panel resource-panel topical-preview"><div class="button-row">'+
   button('Previous','topical-open','quiet',index>0?'data-id="'+esc(available[index-1].id)+'"':'disabled')+
   button('Shuffle','topical-shuffle','quiet',available.length>1?'data-ids="'+esc(available[(index+1+Math.floor(Math.random()*(available.length-1)))%available.length].id)+'"':'disabled')+
-  button('Next','topical-open','quiet',index+1<available.length?'data-id="'+esc(available[index+1].id)+'"':'disabled')+
-  button(answer?'Show question':'Show mark scheme','topical-answer','quiet','data-id="'+esc(active.id)+'" aria-pressed="'+Boolean(answer)+'"')+
-  '</div><h2 tabindex="-1">'+esc(active.title)+'</h2><p>'+esc(active.reference||'Saved question')+' · '+esc(active.max)+(active.max===1?' mark · ':' marks · ')+ 'Difficulty '+difficultyText(active)+(active.source==='cambridge'?' (estimate)':'')+' · '+(active.suggested?'Suggested topic · ':'')+esc(topicName(active.topic))+'</p>'+
+  button('Next','topical-open','quiet question-next',index+1<available.length?'data-id="'+esc(available[index+1].id)+'"':'disabled')+
+  button(answer?'Show question':'Show mark scheme','topical-answer','quiet scheme-toggle','data-id="'+esc(active.id)+'" aria-pressed="'+Boolean(answer)+'"')+
+  '</div><div class="question-heading"><h2 tabindex="-1">'+esc(active.title)+'</h2><small role="status">'+(index+1)+' of '+available.length+'</small></div>'+
+  '<p class="question-meta">'+esc(active.reference||'Saved question')+' · '+esc(active.max)+(active.max===1?' mark':' marks')+' · '+(active.suggested?'Suggested topic · ':'')+esc(topicName(active.topic))+'</p>'+
+  '<small class="question-level">'+difficultyText(active)+(active.source==='cambridge'?' (estimate)':'')+'</small>'+
   (source.includes('source-question')?button('Enlarge pages','expand-source','quiet'):'')+(source?'<div class="working-tools" role="group" aria-label="Session annotations"><button type="button" value="pen" aria-pressed="false">Pen</button><button type="button" value="highlight" aria-pressed="false">Highlight</button><button type="button" value="undo">Undo</button><button type="button" value="clear">Clear</button><small>Until reload</small></div><div class="working-area" data-sheet="'+esc(active.id)+'-'+answer+'">'+source+'<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></div>':'<p class="preserve">'+esc(answer?(active.answer||active.correctOption||'See the linked mark scheme.'):active.prompt)+'</p>')+
   (!answer?files(active.files):'')+
   '<div class="button-row">'+resourceLinks(active).filter(([name])=>answer||name==='Question paper').map(([name,href])=>'<a href="'+esc(href)+'" class="btn quiet" target="_blank" rel="noopener">'+name+'</a>').join('')+

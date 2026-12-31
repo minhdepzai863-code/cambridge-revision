@@ -104,7 +104,14 @@ const inScope=a=>activeSubjects().includes(a.subject)&&(state.subject==='all'||a
 const scoped=kind=>all(kind).filter(inScope);
 const dueMistakes=()=>scoped('mistake').filter(m=>!m.corrected&&(!m.retryDate||m.retryDate<=localDate()));
 function empty(title,body,cta='',action='',symbol='book'){return `<div class="empty">${icon(symbol)}<h3>${title}</h3><p>${body}</p>${cta?button(cta,action,'primary'):''}</div>`;}
-function heading(title,desc,action=''){return `<div class="page-heading"><div><h1${state.route==='detail'?' class="paper-code-title"':''}>${title}</h1><p>${desc}</p></div>${action}</div>`;}
+function planningNavigation(){
+ const sections=[['calendar','Calendar'],['plan','Sessions'],['exams','Exams'],['syllabus-plan','Syllabus']];
+ if(!sections.some(([route])=>state.route===route))return '';
+ return '<nav class="plan-switch" aria-label="Planning">'+sections.map(([route,label])=>
+  '<button type="button" data-route="'+route+'" '+(state.route===route?'aria-current="page"':'')+'>'+label+'</button>'
+ ).join('')+'</nav>';
+}
+function heading(title,desc,action=''){return `<div class="page-heading"><div><h1${state.route==='detail'?' class="paper-code-title"':''}>${title}</h1><p>${desc}</p></div>${action}</div>`+planningNavigation();}
 function filters(){return `<div class="subject-tabs" role="group" aria-label="Subject filter">${button(esc(state.subject==='all'?'All subjects':SUBJECTS[state.subject].name)+icon('arrow'),'choose-subject','subject-tab active','aria-haspopup="dialog" aria-label="Choose subject: '+esc(state.subject==='all'?'All subjects':SUBJECTS[state.subject].name)+'"')}<div class="level-tabs" role="group" aria-label="Level filter">${['all','AS','A2'].map(l=>`<button data-level="${l}" aria-pressed="${state.level===l}" class="${state.level===l?'active':''}">${l==='all'?'AS + A2':l}</button>`).join('')}</div></div>`;}
 function subjectPicker(){modal('Your subjects',`<p>Choose a subject to focus your workspace.</p><div class="subject-options">${[['all','All subjects'],...activeSubjects().map(s=>[s,SUBJECTS[s].name])].map(([s,n])=>`<div class="subject-option"><button type="button" data-subject="${s}" class="btn ${state.subject===s?'primary':''}" aria-pressed="${state.subject===s}">${s==='all'?icon('book'):subjectIcon(s)}<span>${esc(n)}${s==='all'?'':`<small>Cambridge ${s}</small>`}</span>${state.subject===s?icon('check'):''}</button>${s==='all'?'':button(icon('trash'),'remove-subject','icon-button',`data-code="${s}" aria-label="Remove ${esc(n)}" title="Remove subject"`)}</div>`).join('')}</div>${activeSubjects().length?'':'<p>No subjects yet. Add a STEM subject to get started.</p>'}<div class="dialog-actions">${button(icon('plus')+' Add subject','new-subject')}</div>`);$('#dialog').classList.add('subject-drawer');}
 function removeSubject(code){if(!activeSubjects().includes(code))return;confirmAction(`Remove ${SUBJECTS[code].name}?`,'Remove this subject from your workspace. Saved papers, files and progress are kept and will be available if you add it again.',async()=>{const settings=all('settings')[0]||{id:settingsId(),kind:'settings'};await save({...settings,subjects:activeSubjects().filter(s=>s!==code)});if(state.subject===code)state.subject='all';closeModal();render();notify(`${SUBJECTS[code].name} removed. Saved work retained.`);},'Remove subject');}
@@ -229,6 +236,46 @@ function render() {
  document.title=`${titleFor()} · Cambridge Revision`;
  updateTimerDisplay();
 }
+// The workspace is replaced on render, including its nested scroll containers.
+const scrollPanels=['.exam-layout > section:first-child','.exam-layout > section:last-child',
+ '.exam-layout ul.resource-list','.chapter-bank > div','.topical-layout > section:first-child',
+ '.topical-list','.paper-shelf .table-wrap','.topic-library','.chapter-scroll'];
+const filterPanels='#builder-filters details, .paper-shelf details, .topical-layout > section:first-child details';
+function capturePosition(){
+ return {
+  y:window.scrollY,
+  expanded:Array.from(document.querySelectorAll(filterPanels),node=>node.open),
+  panels:scrollPanels.map(selector=>{
+   const node=$(selector);
+   return node && [node.scrollLeft,node.scrollTop];
+  })
+ };
+}
+function restorePosition(position,footerY){
+ if(!position)return;
+ document.querySelectorAll(filterPanels).forEach((node,i)=>{
+  if(i<position.expanded.length)node.open=position.expanded[i];
+ });
+ position.panels.forEach((offset,i)=>{
+  if(offset)$(scrollPanels[i])?.scrollTo({left:offset[0],top:offset[1],behavior:'instant'});
+ });
+ const footer=footerY===undefined?null:$('.catalogue-bottom');
+ const top=footer?scrollY+footer.getBoundingClientRect().top-footerY:position.y;
+ window.scrollTo({top,behavior:'instant'});
+}
+function renderInPlace(trigger){
+ const position=capturePosition();
+ // Paper rows can wrap differently on the next page. Keep the footer under the pointer.
+ const footerY=trigger.closest('.catalogue-bottom')?.getBoundingClientRect().top;
+ const scope=trigger.closest('.topical-preview')?'.topical-preview ':trigger.closest('.topical-layout .section-heading')?'.topical-layout .section-heading ':'';
+ const selector=scope+'[data-action="'+trigger.dataset.action+'"]';
+ const index=Array.from(document.querySelectorAll(selector)).indexOf(trigger);
+ render();
+ restorePosition(position,footerY);
+ const target=document.querySelectorAll(selector)[index];
+ if(target?.disabled)(target.parentElement.querySelector('button:enabled')||target.closest('li')?.querySelector('summary'))?.focus({preventScroll:true});
+ else target?.focus({preventScroll:true});
+}
 function go(route,id) {
  const changingView=state.route!==route;
  if(state.route==='log'){
@@ -242,7 +289,10 @@ function go(route,id) {
  state.menu=false;
  state.preview=null;
  const next=workspacePath()+'#'+route+(id?':'+id:'');
- if(location.pathname+location.hash!==next)history.pushState(null,'',next);
+ if(location.pathname+location.hash!==next){
+  history.replaceState({position:capturePosition()},'');
+  history.pushState(null,'',next);
+ }
  render();
  if(changingView)$('#main')?.classList.add('workspace-view-enter');
  $('#main')?.focus({preventScroll:true});
@@ -592,9 +642,9 @@ function planPage(){
  return heading('Study plan','Prepare around your exam dates and keep your next sessions in view.',button(icon('plus')+' Plan a session','plan-session','primary'))+
  `<section class="next-task"><div><h2>${esc(task.title)}</h2><p>${esc(task.copy)}</p>${task.action==='plan'?'':button(task.label,task.action,'primary')}</div>
  <div><span class="task-kicker">Revision goal</span><p class="preserve">${esc(profile().studyGoal)||'Add a goal to guide your study plan.'}</p>${link('Edit profile','profile')}</div></section>
- <section class="folio-section"><div class="section-heading"><h2>Planned sessions</h2>${link('Study calendar','calendar')}</div>
+ <section class="folio-section"><div class="section-heading"><h2>Planned sessions</h2></div>
  ${plans.map(p=>`<article class="folio-record"><div><h3>${esc(p.title)}</h3><p>${date(p.date)} · ${esc(SUBJECTS[p.subject]?.name||'Any subject')} · ${mins(p.minutes)}${p.done?' · Completed':''}</p></div><div class="button-row">${button(p.done?'Reopen':'Mark complete','toggle-plan','quiet',`data-id="${esc(p.id)}"`)}${button('Edit','plan-session','quiet',`data-id="${esc(p.id)}"`)}</div></article>`).join('')||'<p>No sessions planned yet.</p>'}
- </section><section class="folio-section"><div class="section-heading"><h2>Upcoming examinations</h2>${link('Examination plan','exams')}</div>
+ </section><section class="folio-section"><div class="section-heading"><h2>Upcoming examinations</h2></div>
  ${exams.map(e=>`<div class="folio-record"><div><strong>${esc(SUBJECTS[e.subject].name)} · Paper ${esc(e.paper)}</strong><p>${esc(new Date(e.datetime).toLocaleString('en-GB'))}</p></div><span>${countdownText(e.datetime)}</span></div>`).join('')||'<p>Add an examination date confirmed by your centre.</p>'}
  </section>`;
 }
@@ -633,7 +683,7 @@ function bookmarksPage(){
  const title=heading('Bookmarks','Save questions or paper sections you want to return to.');
  if(!bookmarks().length) return title+
   studyFolio('Save something to revisit','Open a saved paper or question and select Bookmark. Add a review date to bring it into your queue.',
-   button('Open past papers','papers','primary')+link('Question bank','bank'));
+   button('Find a question','bank','primary')+link('Past papers','papers'),ledgerExample('Example bookmark',[['Physics 9702','Kinematics'],['Paper 12','Question 4'],['Review date','Friday']]));
  return title+filters()+
   `<form id="bookmark-filters" class="button-row work-filter">${input('Find a bookmark','search',search,'search','placeholder="Paper code or question"')}<button class="btn">Search</button></form>`+
   (list.length?bookmarkRows(list):studyFolio('No matching bookmarks','Try a different paper code, question or subject.',button('Open past papers','papers')));
@@ -847,7 +897,7 @@ if(a==='draw-size'){
  return;
 }
 if(a==='builder-page'){
- state.builderOffset=Number(el.dataset.offset);render();$('#builder-filters [name=search]')?.focus();return;
+ state.builderOffset=Number(el.dataset.offset);renderInPlace(el);return;
 }
 if(a==='catalogue-questions'){
  state.topical={subject:el.dataset.syllabus,paperCode:el.dataset.paper};
@@ -855,13 +905,15 @@ if(a==='catalogue-questions'){
 }
 if(a==='topical-shuffle'){
  const ids=(el.dataset.ids||'').split(',').filter(Boolean);
- if(ids.length){state.topicalId=ids[Math.floor(Math.random()*ids.length)];state.topicalAnswer=false;render();$('.topical-preview h2')?.focus();}
+ if(ids.length){state.topicalId=ids[Math.floor(Math.random()*ids.length)];state.topicalAnswer=false;renderInPlace(el);}
  return;
 }
 if(a==='topical-open'||a==='topical-answer'){
  const q=questionById(id);if(!q)return;
  state.topicalAnswer=a==='topical-answer'&&!state.topicalAnswer;state.topicalId=id;
- render();if(a==='topical-answer')$('[data-action=topical-answer]')?.focus();else $('.topical-preview h2')?.focus();return;
+ if(el.closest('.topical-preview, .section-heading'))renderInPlace(el);
+ else {render();$('.topical-preview h2')?.focus();}
+ return;
 }
 if(a==='topical-add'){
  if(!questionById(id))return;
@@ -877,8 +929,8 @@ if(a==='catalogue-filter'||a==='catalogue-reset'||a==='catalogue-page'){
   state.catalogue={...state.catalogue,...Object.fromEntries(new FormData(form)),indexed:form.elements.indexed.checked,attempted:form.elements.attempted.checked,[el.dataset.field]:el.dataset.value};
   state.cataloguePage=1;
  }
- render();
- if(a==='catalogue-page')$('.paper-results')?.focus();
+ if(a==='catalogue-page')renderInPlace(el);
+ else render();
  if(a==='catalogue-filter')$('.subject-switch [aria-pressed=true]')?.focus();
  return;
 }
@@ -911,13 +963,13 @@ if(a==='switch-workspace-tab'||a==='close-workspace-tab'){
 if(a==='calendar-month'){
  state.calendarMonth=shiftMonth(state.calendarMonth||localDate().slice(0,7),Number(el.dataset.step));
  state.calendarDate=state.calendarMonth+'-01';
- render();$('[data-action="calendar-month"][data-step="'+el.dataset.step+'"]')?.focus();return;
+ renderInPlace(el);return;
 }
 if(a==='calendar-day'){
  state.calendarDate=el.dataset.date;state.calendarMonth=state.calendarDate.slice(0,7);
- render();$('.student-calendar [data-date="'+state.calendarDate+'"]')?.focus();return;
+ renderInPlace(el);return;
 }
-if(a==='calendar-today'){state.calendarDate=localDate();state.calendarMonth=state.calendarDate.slice(0,7);render();return;}
+if(a==='calendar-today'){state.calendarDate=localDate();state.calendarMonth=state.calendarDate.slice(0,7);renderInPlace(el);return;}
 if(a==='syllabus-plan'){syllabusPlanModal(id);return;}
 if(a==='remove-syllabus-plan'){
  confirmAction('Remove this syllabus plan?','Your syllabus progress and saved practice stay available.',async()=>{
@@ -979,7 +1031,9 @@ if(a.startsWith('builder-')){
   return;
  }
  else if(a==='builder-print'||a==='builder-print-scheme'){await printBuilder(draft,a==='builder-print-scheme');return;}
- persistBuilder();render();return;
+ persistBuilder();
+ if(['builder-add','builder-remove','builder-move'].includes(a))renderInPlace(el);else render();
+ return;
 }
 if(a==='skip-onboarding'){await saveProfile({onboarded:true});go('home');return;}
 if(a==='plan-session'){planSessionModal(id);return;}
@@ -1416,7 +1470,7 @@ async function boot(){
  store.ready=true;
  render();
 }
-function syncRoute(){
+function syncRoute(event){
  if(accountPaths.has(location.pathname)||(location.pathname==='/'&&!routeNames.has(location.hash.slice(1).split(':')[0])))return;
  const {route,id}=readRoute();
  if(route===state.route&&id===state.detail)return;
@@ -1428,7 +1482,8 @@ function syncRoute(){
  state.menu=false;
  state.preview=null;
  render();
- window.scrollTo({top:0,behavior:'instant'});
+ if(history.state?.position)restorePosition(history.state.position);
+ else if(event?.type!=='popstate')window.scrollTo({top:0,behavior:'instant'});
  $('#main')?.focus({preventScroll:true});
 }
 document.addEventListener('click',event=>{

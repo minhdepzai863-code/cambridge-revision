@@ -835,3 +835,31 @@ test('overview keeps the task full width and the builder opens on questions',asy
  await page.locator('[data-action=mcq-setup]').click();
  assert.ok(await page.locator('#mcq-start [name=count]').evaluate(el=>el===document.activeElement));
 });
+
+test('pagination retains the footer, nested builder scroll and expanded question list',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#papers');
+ await page.locator('.paper-shelf .filter-fold summary').first().click();
+ const footer=page.locator('.catalogue-bottom');
+ await footer.scrollIntoViewIfNeeded();
+ const y=(await footer.boundingBox()).y;
+ for(const step of ['1','-1']){
+  await footer.locator('[data-step="'+step+'"]').click();
+  assert.ok(Math.abs((await footer.boundingBox()).y-y)<2);
+  assert.ok(await page.evaluate(()=>scrollY>1000));
+  assert.ok(await page.locator('#catalogue-filters').isVisible());
+ }
+ await page.goto(origin+'/workspace#bank');
+ await page.locator('.filter-fold summary').filter({hasText:'Browse'}).click();
+ await page.getByRole('button',{name:'Next 10',exact:true}).click();
+ await page.locator('.topical-preview h2').getByText('Question 11',{exact:true}).waitFor();
+ assert.ok(await page.locator('.topical-list').isVisible());
+ await page.setViewportSize({width:1440,height:844});
+ await page.goto(origin+'/workspace#builder');
+ const panel=page.locator('.exam-layout > section').first();
+ await panel.evaluate(el=>el.scrollTop=150);
+ await panel.getByRole('button',{name:'Next',exact:true}).click();
+ assert.equal(await panel.evaluate(el=>el.scrollTop),150);
+ await panel.getByRole('button',{name:'Previous',exact:true}).click();
+ assert.equal(await panel.evaluate(el=>el.scrollTop),150);
+});
