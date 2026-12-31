@@ -101,7 +101,7 @@ export function topicalView(c,questions,bookmarks,sessions,files){
  const showIndex=!state.topicalId&&available.length&&!Object.entries(f).some(([key,value])=>value&&!['stage','subject'].includes(key)&&value!=='default');
  const counts=new Map();
  if(showIndex)for(const q of available)counts.set(q.topic,(counts.get(q.topic)||0)+1);
- const library=showIndex?'<section class="topic-library"><header><h2>CAIE '+esc(f.stage||'AS & A Level')+' '+esc(SUBJECTS[subject].name)+' '+subject+' Question Bank</h2><p>'+available.length+' questions. Choose a topic or open the first question.</p>'+button('Open first question','topical-open','quiet','data-id="'+esc(active.id)+'"')+'</header>'+
+ const library=showIndex?'<section class="topic-library"><header><h2>CAIE '+esc(f.stage||'AS & A Level')+' '+esc(SUBJECTS[subject].name)+' '+subject+' Question Bank</h2><p>'+available.length+' questions. First up — '+esc(topicName(active.topic))+' · '+esc(active.reference||active.title)+' · '+esc(active.max)+(active.max===1?' mark':' marks')+'</p>'+button('Open first question','topical-open','quiet','data-id="'+esc(active.id)+'"')+'</header>'+
   chapters.filter(id=>chapterCounts.has(id)).map((id,i)=>{
    const rows=topics.filter(t=>chapter(t)===id&&counts.has(t.id));
    const title=subject==='9702'&&[...physics,...physicsA2][Number(id)-1]||subject==='9618'&&computing[Number(id)-1]||COMPONENTS[subject][id]?.[0]||'Chapter '+id;

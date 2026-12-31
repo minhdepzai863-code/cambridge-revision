@@ -5,9 +5,9 @@ const crest='<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true">
 /** @type {Array<[label: string, items: Destination[]]>} */
 export const groups = [
  ['Workspace',[['home','Today','calendar']]],
- ['Practice',[['papers','Past papers','file'],['bank','Topical questions','folder'],['mcq','MCQ practice','check'],['builder','Exam builder','edit'],['saved-papers','Saved attempts','file']]],
- ['Review',[['mistakes','Mistake log','flag'],['history','History','clock'],['analytics','Insights','chart']]],
- ['More tools',[['plan','Study plan','calendar'],['calendar','Study calendar','calendar'],['practice','Focused study','play'],['syllabus','Subjects & syllabus','check'],['bookmarks','Bookmarks','flag'],['review','Review queue','repeat'],['exams','Examination planner','calendar'],['boundaries','Grade thresholds','flag'],['calculator','Grade targets','chart'],['syllabus-plan','Syllabus plans','book'],['overview','Study overview','chart']]]
+ ['Practice',[['papers','Past papers','file'],['bank','Topical questions','folder'],['mcq','MCQ practice','check'],['builder','Exam builder','edit'],['practice','Focused study','play']]],
+ ['Review',[['review','Review queue','repeat'],['mistakes','Mistakes','flag'],['bookmarks','Bookmarks','flag'],['saved-papers','Saved attempts','file'],['history','Study history','clock'],['analytics','Analytics','chart'],['overview','Study overview','chart']]],
+ ['Plan',[['calendar','Study calendar','calendar'],['plan','Study plan','calendar'],['syllabus','Subjects & syllabus','check'],['syllabus-plan','Syllabus plans','book'],['exams','Examination plan','calendar'],['boundaries','Grade thresholds','flag'],['calculator','Grade targets','chart']]]
 ];
 
 export function workspaceShell(c, content) {
@@ -15,7 +15,7 @@ export function workspaceShell(c, content) {
  const current=({log:'papers',catalogue:'papers',detail:'saved-papers',onboarding:'home'})[state.route]||state.route;
  const item=([route,name,glyph],subject=false)=>{
   const active=subject?current==='syllabus'&&state.subject===route:current===route;
-  const count=route==='mistakes'?due:0;
+  const count=route==='review'?due:0;
   return `<button type="button" ${subject?'data-subject-go':'data-route'}="${route}" ${active?'aria-current="page"':''}
     title="${esc(name)}" aria-label="${esc(name)}${count?' · '+count+' due':''}">${icon(glyph)}<span>${esc(name)}</span>${count?'<small>'+count+'</small>':''}</button>`;
  };
@@ -23,7 +23,9 @@ export function workspaceShell(c, content) {
    <summary>${name}</summary>${items.map(entry=>item(entry,isSubject)).join('')}
    ${isSubject&&!items.length?button('Add subject','new-subject'):''}</details>`;
  const menu=state.menu;
- const links=['home','syllabus','bank','mcq','builder','boundaries','papers','saved-papers'];
+ const links=['home','papers','bank','mcq','builder','review','calendar'];
+ if(current==='papers')links.push('saved-papers');
+ if(!links.includes(current)&&groups.some(([,items])=>items.some(([route])=>route===current)))links.push(current);
  const tools='<nav class="course-links-bar" aria-label="Paper tools">'+links.map(route=>item(groups.flatMap(g=>g[1]).find(d=>d[0]===route))).join('')+'</nav>';
  return `<div class="cr-shell course-mode">
   <aside id="workspace-navigation" class="study-drawer" ${menu?'role="dialog" aria-modal="true" aria-label="Workspace navigation"':'hidden'}>

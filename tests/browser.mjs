@@ -626,6 +626,7 @@ test('add a subject from Today and retain it across reloads',async t=>{
 test('Phone users can jump from syllabus to practice and read enlarged paper pages',async t=>{
  const page=await localPage(t,{viewport:{width:390,height:844}});
  await page.goto(origin+'/workspace#syllabus');
+ await page.locator('.syllabus-group:has(.topic-start) > summary').first().click();
  const start=page.locator('.topic-start').first();
  await start.waitFor();
  const id=await start.getAttribute('data-topic');
@@ -664,6 +665,7 @@ test('builder searches multiple chapters and draws a preset without duplicate ch
  const page=await localPage(t);
  await page.goto(origin+'/workspace#builder');
  await page.locator('.course-picker [name=subject]').selectOption('9702');
+ await page.locator('.chapter-bank summary').click();
  assert.ok(await page.locator('.chapter-bank').evaluate(el=>el.open));
  const search=page.getByLabel('Search chapters');
  await search.fill('zzzz');
@@ -814,4 +816,22 @@ test('Soft Slate and dark mode use the curved artwork and matching dashboard pre
   assert.equal(await page.locator('.today-preview img:visible').count(),1);
   await page.goto(origin+'/workspace#home');
  }
+});
+
+test('overview keeps the task full width and the builder opens on questions',async t=>{
+ const page=await localPage(t,{viewport:{width:1440,height:900}});
+ await page.goto(origin+'/workspace#overview');
+ const row=await page.locator('.desk-next').boundingBox();
+ const desk=await page.locator('.study-desk').boundingBox();
+ assert.ok(row.width>=desk.width*.95);
+ assert.ok(await page.locator('.desk-next-task').evaluate(el=>el.scrollWidth<=el.clientWidth));
+ await page.goto(origin+'/workspace#builder');
+ const add=await page.locator('[data-action=builder-add]').first().boundingBox();
+ assert.ok(add.y+add.height<=900);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/workspace#mcq');
+ await page.locator('[data-action=pick-chapters]').click();
+ assert.ok(await page.locator('.chapter-scroll input').first().evaluate(el=>el===document.activeElement));
+ await page.locator('[data-action=mcq-setup]').click();
+ assert.ok(await page.locator('#mcq-start [name=count]').evaluate(el=>el===document.activeElement));
 });

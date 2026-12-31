@@ -25,7 +25,7 @@ import {groups,workspaceShell,openSearch} from './workspace-ui.mjs';
 import {courseActions,todayView} from './today-view.mjs';
 const accountPaths = new Set(['/login','/signup','/forgot-password','/reset-password']);
 const routeNames = new Set([...groups.flatMap(([,items])=>items.map(([route])=>route)),'log','detail','settings','profile','onboarding']);
-const collapsedGroups = new Set(['Subjects','Review','More tools']);
+const collapsedGroups = new Set(['Subjects','Review','Plan']);
 routeNames.add('catalogue');
 let accountMessage='';
 const profile=()=>all('settings')[0]||{};
@@ -199,6 +199,8 @@ function render() {
   function updatePool(){
    const topics=new FormData($('#mcq-start')).getAll('topics');
    const pool=mcqQuestions().filter(q=>!topics.length||topics.includes(q.topic));
+   const jump=$('[data-action="pick-chapters"]');
+   if(jump)jump.textContent=(topics.length?topics.length+' selected':'All chapters')+' · Change';
    count.max=pool.length;
    if(+count.value>pool.length)count.value=pool.length;
    presets.querySelector('output').textContent=pool.length+' available';
@@ -269,8 +271,8 @@ const lessons=[
   ['builder','Exam builder','Choose questions or draw a random set'],
   ['saved-papers','Saved attempts','Revisit papers you have already logged']]],
  ['Review','What needs another try?','After practice, return to Today to resume unfinished work or see which mistakes are due. Use your results to plan the next session.',[
-  ['mistakes','Mistake log','Review lost marks and retry questions'],
-  ['analytics','Insights','See how your scores are changing'],
+  ['mistakes','Mistakes','Review lost marks and retry questions'],
+  ['analytics','Analytics','See how your scores are changing'],
   ['plan','Study plan','Schedule your next revision session']]]
 ];
 function openGuide(step=0){
@@ -330,7 +332,7 @@ function historyPage(){
  const hasHistory=all('attempt').length||all('session').length||all('mistake').some(m=>m.reviewHistory?.length);
  if(!hasHistory) return title+
   studyFolio(draft||state.practice?'Pick up where you left off':'Keep a record of your revision',
-   draft||state.practice?'Resume the work saved on this device.':'Paper attempts, practice sessions and corrections will appear here as you save them.',resume);
+   draft||state.practice?'Resume the work saved on this device.':'Paper attempts, practice sessions and corrections will appear here as you save them.',resume,draft||state.practice?'':ledgerExample('Example · Physics 9702',[['Monday','Paper 12 · 28/40'],['Tuesday','Reviewed two mistakes'],['Friday','Retake · 34/40']]));
  return title+filters()+
   (draft||state.practice?studyFolio('Unfinished work','Resume the work saved on this device.',resume):'')+
   `<details class="record-filters" ${activity.length?'':'open'}><summary>Filter history</summary>${historyFilters()}</details>`+
@@ -452,7 +454,7 @@ function analyticsPage(){
  const title=heading('Analytics','Compare paper scores, working time and the topics where you lose marks.');
  if(!all('attempt').length&&!all('mistake').length&&!all('session').length) return title+
   studyFolio('Get a baseline from your first paper','Log a completed paper for a score baseline. Add question marks and topics to see where to focus.',
-   button('Log a paper','log','primary')+link('Open past papers','papers'));
+   button('Log a paper','log','primary')+link('Open past papers','papers'),ledgerExample('Example · Physics 9702',[['First attempt','28/40 · 70%'],['Retake','34/40 · 85%'],['Change','+6 marks']]));
  const a=analyticsFiltered('attempt'),ss=analyticsFiltered('session');
  const attemptIds=new Set(a.map(attempt=>attempt.id));
  const ms=scoped('mistake').filter(m=>!m.attemptId||attemptIds.has(m.attemptId));
@@ -466,10 +468,30 @@ function analyticsPage(){
  if(!a.length&&!ms.length&&!ss.length) return title+filters()+filterForm+
   studyFolio('No activity in this selection','Try another subject, component or date range.',button('Log a paper','log','primary'));
  return title+filters()+filterForm+paperJourneyView(viewContext(),a,ms)+`${s.count?`<section class="metrics analytics-metrics analytics-summary">${metric('Papers completed',s.count,`${s.partial} partial attempts excluded`)}${metric('Marks earned / available',`${fmt(s.earned)} / ${fmt(s.available)}`,'Totals, not a raw-mark average')}${metric('Average percentage',pct(s.avg),'Equal weight per completed attempt')}</section><details class="folio-section analytics-evidence"><summary>More performance measures</summary><section class="metrics analytics-metrics">${metric('Most recent score',pct(s.latest))}${metric('Best paper score',pct(s.best))}${metric('Average working time',mins(s.avgTime))}${metric('Total study time',mins(s.totalTime))}${metric('Recorded mistakes',s.mistakes)}${metric('Corrected mistakes',s.corrected)}${metric('Performance trend',s.trend==null?'—':`${s.trend>=0?'+':''}${fmt(s.trend)} pp`,'Latest 3 vs previous 3 papers')}</section></details><section class="panel"><div class="section-heading"><div><h2>Marks over time</h2><p>Solid: attempts · dashed: 3-attempt moving average within each component.</p></div><span class="pill">Full papers only</span></div><div class="performance-plot" tabindex="0" role="region" aria-label="Paper scores over time">${lineChart(a,true,{width:900,height:340,left:96,right:44,top:28,bottom:56,axisLabelX:76})}</div><p class="small muted">Each subject/component has its own line. Hover or focus a point for the date, paper and score.</p></section><div class="chart-grid"><section class="panel"><h2>Time vs performance</h2>${scatter(a)}</section><section class="panel"><h2>Component grade distribution</h2>${gradeBars(a,all('threshold'))}</section></div>`:`<p class="notice">Complete a full paper to see score trends. ${ss.length} practice attempts · ${ms.length} recorded mistakes.</p>`}<div class="chart-grid">${lostTopics.length?`<section class="panel"><h2>Marks lost by topic</h2>${bars(lostTopics.slice(0,8).map(t=>({label:t.title,value:t.lost,color:SUBJECTS[t.subject].color})))}</section>`:""}${mistakesByCategory.length?`<section class="panel"><h2>Marks lost by mistake type</h2>${bars(mistakesByCategory)}</section>`:""}${s.count?`<section class="panel"><h2>AS vs A2</h2>${bars(['AS','A2'].map(level=>({label:`${level} completed papers`,value:a.filter(p=>p.level===level&&full(p)).length})))}<div class="split"><span>AS average</span><strong>${pct(average(a.filter(p=>p.level==='AS'&&full(p)).map(percent)))}</strong></div><div class="split"><span>A2 average</span><strong>${pct(average(a.filter(p=>p.level==='A2'&&full(p)).map(percent)))}</strong></div></section>`:""}</div>${activityCalendar(studyEvents(a,ss,ms),viewContext(),91)}<section class="panel"><h2>Topic mastery</h2><p>Measured accuracy and your confidence are separate signals.</p>${topics.filter(t=>t.attempted).length?`<div class="table-wrap"><table><thead><tr><th>Topic</th><th>Questions / practice attempts</th><th>Measured accuracy</th><th>Confidence</th><th>Marks lost</th></tr></thead><tbody>${topics.filter(t=>t.attempted).map(t=>`<tr><td>${esc(topicName(t.id))}</td><td>${t.attempted}</td><td>${pct(t.accuracy)}</td><td>${all('topic').find(r=>r.topicId===t.id)?.confidence||'—'}/5</td><td>${t.lost}</td></tr>`).join('')}</tbody></table></div>`:empty('Practice will reveal the pattern.','Link question marks to syllabus topics to measure accuracy.')}</section>`;}
+const openSyllabus = new Set();
+document.addEventListener('toggle',event=>{
+ const key=event.target.dataset?.syllabusGroup;
+ if(key && event.target.isConnected){
+  if(event.target.open)openSyllabus.add(key);
+  else openSyllabus.delete(key);
+ }
+},true);
 function syllabusPage(){
  const counts=new Map();
  for(const q of [...all('question'),...catalogQuestions])counts.set(q.topic,(counts.get(q.topic)||0)+1);
- const subject=state.subject==='all'?defaultSubject():state.subject,settings=all('settings')[0]||{},route=settings.routes?.[subject]||Object.keys(ROUTES[subject]).at(-1),cs=ROUTES[subject][route],ts=topicsFor(state.subject,state.level,state.subject==='all'?null:cs).filter(t=>activeSubjects().includes(t.subject));return heading(state.subject==='all'?'Subjects & syllabus':esc(SUBJECTS[subject].name)+' · '+subject,'Track topic progress across the 2026–2027 syllabus.')+filters()+(state.subject==='all'?'':courseActions(subject,esc(SUBJECTS[subject].name)))+`<form id="syllabus-settings" class="analytics-filters">${select('Examination year','year',[2026,2027],settings.year||state.year)}${['all','9709'].includes(state.subject)&&activeSubjects().includes('9709')?select('Mathematics examination route','mathRoute',Object.keys(ROUTES['9709']),settings.routes?.['9709']||'A Level: P1 + P3 + P4 + P5'):''}${state.subject!=='all'&&state.subject!=='9709'?select('Qualification route','route',Object.keys(ROUTES[subject]),route):''}<button class="btn">Apply</button></form><div class="notice subtle">${state.subject==='all'?'All components are visible. Select a subject to apply its examination route.':`Showing components for ${esc(route)}.`} Confidence is self-reported; accuracy comes from recorded marks. <div class="source-links">${(state.subject==='all'?activeSubjects():[state.subject]).map(s=>`<a href="${syllabusSource(s,settings.year||state.year)}" target="_blank" rel="noopener">Official ${SUBJECTS[s].name} syllabus ${icon('arrow')}</a>`).join('')}</div></div><div class="table-caption">${ts.length} syllabus subtopics · expand a row to update your progress</div><div class="syllabus-list">${ts.map((t,i)=>{const p=all('topic').find(p=>p.topicId===t.id)||{},m=topicStats(t.id,all('attempt'),all('mistake'),all('session'));return `${mathsComponent(t)&&(!i||ts[i-1].subject!==t.subject||ts[i-1].component!==t.component)?`<h2 class="syllabus-component">${esc(mathsComponent(t))} <span>Paper ${t.component}</span></h2>`:''}<div class="topic-line"><button class="syllabus-row ${m.attempted?"":"unstarted"}" data-action="topic" data-topic="${t.id}"><span class="topic-status ${p.status==='Complete'?'done':''}">${p.status==='Complete'?icon('check'):''}</span><div><strong>${t.code} ${esc(t.title)}</strong><small>${SUBJECTS[t.subject].name} · P${t.components.join(' / P')} · ${t.level}</small></div><div><strong>${pct(m.accuracy)}</strong><small>${m.attempted} attempts</small></div><div><strong>${p.confidence?`${p.confidence}/5`:'—'}</strong><small>Confidence</small></div><div><strong>${m.lost}</strong><small>Marks lost</small></div><div><strong>${m.repeated}</strong><small>Mistakes</small></div><div><strong>${date(m.last)}</strong><small>Last practised</small></div><div><strong>${date(m.next)}</strong><small>Next review</small></div>${icon('edit')}</button>${counts.has(t.id)?`<button class="btn quiet topic-start" data-action="start-topic" data-topic="${t.id}" aria-label="Practise ${esc(t.title)}, ${counts.get(t.id)} questions">Practise &middot; ${counts.get(t.id)}</button>`:''}</div>`;}).join('')}</div>`;}
+ const subject=state.subject==='all'?defaultSubject():state.subject,settings=all('settings')[0]||{},route=settings.routes?.[subject]||Object.keys(ROUTES[subject]).at(-1),cs=ROUTES[subject][route],ts=topicsFor(state.subject,state.level,state.subject==='all'?null:cs).filter(t=>activeSubjects().includes(t.subject));
+ const sections=new Map();
+ for(const topic of ts){
+  const key=topic.subject+'-'+(topic.component||topic.level);
+  if(!sections.has(key))sections.set(key,[]);
+  sections.get(key).push(topic);
+ }
+ const complete=new Set(all('topic').filter(t=>t.status==='Complete').map(t=>t.topicId));
+ return heading(state.subject==='all'?'Subjects & syllabus':esc(SUBJECTS[subject].name)+' · '+subject,'Track topic progress across the 2026–2027 syllabus.')+filters()+(state.subject==='all'?'':courseActions(subject,esc(SUBJECTS[subject].name)))+`<form id="syllabus-settings" class="analytics-filters">${select('Examination year','year',[2026,2027],settings.year||state.year)}${['all','9709'].includes(state.subject)&&activeSubjects().includes('9709')?select('Mathematics examination route','mathRoute',Object.keys(ROUTES['9709']),settings.routes?.['9709']||'A Level: P1 + P3 + P4 + P5'):''}${state.subject!=='all'&&state.subject!=='9709'?select('Qualification route','route',Object.keys(ROUTES[subject]),route):''}<button class="btn">Apply</button></form><div class="notice subtle">${state.subject==='all'?'All components are visible. Select a subject to apply its examination route.':`Showing components for ${esc(route)}.`} Confidence is self-reported; accuracy comes from recorded marks. <div class="source-links">${(state.subject==='all'?activeSubjects():[state.subject]).map(s=>`<a href="${syllabusSource(s,settings.year||state.year)}" target="_blank" rel="noopener">Official ${SUBJECTS[s].name} syllabus ${icon('arrow')}</a>`).join('')}</div></div><div class="table-caption">${ts.length} syllabus subtopics · choose a section to update progress</div><div class="syllabus-list">${[...sections].map(([key,rows])=>{
+ const first=rows[0],name=mathsComponent(first);
+ const label=SUBJECTS[first.subject].name+' · '+(name?'P'+first.component+' '+name:'P'+first.component+' · '+first.level);
+ const done=rows.filter(t=>complete.has(t.id)).length;
+ return `<details class="syllabus-group" data-syllabus-group="${esc(key)}" ${openSyllabus.has(key)||sections.size===1?'open':''}><summary>${esc(label)} <small>${done} / ${rows.length} complete</small></summary>${rows.map(t=>{const p=all('topic').find(p=>p.topicId===t.id)||{},m=topicStats(t.id,all('attempt'),all('mistake'),all('session'));return `<div class="topic-line"><button class="syllabus-row ${m.attempted?"":"unstarted"}" data-action="topic" data-topic="${t.id}"><span class="topic-status ${p.status==='Complete'?'done':''}">${p.status==='Complete'?icon('check'):''}</span><div><strong>${t.code} ${esc(t.title)}</strong><small>${SUBJECTS[t.subject].name} · P${t.components.join(' / P')} · ${t.level}</small></div><div><strong>${pct(m.accuracy)}</strong><small>${m.attempted} attempts</small></div><div><strong>${p.confidence?`${p.confidence}/5`:'—'}</strong><small>Confidence</small></div><div><strong>${m.lost}</strong><small>Marks lost</small></div><div><strong>${m.repeated}</strong><small>Mistakes</small></div><div><strong>${date(m.last)}</strong><small>Last practised</small></div><div><strong>${date(m.next)}</strong><small>Next review</small></div>${icon('edit')}</button>${counts.has(t.id)?`<button class="btn quiet topic-start" data-action="start-topic" data-topic="${t.id}" aria-label="Practise ${esc(t.title)}, ${counts.get(t.id)} questions">Practise &middot; ${counts.get(t.id)}</button>`:''}</div>`;}).join('')}</details>`;}).join('')}</div>`;}
 function boundariesPage(){
  const thresholds=scoped('threshold');
  const hasThresholds=all('threshold').length>0;
@@ -570,9 +592,9 @@ function planPage(){
  return heading('Study plan','Prepare around your exam dates and keep your next sessions in view.',button(icon('plus')+' Plan a session','plan-session','primary'))+
  `<section class="next-task"><div><h2>${esc(task.title)}</h2><p>${esc(task.copy)}</p>${task.action==='plan'?'':button(task.label,task.action,'primary')}</div>
  <div><span class="task-kicker">Revision goal</span><p class="preserve">${esc(profile().studyGoal)||'Add a goal to guide your study plan.'}</p>${link('Edit profile','profile')}</div></section>
- <section class="folio-section"><div class="section-heading"><h2>Planned sessions</h2></div>
+ <section class="folio-section"><div class="section-heading"><h2>Planned sessions</h2>${link('Study calendar','calendar')}</div>
  ${plans.map(p=>`<article class="folio-record"><div><h3>${esc(p.title)}</h3><p>${date(p.date)} · ${esc(SUBJECTS[p.subject]?.name||'Any subject')} · ${mins(p.minutes)}${p.done?' · Completed':''}</p></div><div class="button-row">${button(p.done?'Reopen':'Mark complete','toggle-plan','quiet',`data-id="${esc(p.id)}"`)}${button('Edit','plan-session','quiet',`data-id="${esc(p.id)}"`)}</div></article>`).join('')||'<p>No sessions planned yet.</p>'}
- </section><section class="folio-section"><div class="section-heading"><h2>Upcoming examinations</h2>${link('Open planner','exams')}</div>
+ </section><section class="folio-section"><div class="section-heading"><h2>Upcoming examinations</h2>${link('Examination plan','exams')}</div>
  ${exams.map(e=>`<div class="folio-record"><div><strong>${esc(SUBJECTS[e.subject].name)} · Paper ${esc(e.paper)}</strong><p>${esc(new Date(e.datetime).toLocaleString('en-GB'))}</p></div><span>${countdownText(e.datetime)}</span></div>`).join('')||'<p>Add an examination date confirmed by your centre.</p>'}
  </section>`;
 }
@@ -775,6 +797,8 @@ if(a==='course-practice'){
  }else return;
  go(mode);return;
 }
+if(a==='pick-chapters'){$('.chapter-scroll input')?.focus();return;}
+if(a==='mcq-setup'){$('#mcq-start [name=count]')?.focus();return;}
 if(a==='jump-draft'){document.getElementById('draft-heading')?.focus();return;}
 if(a==='today-papers'){
  state.catalogue={subject:state.subject==='all'?'':state.subject,stage:state.level==='all'?'':state.level};state.cataloguePage=1;
@@ -854,6 +878,7 @@ if(a==='catalogue-filter'||a==='catalogue-reset'||a==='catalogue-page'){
   state.cataloguePage=1;
  }
  render();
+ if(a==='catalogue-page')$('.paper-results')?.focus();
  if(a==='catalogue-filter')$('.subject-switch [aria-pressed=true]')?.focus();
  return;
 }
@@ -1053,11 +1078,12 @@ function mcqPage(){
   (questions.length?'<div class="button-row">'+[['practice','Practice'],['test','Timed test'],['paper','Real paper']].map(([key,label])=>button(label,'mcq-mode',mode===key?'primary':'quiet','data-mode="'+key+'" aria-pressed="'+(mode===key)+'" '+(key==='paper'&&!papers.length?'disabled':'') )).join('')+'</div><form id="mcq-start" class="resource-filters">'+
    (mode==='paper'?select('Full paper','paper',papers):'<div class="set-size">'+[5,10,20].map(n=>'<button type="button" value="'+n+'">'+n+'</button>').join('')+'<output></output></div>'+input('Number of questions','count',Math.min(10,questions.length),'number','min="1" max="'+questions.length+'" required')+(mode==='test'?input('Time limit (minutes)','minutes',20,'number','min="1" max="180" required'):''))+
    (mode==='paper'?'':'<label class="checkbox"><input type="checkbox" name="shuffle"> Random selection</label>')+
+   (pick&&chapters?button('All chapters · Change','pick-chapters','quiet chapter-jump'):'')+
    '<button class="btn primary">Start MCQ practice</button></form>'+(pick?'<details class="mcq-sample" open></details>':'')+'':'<p>No selectable MCQs for this syllabus and stage. Choose another syllabus or add questions with a correct answer.</p>')+
   '</section>'+(due.size||history.length?'<section class="panel resource-panel mcq-review"><h2>MCQ corrections</h2><p>'+due.size+' questions to retry.</p>'+button('Practise my mistakes','mcq-mistakes','quiet',due.size?'':'disabled')+
   (history.length?'<h3>Recent answers</h3><ul class="resource-list">'+history.slice(-5).reverse().map(item=>'<li><div><strong>'+esc(item.title)+'</strong><small>'+esc(topicName(item.topic))+'</small></div><strong>'+fmt(item.marks)+'/'+fmt(item.max)+'</strong></li>').join('')+'</ul>':'')+'</section>':'')+'</div>'+
   (chapters?'<section class="panel resource-panel mcq-chapters"><h2>'+(pick?'Choose chapters':'Chapter performance')+'</h2>'+
-  (pick?'<p>Leave all unchecked to practise every chapter.</p>':'')+
+  (pick?'<p>Leave all unchecked to practise every chapter.</p>'+button('Back to set','mcq-setup','quiet chapter-jump'):'')+
   '<div tabindex="0" role="region" aria-label="Chapter performance" class="chapter-scroll"><table><thead><tr><th>Chapter</th><th>MCQs</th><th>Correct / tried</th></tr></thead><tbody>'+chapters+'</tbody></table></div></section>':'')+'</div>';
 }function mcqQuestionPage(p,q){
  if(p.test)return mcqTestPage(p,q);

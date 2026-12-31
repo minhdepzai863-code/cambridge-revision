@@ -67,7 +67,7 @@
 .course-meter,.course-grid button>small {grid-column:1/-1}
 .course-meter {height:5px;background:var(--line);border-radius:6px;overflow:hidden}
 .course-meter i {display:block;height:100%;background:var(--symbol)}
-.study-desk {display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,28%);gap:32px;align-items:start;border-block:var(--cr-border);padding:22px 0}
+.cr-today .study-desk {display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,28%);gap:32px;align-items:start;border-block:var(--cr-border);padding:22px 0}
 .next-exam {border-left:var(--cr-border);padding-left:24px}
 .cr-shell #main .next-exam :is(p,strong){display:block;margin:10px 0;color:var(--muted)}
 .cr-shell #main .cr-today :is(.cr-link,.cr-extra a,.course-shelf>div:first-child button,.cr-queue button) {font-size:14px;font-weight:600}
@@ -104,7 +104,7 @@
  .course-grid button:hover,.study-paths a:hover {transform:translateY(-3px)}
 }
 @media(max-width:1150px){
- .study-desk {grid-template-columns:1fr;gap:20px}
+ .cr-today .study-desk {grid-template-columns:1fr;gap:20px}
  .next-exam {padding-left:0;border-left:0}
  .course-grid {gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,209px),1fr))}
  .cr-shell #main .course-grid button {padding:12px;gap:9px}

@@ -143,7 +143,7 @@ export function overviewView(c) {
  const weak=TOPICS.filter(t=>activeTopicIds.has(t.id)).map(t=>({...t,...topicStats(t.id,attempts,mistakes,sessions)}))
   .filter(t=>t.lost>0).sort((a,b)=>b.lost-a.lost||a.accuracy-b.accuracy).slice(0,3);
  return `<div class="study-desk">
-  <div class="desk-masthead">${heading('Revision desk',longDate.format(new Date()))}${!firstPaper||all('exam').length?filters():''}</div>
+  <div class="desk-masthead">${heading('Study overview',longDate.format(new Date()))}${!firstPaper||all('exam').length?filters():''}</div>
   <div class="desk-next">
    <section class="desk-next-task" aria-labelledby="desk-task-title"><div><h2 id="desk-task-title">${firstPaper&&c.next.action==="log"&&!/resume/i.test(c.next.label)?'Start with one paper':esc(c.next.title)}</h2><p>${firstPaper&&c.next.action==="log"&&!/resume/i.test(c.next.label)?'Add a question paper and record your marks. You can tag any lost marks for your next review.':esc(c.next.copy)}</p></div>${button(esc(c.next.label),c.next.action,'primary')}</section>
    ${examDocket(c,exams[0],exams.length)}
@@ -214,7 +214,7 @@ export function libraryView(c){
   return `<section class="library-collection" aria-labelledby="collection-${subject}"><div class="collection-heading"><div class="collection-title"><h2 id="collection-${subject}">${folderMark()} ${SUBJECTS[subject].name}</h2><p>Cambridge ${subject}</p></div><span class="collection-count">${records.length} ${records.length===1?'paper':'papers'} <span aria-hidden="true">/</span> ${count} ${count===1?'attempt':'attempts'}</span></div><div class="document-library">${columns}${records.map(recordView).join('')}</div></section>`;
  }).join('')+`<p class="library-footnote">Each paper keeps its own documents and attempt history. Partial attempts are excluded from the best full-paper score.</p>`:
  `<section class="library-collection"><div class="collection-heading"><div class="collection-title"><h2>${folderMark()} Paper library</h2></div></div><div class="library-onboarding"><div><h3>${filtering?'No papers match these filters':'Your first paper belongs here'}</h3><p>${filtering?'Clear filters or choose another subject to widen the search.':'Upload a question paper and mark scheme, then record your attempt. Every retry stays separate.'}</p>${filtering?button('Clear filters','reset-library'):button(icon('upload')+' Upload your first paper','log','primary')}<div class="supported-files"><span>Question paper</span><span>Mark scheme</span><span>Your working</span></div></div></div></section>`;
- return heading('Past papers.','Your documents, attempts and working, in one library.',`<div class="button-row">${button('Paper history','history','quiet')}${button(icon('upload')+' Upload & log paper','log','primary')}</div>`)+filters()+searchForm+summary+`<div class="academic-library">${library}</div>`;
+ return heading('Saved attempts','Review your scores, working and uploaded papers.',`<div class="button-row">${button('Paper history','history','quiet')}${button(icon('upload')+' Upload & log paper','log','primary')}</div>`)+filters()+searchForm+summary+`<div class="academic-library">${library}</div>`;
 }
 
 export function paperAttachmentsView(attempt,c){

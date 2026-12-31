@@ -193,7 +193,7 @@ export function catalogueView(c){
    (!filters.indexed||questionCounts.has(code))&&(!filters.attempted||attempts.has(code))&&
    (!search||[code,p.questionUrl.split("/").pop(),p.schemeUrl.split("/").pop(),p.label,SUBJECTS[p.subject].name,SERIES[p.series],p.year].join(' ').toLowerCase().includes(search));
  }).sort((a,b)=>(filters.sort==='oldest'?1:-1)*(a.year-b.year||a.series.localeCompare(b.series))||subjects.indexOf(a.subject)-subjects.indexOf(b.subject)||a.paper.localeCompare(b.paper));
- const size=25, pageCount=Math.max(1,Math.ceil(papers.length/size)),page=Math.min(state.cataloguePage||1,pageCount);
+ const size=compact?8:15, pageCount=Math.max(1,Math.ceil(papers.length/size)),page=Math.min(state.cataloguePage||1,pageCount);
  const options=(label,items)=>[['',label],...items];
  const choices=field=>[...new Set(paperCatalogue.map(field).filter(Boolean))].sort();
  return '<section class="panel resource-panel paper-shelf"><div class="section-heading"><h2>Find a paper</h2><small>'+paperCatalogue.length.toLocaleString('en-US')+' paired papers · '+catalogQuestions.length.toLocaleString('en-US')+' indexed questions</small></div><div class="subject-switch" role="group" aria-label="Browse by subject">'+
@@ -212,7 +212,7 @@ export function catalogueView(c){
   '<label class="checkbox"><input type="checkbox" name="attempted" '+(filters.attempted?'checked':'')+'> Attempted only</label></div></details>'+
   '<label class="checkbox"><input type="checkbox" name="indexed" '+(filters.indexed?'checked':'')+'> With practice questions</label>'+
   '<button class="btn primary">Filter papers</button>'+button('Clear filters','catalogue-reset','quiet')+'</form>'+(compact?'</details>':'')+
-  '<div class="section-heading"><p>'+(papers.length?'Showing '+((page-1)*size+1)+'–'+Math.min(page*size,papers.length)+' of '+papers.length+' papers':'No papers match these filters.')+'</p>'+
+  '<div class="section-heading paper-results" tabindex="-1"><p>'+(papers.length?'Showing '+((page-1)*size+1)+'–'+Math.min(page*size,papers.length)+' of '+papers.length+' papers':'No papers match these filters.')+'</p>'+
   '<div class="button-row">'+button('Previous','catalogue-page','quiet','data-step="-1" '+(page<=1?'disabled':''))+
   button('Next','catalogue-page','quiet','data-step="1" '+(page>=pageCount?'disabled':''))+'</div></div>'+
   '<div class="table-wrap"><table><thead><tr><th>Paper &amp; session</th><th>Resources</th><th>History</th><th>Practice</th></tr></thead><tbody>'+
@@ -222,7 +222,7 @@ export function catalogueView(c){
    return '<tr><td><strong>'+esc(SUBJECTS[p.subject].name+' · Paper '+p.paper[0]+' · Variant '+p.paper[1])+'</strong><small>'+esc(p.label)+'</small><strong class="paper-session">'+SERIES[p.series]+' '+p.year+'</strong><small>'+esc(code)+' · '+p.level+' · '+p.max+' marks</small></td>'+
     '<td><div class="catalogue-files">'+links+button('Read','read-paper','quiet','data-paper="'+esc(code)+'" aria-label="Read '+esc(code)+'"')+'</div></td>'+
     '<td>'+(logged.length?logged.length+(logged.length===1?' attempt':' attempts'):'Untried')+(scores.length?'<small>Best '+pct(Math.max(...scores))+'</small>':'')+'</td><td><div class="paper-actions">'+ (questionCounts.has(code)?button(questionCounts.get(code)+' questions','catalogue-questions','quiet','data-paper="'+esc(code)+'" data-syllabus="'+p.subject+'" aria-label="Questions for '+esc(code)+'"'):'')+(p.canLog?button('Log','catalogue-log','quiet','data-paper="'+esc(code)+'" aria-label="Log '+code+'"'):'')+'</div></td></tr>';
-  }).join('')+'</tbody></table></div></section>'+
+  }).join('')+'</tbody></table></div>'+(pageCount>1?'<div class="button-row catalogue-bottom">'+button('Previous page','catalogue-page','quiet','data-step="-1" '+(page<=1?'disabled':''))+'<span>'+page+' / '+pageCount+'</span>'+button('Next page','catalogue-page','quiet','data-step="1" '+(page>=pageCount?'disabled':''))+'</div>':'')+'</section>'+
   '<section class="panel resource-panel"><h2>Official Cambridge paper collections</h2><div class="button-row">'+subjects.map(code=>'<a class="btn quiet" href="'+officialPapers(code)+'" target="_blank" rel="noopener">'+esc(SUBJECTS[code].name)+'</a>').join('')+'</div></section>';
 }
 
@@ -248,7 +248,7 @@ export function builderView(c,questions,draft){
  const choices=topics.map(t=>'<label><input type="checkbox" name="topics" value="'+esc(t.id)+'" '+(filter.topics?.includes(t.id)?'checked':'')+'>'+esc((filter.subject?'':SUBJECTS[t.subject].name+' / ')+t.title)+'<small>'+counts.get(t.id)+'</small></label>').join('');
  const rows=matches.slice(start,start+size).map(q=>{
   const included=draft.ids.includes(q.id);
-  return '<li><div><strong>'+esc(q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+esc(topicName(q.topic))+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyText(q)+'</small></div>'+
+  return '<li><div><strong>'+esc(/^Question \d+$/.test(q.title)?topicName(q.topic):q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyText(q)+'</small></div>'+
    '<details class="builder-preview"><summary>Preview question</summary><p class="preserve">'+esc(q.prompt)+'</p>'+c.sourcePreview(q,false,esc)+'<details><summary>Show mark scheme</summary>'+(c.sourcePreview(q,true,esc)||'<p>'+esc(q.answer||q.correctOption||'See the source mark scheme.')+'</p>')+'</details><div class="button-row">'+resourceLinks(q).map(([label,href])=>'<a class="btn quiet" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+'</a>').join('')+'</div></details>'+button(included?'Added':'Add question','builder-add','quiet','data-id="'+q.id+'" '+(included?'disabled':''))+'</li>';
  }).join('');
  const compact=globalThis.matchMedia?.('(max-width: 760px)').matches;
@@ -256,20 +256,21 @@ export function builderView(c,questions,draft){
   '<div class="resource-split exam-layout"><section class="panel resource-panel"><div class="draft-jump"><h2>Choose questions</h2>'+button('Your paper ('+selected.length+') ↓','jump-draft','quiet')+'</div><form class="resource-filters" id="builder-filters">'+
   input('Search questions','search',filter.search,'search')+
   select('Subject','subject',[['','All subjects'],...Object.keys(SUBJECTS).map(code=>[code,SUBJECTS[code].name])],filter.subject)+
-  '<details class="chapter-bank" '+(compact?'':'open')+'><summary>Chapters · <span>'+(filter.topics?.length?filter.topics.length+' selected':'All chapters')+'</span></summary><input type="search" aria-label="Search chapters" placeholder="Search chapters"><div>'+choices+'</div><p hidden>No matching chapters.</p></details>'+
+  '<details class="chapter-bank"><summary>Chapters · <span>'+(filter.topics?.length?filter.topics.length+' selected':'All chapters')+'</span></summary><input type="search" aria-label="Search chapters" placeholder="Search chapters"><div>'+choices+'</div><p hidden>No matching chapters.</p></details>'+
   '<details class="builder-options" '+(!compact||filter.year||filter.part||filter.difficulty||filter.fresh?'open':'')+'><summary>Paper, year and difficulty</summary><div class="resource-filters">'+
   select('Year','year',[['','All years'],...Array.from(new Set(paperCatalogue.map(p=>String(p.year)))).sort().reverse()],filter.year)+
   select('Paper','part',[['','All papers'],...['1','2','3','4','5','6'].map(n=>[n,'Paper '+n])],filter.part)+
   select('Difficulty','difficulty',[['','All levels'],...difficultyNames.slice(1).map((name,i)=>[String(i+1),(i+1)+' · '+name])],filter.difficulty)+
   '<label class="checkbox"><input type="checkbox" name="fresh" '+(filter.fresh?'checked':'')+'> Unattempted only</label></div></details>'+
-  '<button class="btn primary">Filter questions</button></form>'+(compact?'<details class="filter-fold"><summary>Auto-select questions &amp; difficulty guide</summary>':'')+'<details class="refine"><summary>How difficulty is estimated</summary><p>1 is easiest and 5 is most demanding. We rank questions against other years and variants of the same subject and paper. Written estimates use marks and page count. MCQs use reading length, numerical information and comparison or calculation cues. These are workload estimates, not official ratings or student success rates. Your own questions keep your ratings.</p></details><div class="draw-sizes" role="group" aria-label="Set question count">'+[10,15,25].map((count,i)=>button(['Quick','Standard','Long'][i]+'<small>'+count+' questions</small>','draw-size','quiet','data-count="'+count+'"')).join('')+'</div><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+(compact?'</details>':'')+
+  '<button class="btn primary">Filter questions</button></form>'+
   '<div class="section-heading"><small role="status">'+(matches.length?start+1+'–'+Math.min(start+size,matches.length)+' of ':'')+matches.length+' results</small><div class="button-row">'+
   button('Previous','builder-page','quiet','data-offset="'+(start-size)+'" '+(!start?'disabled':''))+
   button('Next','builder-page','quiet','data-offset="'+(start+size)+'" '+(start+size>=matches.length?'disabled':''))+'</div></div><ul class="resource-list">'+rows+'</ul>'+(rows?'':'<p>No matching questions. Add questions to your bank or change the filters.</p>')+
-  '</section><section class="panel resource-panel"><h2 id="draft-heading" tabindex="-1">Your paper</h2>'+
+  '</section><section class="panel resource-panel"><h2 id="draft-heading" tabindex="-1">Your paper</h2>'+(compact?'<details class="filter-fold"><summary>Draw a random set</summary>':'')+'<details class="refine"><summary>How difficulty is estimated</summary><p>1 is easiest and 5 is most demanding. We rank questions against other years and variants of the same subject and paper. Written estimates use marks and page count. MCQs use reading length, numerical information and comparison or calculation cues. These are workload estimates, not official ratings or student success rates. Your own questions keep your ratings.</p></details><div class="draw-sizes" role="group" aria-label="Set question count">'+[10,15,25].map((count,i)=>button(['Quick','Standard','Long'][i]+'<small>'+count+' questions</small>','draw-size','quiet','data-count="'+count+'"')).join('')+'</div><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+(compact?'</details>':'')+
+
   (selected.length?'<p class="paper-total">'+selected.length+(selected.length===1?' question':' questions')+' · '+selected.reduce((n,q)=>n+Number(q.max),0)+' marks</p>':
-   '<div class="draft-hint"><svg aria-hidden="true" viewBox="0 0 108 90" width="98" height="82"><circle cx="50" cy="45" r="42" fill="#c4e4d9"/><path d="M15 17L63 6l15 63-48 10z" fill="#458984"/><path d="M39 9l49 8-11 64-49-8z" fill="#fffdf6" stroke="#183d50" stroke-width="2"/><path d="M46 24l25 4m-27 8 33 5m-35 6 28 5m-30 6 18 3" stroke="#628495" stroke-width="3"/><path d="M61 70l3-13 31-40 8 7-33 40z" fill="#f8b444" stroke="#173949" stroke-width="2"/><path d="M61 70l4-9 4 4z" fill="#173949"/></svg><p>Add a question or draw a set from your filters. Use the arrows to change the order before printing.</p></div>')+
-  '<form id="builder-save" class="resource-filters">'+input('Paper title','title',draft.title,'text','required maxlength="120"')+
+   '<div class="draft-hint"><p>Add a question or draw a set from your filters. Use the arrows to change the order before printing.</p></div>')+
+  '<div class="draft-actions" '+(selected.length?'':'hidden')+'><form id="builder-save" class="resource-filters">'+input('Paper title','title',draft.title,'text','required maxlength="120"')+
   '<button class="btn" '+(selected.length?'':'disabled')+'>Save paper</button></form><div class="button-row">'+
   button('Download PDF','builder-pdf','primary',selected.length?'':'disabled')+button('Sit this paper','builder-sit','quiet',selected.length?'':'disabled')+
   '</div><p role="status" id="export-status" aria-live="polite"></p><ol class="resource-list">'+selected.map((q,index)=>
@@ -279,7 +280,7 @@ export function builderView(c,questions,draft){
    button('Remove','builder-remove','quiet','data-id="'+q.id+'" aria-label="Remove question '+(index+1)+'"')+'</div></li>').join('')+
   '</ol><div class="button-row">'+
   button('Print paper','builder-print','quiet',selected.length?'':'disabled')+button('Print mark scheme','builder-print-scheme','quiet',selected.length?'':'disabled')+button('New paper','builder-new','quiet')+
-  '</div><h3>Saved papers</h3><ul class="resource-list">'+(c.customPapers||[]).map(p=>
+  '</div></div>'+(c.customPapers?.length?'<h3>Saved papers</h3>':'')+'<ul class="resource-list">'+(c.customPapers||[]).map(p=>
   '<li><div><strong>'+esc(p.title)+'</strong><small>'+p.ids.length+' questions</small></div>'+button('Open','builder-open','quiet','data-id="'+p.id+'"')+'</li>').join('')+'</ul></section></div>';
 }
 
@@ -303,7 +304,7 @@ export function calendarView(c){
  const selectedEntries=byDate.get(selected)||[];
  const monthTotal=[...byDate].filter(([day])=>day.startsWith(month)).flatMap(([,entries])=>entries).reduce((sum,item)=>sum+item.minutes,0);
  const monthName=new Date(month+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
- return heading('Study calendar','See paper attempts, practice, reviews and upcoming plans in one place.',button('Today','calendar-today','quiet'))+filters()+
+ return heading('Study calendar','See paper attempts, practice, reviews and upcoming plans in one place.','<div class="button-row">'+button('Today','calendar-today','quiet')+button('Plan a session','plan-session','primary')+'</div>')+filters()+
  '<div class="resource-split calendar-layout"><section class="panel resource-panel"><div class="section-heading"><div><h2>'+esc(monthName)+'</h2><p>'+mins(monthTotal)+' of recorded study</p></div>'+
  '<div class="button-row">'+button('‹','calendar-month','quiet','data-step="-1" aria-label="Previous month"')+
  button('›','calendar-month','quiet','data-step="1" aria-label="Next month"')+'</div></div>'+
@@ -319,7 +320,7 @@ export function calendarView(c){
    label==='Syllabus'?button('Practise','practise-topic','quiet','data-topic="'+record.id+'"'):'';
   return '<li><div><strong>'+esc(title)+'</strong><small>'+label+(minutes?' · '+mins(minutes):'')+'</small></div>'+actions+'</li>';
  }).join('')+'</ul>':'<p>Nothing planned or recorded for this day.</p>')+
- button('Plan a session','plan-session','primary')+'</section></div>';
+ '<div class="button-row">'+c.link('Study plan','plan')+c.link('Examination plan','exams')+'</div></section></div>';
 }
 export function syllabusPlansView(c,plans){
  const {heading,button,filters,all,esc,date,topicName}=c;

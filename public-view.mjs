@@ -230,7 +230,7 @@ export function landingView(signedIn, dashboard, evidence) {
  <h2>Your own paper,<br><em>ready to print.</em></h2>
  <p>Cambridge AS &amp; A Level past papers, sorted by chapter and paired with mark schemes.</p>
  <div class="film-count"><b>2,962</b> papers &nbsp; · &nbsp; <b>8,210</b> questions &nbsp; · &nbsp; <b>6</b> subjects</div>
- <div class="film-links"><a href="/workspace#papers">Open the library ↓</a><a href="#method">How it works</a></div>
+ <div class="film-links"><a href="/workspace#papers">Open the library ↓</a><a href="#sample-question">Try a question</a></div>
  <small>Scroll to sort the papers ↓</small>
  </div></div>
 </section>
@@ -238,7 +238,7 @@ export function landingView(signedIn, dashboard, evidence) {
  <div><small>PHYSICS &nbsp; / &nbsp; 9702</small><h2>Read the question.<br>Try the maths.<br><span>Check your work.</span></h2>
  <p>Try this short mechanics problem. Choose an answer to see the calculation, then practise with real past papers.</p>
  <a href="/workspace#mcq">Start practising →</a></div>
- <form class="sample-lab">
+ <form class="sample-lab" id="sample-question">
  <header><strong>Physics · AS Level</strong><span>01 / 01</span></header>
  <div><small>Kinematics &nbsp; · &nbsp; 1 mark</small>
  <p>A ball rolls off a 1.8 m high ledge at 4 m/s. How far from the base does it land? Use g = 10 m/s² and ignore air resistance.</p>
@@ -278,7 +278,7 @@ export function landingView(signedIn, dashboard, evidence) {
 
 const accounts = {
   '/login': ['Log in', 'Enter your email and password to continue.'],
-  '/signup': ['Create your account', 'Save papers, study sessions and corrections across devices.'],
+  '/signup': ['Create your account', 'Choose a password with at least 8 characters.'],
   '/forgot-password': ['Reset your password', 'Enter your account email to request a recovery link.'],
   '/reset-password': ['Choose a new password', 'Use at least eight characters.']
 };
@@ -298,6 +298,6 @@ export function accountView(path, esc, message = '', recovery = false) {
     ${forgot ? '' : `<label class="field"><span>${reset ? 'New password' : 'Password'}</span><input type="password" name="password" autocomplete="${signup || reset ? 'new-password' : 'current-password'}" ${signup || reset ? 'minlength="8"' : ''} required></label>`}
     ${reset ? '<label class="field"><span>Confirm password</span><input type="password" name="confirmation" autocomplete="new-password" required minlength="8"></label>' : ''}
     <p class="account-error" role="alert" hidden></p><button class="btn primary" type="submit">${label}</button></form>`}
-    <div class="account-links">${path === '/login' ? '<a href="/forgot-password">Forgot password?</a><a href="/signup">Create an account</a>' : '<a href="/login">Back to log in</a>'}</div>
+    <div class="account-links">${path === '/login' ? '<a href="/forgot-password">Forgot password?</a><a href="/signup">Create an account</a><a href="/workspace">Use locally</a>' : '<a href="/login">Back to log in</a>'}</div>
   </section></div>`, false, false, path);
 }
