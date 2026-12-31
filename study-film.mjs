@@ -95,11 +95,21 @@ function bookRenderer(canvas){
   // Project each label above the far edge of the stack using the shader's camera.
   if(t>.81)labels.forEach((label,i)=>{
    const lane=i-1, x=300*lane,z=-47*lane,y=48;
-   const depth=sin(angle)*x+cos(angle)*z;
-   const zoom=scale/(1-(.948*depth+.318*y)/1550);
-   label.style.left=((1+cx)*width/2+(cos(angle)*x-sin(angle)*z)*zoom)+'px';
-   label.style.top=((1-cy)*height/2-(.948*y-.318*depth+60)*zoom-12)+'px';
-   label.style.setProperty('--label-width',Math.floor(zoom*249)+'px');
+   const heading=(random(i+9)-.5)*.022;
+   // Project both back corners of the last sheet with the same yaw and perspective as WebGL.
+   const corner=side=>{
+    const px=x+side*129*cos(heading)+176*sin(heading);
+    const pz=z+side*129*sin(heading)-176*cos(heading);
+    const depth=sin(angle)*px+cos(angle)*pz;
+    const zoom=scale/(1-(.948*depth+.318*y)/1550);
+    return [(1+cx)*width/2+(cos(angle)*px-sin(angle)*pz)*zoom,
+            (1-cy)*height/2-(.948*y-.318*depth)*zoom];
+   };
+   const [ax,ay]=corner(-1),[bx,by]=corner(1);
+   label.style.left=(ax+bx)/2+'px';
+   label.style.top=(ay+by)/2-Math.max(10,scale*15)+'px';
+   label.style.transform='translate(-50%,-100%) rotate('+Math.atan2(by-ay,bx-ax)+'rad)';
+   label.style.setProperty('--label-width',Math.floor(bx-ax)+'px');
   });
   canvas.parentElement.style.setProperty('--label-opacity',ease((t-.88)/.11));
   index=0;

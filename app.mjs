@@ -1449,6 +1449,13 @@ try{
  if(location.pathname.startsWith('/dashboard')&&[400,401,403].includes(e.status)){
   location.replace('/login');
  }else{
-  $('#app').innerHTML=publicShell(`<div class="folio-width account-layout"><section><h1>Your workspace could not be opened</h1>${store.mode==='cloud'||location.pathname.startsWith('/dashboard')?'<p>Cloud records could not be loaded. Check your connection and retry. The local workspace is separate and will only show work saved on this device.</p>':''}<p>${esc(e.message)}</p><div class="button-row">${button('Try again','reload','primary')}<a class="btn" href="/login">Log in</a><a class="btn" href="/workspace">Open local workspace</a></div></section></div>`);
+  const cloudWorkspace=store.mode==='cloud'||location.pathname.startsWith('/dashboard');
+  document.title='Workspace unavailable · Cambridge Revision';
+  $('#app').innerHTML=publicShell(`<section class="account-form workspace-recovery" aria-labelledby="recovery-title">
+   <h1 id="recovery-title">${cloudWorkspace?'Cloud workspace unavailable':'Local workspace unavailable'}</h1>
+   <p role="alert">${cloudWorkspace?'We couldn’t load your revision records. Check your connection and try again.':'We couldn’t open your saved work. Check that this browser allows site storage and try again.'}</p>
+   ${button('Try again','reload','primary')}
+   ${cloudWorkspace?'<div class="account-links"><a href="/login">Log in again</a><a href="/workspace">Open local workspace</a></div><p class="local-note">The local workspace only shows work saved on this device.</p>':'<div class="account-links"><a href="/login">Log in to your cloud workspace</a></div>'}
+   </section>`,false,false,'/login');
  }
 }

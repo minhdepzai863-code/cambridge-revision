@@ -29,7 +29,9 @@ export async function submitAccount(form, showMessage){
     break;
   }
  }catch(e){
-  error.textContent=e.message||'The account request failed. Please try again.';
+  error.textContent=e instanceof TypeError
+   ? 'We couldn’t reach the account service. Check your connection and try again.'
+   : e.message||'The account request failed. Please try again.';
   error.hidden=false;
  }finally{submit.disabled=false;}
 }

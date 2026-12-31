@@ -42,6 +42,13 @@
 .account-entry .account-links a { font-size:14px; }
 .account-entry .account-links a:hover,.account-entry .folio-footer a:hover { text-decoration:underline; }
 .account-entry .folio-footer { color:var(--muted); align-items:center; border-color:var(--line); }
+.account-entry #main .workspace-recovery {
+ width:min(92%,490px); max-width:none; padding:clamp(20px,4vw,38px);
+ background:var(--study-panel); border:1px solid var(--line); border-radius:20px;
+}
+.account-entry .workspace-recovery h1 { font-size:clamp(28px,3vw,38px); text-wrap:balance; }
+.account-entry .workspace-recovery .primary { width:100%; }
+.account-entry .workspace-recovery .local-note { font-size:14px; margin:12px 0 0; padding-top:16px; border-top:1px solid var(--line); }
 @media(max-width:800px){
   .account-entry .account-aside { display:none; }
   .account-entry .account-layout { grid-template-columns:minmax(0,1fr); }

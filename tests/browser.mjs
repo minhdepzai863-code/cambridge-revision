@@ -212,6 +212,28 @@ test('calendar, syllabus milestones, and weighted grade targets work from the wo
 });
 
 
+test('cloud startup failure keeps retry centred and recovers on the same route',async t=>{
+ const page=await localPage(t);
+ await page.addInitScript(()=>localStorage.setItem('ct-session',JSON.stringify({
+  user:{id:'demo'},access_token:'test',expires_at:Math.floor(Date.now()/1000)+3600
+ })));
+ let offline=true;
+ await page.route('**/rest/v1/**',route=>offline?route.abort():route.fulfill({json:[]}));
+ await page.goto(origin+'/dashboard#settings');
+ const retry=page.getByRole('button',{name:'Try again'});
+ await retry.waitFor();
+ for(const width of [1920,1280,390,320]){
+  await page.setViewportSize({width,height:720});
+  const box=await retry.boundingBox();
+  assert.ok(Math.abs(box.x+box.width/2-width/2)<5&&box.y>200&&box.y<530);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ offline=false;
+ await retry.click();
+ await page.locator('.cr-shell #main').waitFor();
+ assert.ok(page.url().endsWith('/dashboard#settings'));
+});
+
 test('a stale cloud edit is recovered, and a second change blocks applying it',async t=>{
  const page=await localPage(t);
  const second=await localPage(t);
@@ -446,7 +468,7 @@ test('workspace views reflow and navigation stays reachable on small screens',as
  const page=await localPage(t);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- for(const width of [1440,820,390,320]){
+ for(const width of [1920,1440,1280,820,390,320]){
   await page.setViewportSize({width,height:width===1440?1024:width===820?1180:844});
   for(const route of ['home','papers','bank','mcq','builder','practice','syllabus','review','mistakes','analytics','history','overview','saved-papers','calendar','plan','bookmarks','exams','boundaries','calculator','syllabus-plan','settings','profile','log']){
    await page.goto(origin+'/workspace#'+route);

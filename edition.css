@@ -501,7 +501,7 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
 
 .paper-labels{font-synthesis:style;opacity:var(--label-opacity,0);pointer-events:none}
 .paper-labels span{
- position:absolute;transform:translate(-50%,-100%);width:var(--label-width);
+ position:absolute;transform-origin:center bottom;width:var(--label-width);
  text-align:center;color:#dbe5ff;font:italic 450 clamp(12px,1.08vw,19px)/1.22 var(--font-ui);
 }
 .paper-labels small{
@@ -511,4 +511,39 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
 @media(max-width:500px){
  .paper-labels span{font-size:clamp(10px,2.9vw,14px)}
  .paper-labels small{font-size:clamp(8px,2.25vw,11px)}
+}
+
+/* Align navigation and content to a shared reading area on wide monitors. */
+@media(min-width:981px){
+ #app .course-mode {--gutter:max(4vw,calc((100% - 1640px)/2))}
+ #app .course-mode :is(.cr-bar,.course-links-bar,#main){padding-inline:var(--gutter)}
+ #app .course-mode #main .river-banner>div {padding:clamp(26px,2.6vw,44px);width:54%}
+ #app .course-mode #main .river-banner img {width:46%;max-height:100%;clip-path:none}
+ #app .course-mode #main .river-banner {min-height:clamp(245px,18vw,320px)}
+ #app .course-mode #main .river-banner h2 {font:700 clamp(24px,1.8vw,32px)/1.15 var(--font-ui);letter-spacing:-.035em}
+ #app .course-mode #main .river-banner p {font-size:16px;max-width:57ch}
+}
+#app .course-mode #main .river-banner dl {display:flex;gap:12px 32px;flex-wrap:wrap}
+#app .course-mode #main .river-banner dl div {display:flex;gap:8px;border:0;align-items:baseline;flex-wrap:wrap}
+#app .course-mode #main .river-banner dd {margin:0;font-weight:650}
+#app .course-mode #main .river-banner section+section {max-width:440px;margin-top:18px}
+
+@media(min-width:981px){
+ #app .course-mode #main #profile-form {display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+ #app .course-mode #main #profile-form fieldset {margin:0;padding:0;border:0;min-width:0}
+ #app .course-mode #main #profile-form .subject-checks {grid-template-columns:1fr 1fr}
+ #app .course-mode #main #profile-form :is(.button-row,fieldset:nth-child(3)){grid-column:1/-1}
+ #app .course-mode #main #topical-filters {display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}
+ #app .course-mode #main #topical-filters > :is(label,details){grid-column:1/-1;margin:0;min-width:0}
+ #app .course-mode #main #topical-filters > label:has([name=stage],[name=paper]) {grid-column:auto}
+ #app .course-mode #main #topical-filters > .btn {padding-inline:4px;font-size:13px}
+ #app .course-mode #main #builder-filters {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-block:8px}
+ #app .course-mode #main #builder-filters > details{grid-column:1/-1}
+ #app .course-mode #main #builder-filters > .field:has(input[type=search]){grid-column:1}
+ #app .course-mode #main #builder-filters > .primary {grid-area:1/2;height:42px}
+ #app .course-mode #main #topical-filters > label {gap:3px;font-size:13px;line-height:18px}
+ #app .course-mode #main #topical-filters > label :is(select,input){min-height:36px;height:36px;padding:5px 24px 5px 8px;font-size:13px}
+ #app .course-mode #main #builder-filters .chapter-bank>div{max-height:clamp(96px,15vh,220px)}
+ #app .course-mode #main #builder-filters :is(details,.field){margin-block:0}
+ #app .course-mode #main #builder-filters .builder-options .resource-filters{gap:8px;margin-block:6px}
 }
