@@ -8,8 +8,10 @@
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node --test tests/browser.mjs",
-    "check": "node --check app.mjs && node --check entry.mjs && node --check public-view.mjs && node --check account-actions.mjs && node --check paper-journey.mjs && node --check theme.js && node --check store.mjs && node --check backup.mjs && node --check domain.mjs && node --check syllabus.mjs && node --check charts.mjs && node --check workspace-view.mjs && node --check study-view.mjs && node --check revision-tools.mjs && node --check topical-view.mjs && node --check tests/browser.mjs",
-    "build": "node build.mjs"
+    "check": "node --check workspace-ui.mjs && node --check today-view.mjs && node --check app.mjs && node --check entry.mjs && node --check public-view.mjs && node --check account-actions.mjs && node --check paper-journey.mjs && node --check theme.js && node --check store.mjs && node --check backup.mjs && node --check domain.mjs && node --check syllabus.mjs && node --check charts.mjs && node --check workspace-view.mjs && node --check study-view.mjs && node --check revision-tools.mjs && node --check topical-view.mjs && node --check tests/browser.mjs",
+    "build": "node build.mjs",
+    "lint": "npx --yes eslint@9.39.1 --no-config-lookup --rule no-dupe-keys:error --rule no-unreachable:error --rule no-const-assign:error --rule no-dupe-args:error --rule no-dupe-else-if:error --rule no-dupe-class-members:error --rule valid-typeof:error app.mjs workspace-ui.mjs today-view.mjs revision-tools.mjs topical-view.mjs tests/browser.mjs",
+    "typecheck": "npx --yes --package typescript@5.9.3 tsc --allowJs --checkJs --noEmit --target es2022 --module nodenext --skipLibCheck workspace-ui.mjs today-view.mjs"
   },
   "engines": {
     "node": ">=22"

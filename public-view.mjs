@@ -1,13 +1,17 @@
-const book = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 6c-3-3-7-3-10-2v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-7-1-10 2zm0 0v15"/></svg>';
-const appearance = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg>';
+import {themeGlyph} from './theme-glyph.mjs';
+import {notebook,animateWriting} from './handwriting.mjs';
+import {mountFilm} from './study-film.mjs';
+const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#a9c2ff" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#142346" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
+const appearance = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>Cambridge Revision<small>Independent study workspace</small></span></a>`;
 
-const appearanceButton=()=>`<button type="button" class="btn quiet folio-theme" data-action="public-theme" aria-label="Switch light or dark appearance">${appearance}</button>`;
+const appearanceButton=()=>`<button type="button" class="btn quiet folio-theme" data-action="public-theme" aria-label="Switch light or dark appearance">${themeGlyph}</button>`;
 export function publicShell(content, signedIn = false, landing = false, accountPath = '') {
   return `<div class="public-folio${landing?' revision-landing':accountPath?' account-entry':''}"><header class="folio-top"><div class="folio-width">
     ${brand}<nav aria-label="Public navigation">
-    ${landing ? '<a class="folio-nav-detail" href="#method">How it works</a><a class="folio-nav-detail" href="#preview">Features</a><a class="folio-nav-detail" href="#cambridge">For Cambridge</a>' : ''}
-    ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Features</a><a class="folio-compact-link" href="#cambridge">For Cambridge</a>${appearanceButton()}<label><input type="checkbox" data-film-control> Animate walkthrough</label></div></details>`:appearanceButton()}
+    ${landing ? '<a class="folio-nav-detail" href="/workspace#bank">Topical questions</a><a class="folio-nav-detail" href="/workspace#papers">Past papers</a><a class="folio-nav-detail" href="/workspace#builder">Exam builder</a><a class="folio-nav-detail" href="#method">How it works</a>' : ''}
+    ${appearanceButton()}
+    ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Progress</a><a class="folio-compact-link" href="#cambridge">About</a><label><input type="checkbox" data-film-control> Enable animations</label></div></details>`:''}
     ${signedIn ? '<a class="btn primary" href="/dashboard">Open dashboard</a>' : `<a class="btn quiet" href="/login"${accountPath==="/login"?' aria-current="page"':''}>Log in</a><a class="btn primary" href="/signup" data-entry-cta${accountPath==="/signup"?' aria-current="page"':''}>Start revising</a>`}
     </nav></div></header>
     <main id="main" tabindex="-1">${content}</main>
@@ -20,41 +24,34 @@ export const demoQuestions = [
   {number:'1(a)',marks:2,max:2,topic:'Quadratics'},
   {number:'1(b)',marks:2,max:3,topic:'Quadratics'}
 ];
-const demoSteps = ['Upload', 'Mark', 'Correct', 'Review'];
+function featureScene(key){
+ const visuals={
+  bank:'<b>AS Physics · 9702</b><span>1 &nbsp; Physical quantities and units</span><span>2 &nbsp; Kinematics</span><span>3 &nbsp; Dynamics</span><strong>2.1 &nbsp; Equations of motion →</strong>',
+  scheme:'<b>Mark scheme · Kinematics</b><span>Time of flight &nbsp; &nbsp; 0.60 s</span><span>Horizontal distance &nbsp; &nbsp; 2.4 m</span><strong>✓ &nbsp; 2 marks earned</strong>',
+  builder:'<b>Your paper</b><span>01 &nbsp; Kinematics</span><span>02 &nbsp; Forces and motion</span><span>03 &nbsp; Energy</span><strong>↓ &nbsp; Physics practice.pdf</strong>',
+  calendar:'<b>Revision calendar</b><div>'+Array.from({length:21},(_,i)=>'<i>'+ (i+1)+'</i>').join('')+'</div><strong>14 &nbsp; · &nbsp; Retake Physics</strong>'
+ };
+ return '<div class="feature-stage '+key+'" aria-hidden="true"><div>'+visuals[key]+'</div></div>';
+}
 
-function paperWalkthrough({attachments, marks}) {
-  const questionMark = '<span class="demo-question-mark"><strong>Q1(b)</strong><span>1 mark lost</span></span>';
-  const markedPaper = `<div class="demo-script">
-    <div class="demo-script-question">
-      <div class="demo-script-meta"><span>Pure Mathematics 1</span><span>Question 1(b)</span></div>
-      <p>Find the real roots of</p>
-      <div class="demo-script-equation">3<var>x</var>⁴ − 12<var>x</var>² − 15 = 0</div>
-    </div>
-    <div class="demo-script-margin">
-      <span>Sample mark</span><strong>2<small> / 3</small></strong>
-      <button type="button" class="text-link" data-demo-mark>See the missed mark <span aria-hidden="true">↗</span></button>
-    </div>
-  </div>`;
+const demoSteps = ['Simplify','Factorise','Correct','Check'];
+function paperWalkthrough() {
   const scenes = [
-    ['Attach the source files', 'Keep the paper, mark scheme and your working together.', `${markedPaper}${attachments}`],
-    ['See where the mark went', 'This sample covers two questions from the paper.', `<div class="demo-score"><strong>4 / 5</strong><span>Marks on attempted questions</span></div>${marks}`],
-    ['Write the correction', 'Give the lost mark a topic and a reason you can revisit.', `
-      ${questionMark}<dl class="demo-record"><div><dt>Topic</dt><dd>Quadratics</dd></div><div><dt>Missed step</dt><dd>I wrote only the positive root.</dd></div><div><dt>Correction</dt><dd>If <var>x</var>² = 5, take both roots: −√5 and √5.</dd></div></dl>`],
-    ['Retry from memory', 'Open the correction when you are ready to check your working.', `
-      ${questionMark}<div class="demo-retry"><p>Find both real roots of <span>3<var>x</var>⁴ − 12<var>x</var>² − 15 = 0.</span></p><details><summary>Reveal correction</summary><p><var>x</var> = −√5 or √5</p></details></div>`]
+    ['Make the coefficient 1','Divide every term by 3. The roots stay the same.',notebook('start')],
+    ['Find the two factors','A real number squared cannot equal −1.',notebook('factor')],
+    ['Recover the missing root','Both signs give 5 when squared. Writing only the positive root loses a mark.',notebook('fix')],
+    ['Substitute both answers','Both roots satisfy the original equation.',notebook('review')]
   ];
   return `<section class="landing-walkthrough paper-walkthrough" id="features" aria-label="Past-paper walkthrough">
-    <header class="demo-mast" id="method">
-      <div><span class="paper-reference">9709/11/M/J/24</span><p>Mathematics, May/June 2024</p></div>
-      <button type="button" class="btn quiet demo-play" data-demo-play>Play walkthrough</button>
+    <header class="demo-mast">
+      <strong>Mathematics · Paper 11</strong><span>May/June 2024</span>
     </header>
     <div class="demo-rail" role="tablist" aria-label="Paper walkthrough steps">${demoSteps.map((label,i)=>`<button type="button" role="tab" id="demo-step-${i}" aria-controls="demo-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span aria-hidden="true">0${i+1}</span>${label}</button>`).join('')}</div>
     <div class="demo-scenes">
       ${scenes.map(([title, description, scene], index)=>`<section class="demo-scene" role="tabpanel" id="demo-panel-${index}" aria-labelledby="demo-step-${index}" tabindex="0"${index?' hidden':''}>
-        <h2>${title}</h2><p>${description}</p><div class="demo-evidence">${scene}</div>
+        <h3>${title}</h3><p>${description}</p><div class="demo-evidence">${scene}</div>
       </section>`).join('')}
     </div>
-    <footer class="demo-colophon">Example attempt, Cambridge International 9709/11</footer>
   </section>`;
 }
 
@@ -104,7 +101,6 @@ export function initPaperWalkthrough(root) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const tour = landing.querySelector('.paper-walkthrough');
   const control = landing.querySelector('[data-film-control]');
-  const play = tour.querySelector('[data-demo-play]');
   const dashboard = landing.querySelector('.landing-progress-detail');
   dashboard?.querySelector('summary').addEventListener('click',event=>{
     if(!event.detail||dashboard.open)return;
@@ -113,36 +109,47 @@ export function initPaperWalkthrough(root) {
       dashboard.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
     });
   },{signal});
-  const progressHeading = landing.querySelector('#progress-story');
-  const reveal = progressHeading && !reduced.matches && typeof IntersectionObserver === 'function'
-    ? new IntersectionObserver(entries => {
-        if (!entries.some(entry=>entry.isIntersecting)) return;
-        progressHeading.classList.add('progress-reveal');
-        reveal.disconnect();
-      }, {threshold:.6}) : null;
-  if (reveal) reveal.observe(progressHeading);
+
   let active = 0;
   let timer;
   let playing = false;
   let motion = !reduced.matches;
-  let fromPlayback = false;
+  let fromPlayback = false, automatic = true, visible = false;
 
+
+  const request = mountFilm(landing,signal,()=>motion&&!reduced.matches);
+  function refresh(){
+    landing.classList.toggle('still',!motion||reduced.matches);
+    request?.();
+  }
+  refresh();
+  const sample=landing.querySelector('.sample-lab');
+  sample.addEventListener('submit',event=>{
+    event.preventDefault();
+    const correct=new FormData(sample).get('range')==='2.4';
+    sample.querySelector('output').textContent=correct?'Correct! 2.4 m':'The ball travels 2.4 m in 0.6 s.';
+    sample.classList.add('solved');
+    animateWriting(sample.querySelector('.ink-page'),()=>motion&&!reduced.matches);
+  },{signal});
+  sample.addEventListener('change',()=>{
+    sample.classList.remove('solved');
+    sample.querySelector('output').textContent='';
+  },{signal});
   const select = bindPreviewTabs(tour, index => {
     active = index;
-    if (!fromPlayback) stop();
+    animateWriting(tour.querySelector('#demo-panel-'+index+' .ink-page'),()=>motion&&!reduced.matches);
+    if (!fromPlayback) { automatic = false; stop(); }
   }, () => motion);
-  tour.querySelector('[data-demo-mark]')?.addEventListener('click',event=>{
-    select(2,{focus:true,motion:event.detail>0});
-  },{signal});
+
 
   function stop() {
     clearTimeout(timer);
     playing = false;
-    play.textContent = 'Play walkthrough';
   }
 
   function advance() {
     if (active === demoSteps.length - 1) {
+      automatic = false;
       stop();
       return;
     }
@@ -151,33 +158,52 @@ export function initPaperWalkthrough(root) {
       select(active + 1, {motion:true});
       fromPlayback = false;
       advance();
-    }, active === 0 ? 3000 : 3800);
+    }, active === 0 ? 5100 : 6500);
   }
 
-  play.addEventListener('click', () => {
-    if (playing) {
-      stop();
-      return;
+  const appear=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      entry.target.classList.add('on-stage');
+      appear.unobserve(entry.target);
     }
-    if (active === demoSteps.length - 1) select(0, {motion:true});
-    playing = true;
-    play.textContent = 'Pause walkthrough';
-    advance();
-  }, {signal});
+  },{threshold:.22});
 
+  landing.querySelectorAll('.study-tour article, .retake-chart').forEach(el=>appear.observe(el));
+  signal.addEventListener('abort',()=>{appear.disconnect();watch.disconnect();landing.querySelectorAll('.ink-page').forEach(page=>page.stopPen?.())});
+  function startPlayback() {
+    if (playing) return;
+    if (active === demoSteps.length - 1) select(0, {motion:true});
+    else animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
+    playing = true;
+    advance();
+  }
+  function syncPlayback() {
+    if (!visible || document.hidden || !motion || reduced.matches) {
+      if (playing) {
+        stop();
+        tour.querySelector('.demo-scene:not([hidden]) .ink-page')?.stopPen?.();
+      }
+    } else if (automatic) startPlayback();
+  }
+  const watch = new IntersectionObserver(([entry])=>{
+    visible = entry.intersectionRatio >= .3;
+    if (visible) tour.classList.add('on-stage');
+    syncPlayback();
+  }, {threshold:.3});
+  watch.observe(tour);
   control.checked = motion;
-  control.addEventListener('change', () => { motion = control.checked; }, {signal});
-  reduced.addEventListener('change', () => { motion = control.checked = !reduced.matches; stop(); }, {signal});
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, {signal});
-  tour.addEventListener('focusin', event => {
-    if (event.target !== play && playing) stop();
-  }, {signal});
+  control.addEventListener('change', () => { motion = control.checked; refresh(); syncPlayback(); }, {signal});
+  reduced.addEventListener('change', () => { motion = control.checked = !reduced.matches; refresh(); syncPlayback(); }, {signal});
+  document.addEventListener('visibilitychange', syncPlayback, {signal});
+  tour.addEventListener('focusin', () => { automatic = false; stop(); }, {signal});
   landing.querySelectorAll('.folio-compact-link').forEach(link=>link.addEventListener('click',()=>{
     link.closest('details').open = false;
   },{signal}));
   return () => {
-    reveal?.disconnect();
+
     stop();
+
     lifetime.abort();
   };
 }
@@ -185,33 +211,73 @@ export function initPaperWalkthrough(root) {
 export function landingView(signedIn, dashboard, evidence) {
   const start = signedIn ? '/dashboard' : '/signup';
   const action = signedIn ? 'Open dashboard' : 'Start revising';
-  return publicShell(`<section class="landing-stage" aria-labelledby="landing-headline">
-    <div class="folio-width landing-desk">
-      <div class="desk-intro">
-        <h1 id="landing-headline">Make lost marks useful.</h1>
-        <p>Track Cambridge AS &amp; A Level papers, scores and corrections.</p>
-        <div class="folio-actions"><a class="btn primary" href="${start}" data-entry-cta>${action}</a><a class="btn hero-tour-link" href="#features">See how it works</a></div>
-      </div>
-      ${paperWalkthrough(evidence)}
-    </div>
+  const stories = [
+    ['bank','01 / Topical questions','Choose a chapter.','Choose a Physics topic and paper to see the original exam questions.','Practise by topic'],
+    ['scheme','02 / Mark schemes','Check each mark.','Compare your working with the published scheme. See which steps earned marks before moving on.','Open topical questions'],
+    ['builder','03 / Exam builder','Set your own paper.','Pick individual questions or draw a set by difficulty. Change their order and download a single printable PDF.','Build an exam'],
+    ['calendar','04 / Revision calendar','Plan the next attempt.','Put a retake on your calendar and see how it fits around your other subjects.','Open the calendar']
+  ];
+  return publicShell(`<section class="film-track" data-scene="0" aria-label="Cambridge past paper library">
+ <div class="film-frame"><canvas aria-hidden="true"></canvas><div class="flakes" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${i*47%101}%;width:${i%4+1}px;height:${i%4+1}px;opacity:${.25+i%6*.11};animation-duration:${16+i%13}s;animation-delay:-${(i*73)%39}s"></i>`).join('')}</div>
+ <div class="paper-labels" aria-hidden="true">
+   <span><small>A Level · 9702</small>Physics</span>
+   <span><small>A Level · 9709</small>Mathematics</span>
+   <span><small>A Level · 9618</small>Computer Science</span>
+ </div>
+ <div class="film-copy">
+ <h1 id="landing-headline">Before the exam,<br><em>find the right paper.</em></h1>
+ <h2>Thousands of questions.<br><em>One topic at a time.</em></h2>
+ <h2>Your own paper,<br><em>ready to print.</em></h2>
+ <p>Cambridge AS &amp; A Level past papers, sorted by chapter and paired with mark schemes.</p>
+ <div class="film-count"><b>2,962</b> papers &nbsp; · &nbsp; <b>8,210</b> questions &nbsp; · &nbsp; <b>6</b> subjects</div>
+ <div class="film-links"><a href="/workspace#papers">Open the library ↓</a><a href="#method">How it works</a></div>
+ <small>Scroll to sort the papers ↓</small>
+ </div></div>
+</section>
+<section class="lesson"><div>
+ <div><small>PHYSICS &nbsp; / &nbsp; 9702</small><h2>Read the question.<br>Try the maths.<br><span>Check your work.</span></h2>
+ <p>Try this short mechanics problem. Choose an answer to see the calculation, then practise with real past papers.</p>
+ <a href="/workspace#mcq">Start practising →</a></div>
+ <form class="sample-lab">
+ <header><strong>Physics · AS Level</strong><span>01 / 01</span></header>
+ <div><small>Kinematics &nbsp; · &nbsp; 1 mark</small>
+ <p>A ball rolls off a 1.8 m high ledge at 4 m/s. How far from the base does it land? Use g = 10 m/s² and ignore air resistance.</p>
+ <div class="physics-notes"><svg viewBox="0 0 270 200" role="img" aria-label="Horizontal launch from a ledge. Find the horizontal range.">
+ <path d="M8 49H83V169H254 M7 169H83 M69 49v120" stroke="#a5acb8" fill="none"/>
+ <path d="M83 39h67l-8 -4m8 4-8 4" stroke="white" fill="none"/>
+ <circle cx="83" cy="39" r="9" fill="#88aaff"/>
+ <path d="M83 39Q242 39 242 169" fill="none" stroke="#abb9e2" stroke-width="2" stroke-dasharray="4 5"/>
+ <g fill="#fff" font-size="16"><text x="103" y="27">4 m/s</text><text x="10" y="112">1.8 m</text><text x="145" y="191">x = ?</text></g>
+ </svg><div class="physics-work">${notebook("physics")}</div></div>
+ <div class="answers">${['1.2','2.4','3.6','7.2'].map((n,i)=>`<label><input type="radio" name="range" value="${n}" required>${'ABCD'[i]} &nbsp; ${n} m</label>`).join('')}</div>
+ <footer><output></output><button type="submit">Check answer</button></footer></div></form>
+ </div></section>
+  <section class="study-tour" aria-label="Workspace tour">
+   ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div>${featureScene(key)}</article>`).join('')}
   </section>
   <div class="folio-width landing-content">
+    <section class="tour-wrap" id="method"><div><p class="course-label">05 / Worked example</p><h2>Find the <em>missing root.</em></h2><p>If x² = 5, writing only √5 costs a mark. Follow the working to see why both signs matter.</p></div>${paperWalkthrough()}</section>
     <section class="landing-dashboard-section" id="preview" aria-labelledby="progress-story">
-      <header><h2 id="progress-story"><span>Find</span> <span>the</span> <span>lost</span> <span>mark.</span><br><span>Fix</span> <span>it</span> <span>on</span> <span>the</span> <span>retake.</span></h2><p>In Q1(b), missing the negative root cost one mark. Keep that correction alongside your retake of the same paper.</p></header>
+      <header><p class="course-label">06 / Progress</p><h2 id="progress-story">See your marks <em>climb.</em></h2><p>In this example, four attempts took the score from 52 to 68 out of 75. Review the corrections before you try the paper again.</p></header>
       <div class="landing-trail">
         ${evidence.trail}
         <details class="landing-progress-detail">
-          <summary>See the dashboard preview</summary>
+          <summary>Explore the sample dashboard</summary>
           <figure class="folio-preview landing-dashboard" aria-label="Example marks, score trend and study activity"><figcaption>Example results</figcaption><div class="landing-dashboard-body" inert>${dashboard}</div></figure>
         </details>
       </div>
     </section>
-    <section class="folio-end"><h2>Start with your next paper.</h2><a class="btn primary" href="${start}" data-entry-cta>${action}</a></section>
+  <nav aria-label="Revision tools" class="study-paths">
+    <a href="/workspace#papers"><span><strong>Past papers ↗</strong><small>Find a paper and its mark scheme</small></span></a>
+    <a href="/workspace#bank"><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
+    <a href="/workspace#builder"><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
+  </nav>
+    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><div class="today-preview"><img loading="lazy" src="/assets/study-today.jpg" alt="Today dashboard with subject progress, revision queue and upcoming exam" width="1180" height="730"></div></section>
   </div>`, signedIn, true);
 }
 
 const accounts = {
-  '/login': ['Log in', 'Open your account to continue your revision.'],
+  '/login': ['Log in', 'Enter your email and password to continue.'],
   '/signup': ['Create your account', 'Save papers, study sessions and corrections across devices.'],
   '/forgot-password': ['Reset your password', 'Enter your account email to request a recovery link.'],
   '/reset-password': ['Choose a new password', 'Use at least eight characters.']
@@ -222,9 +288,9 @@ export function accountView(path, esc, message = '', recovery = false) {
   const signup = path === '/signup', forgot = path === '/forgot-password', reset = path === '/reset-password';
   const label = forgot ? 'Send recovery link' : reset ? 'Save new password' : title;
   return publicShell(`<div class="folio-width account-layout"><aside class="account-aside">
-    <div class="folio-mark">${book}</div><h2>Keep your place.</h2>
-    <p>Your papers, marks and revision plans are ready when you return.</p>
-    <ul><li>Paper library</li><li>Study plan</li><li>Review queue</li></ul>
+    <h2>${signup?'Your revision,<br><span>in one place.</span>':'Pick up where<br><span>you left off.</span>'}</h2>
+    <p>Keep your past papers, study plan and corrections together across devices.</p>
+    <img src="/assets/river-cam.svg" alt="" width="800" height="420">
   </aside><section class="account-form"><h1 tabindex="-1">${title}</h1><p>${intro}</p>
     ${message ? `<div class="notice" role="status">${esc(message)}</div>` : ''}
     ${reset && !recovery ? '<p>This recovery link is unavailable. Request a new one to continue.</p><a class="btn primary" href="/forgot-password">Request a new link</a>' :

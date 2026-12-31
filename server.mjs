@@ -37,6 +37,12 @@ http.createServer(async (req, res) => {
   let pathname;
   try {
     pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if(pathname==='/api/paper'){
+      const {default:paper}=await import('./api/paper.mjs');
+      req.query=Object.fromEntries(new URL(req.url,'http://localhost').searchParams);
+      res.status=code=>{res.statusCode=code;return res;};
+      return await paper(req,res);
+    }
     const route = pathname.replace(/\/$/, '') || '/';
     const path = appRoutes.has(route) ? (route==='/'?'/index.html':route+'.html') : pathname;
     const file = resolve(root, '.' + path);
