@@ -665,6 +665,16 @@ test('scroll sorts the papers, the interactive demo marks an answer and motion c
   await page.evaluate(y=>scrollTo({top:innerHeight*y,behavior:'instant'}),offset);
   await page.locator('.film-track[data-scene="'+scene+'"]').waitFor();
  }
+ const labels=page.locator('.paper-labels span');
+ assert.equal(await labels.count(),3);
+ for(const [i,subject] of ['Physics','Mathematics','Computer Science'].entries()){
+  assert.ok((await labels.nth(i).textContent()).includes(subject));
+ }
+ if(!await page.locator('.film-frame.no-model').count()){
+  await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.paper-labels')).opacity)>.9);
+  const rects=await labels.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  assert.ok(rects.every((r,i)=>r.left>=0&&r.right<=898&&(!i||r.left>rects[i-1].right)));
+ }
  await page.locator('.answers label').nth(1).click();
  await page.locator('.sample-lab button').click();
  assert.match(await page.locator('.sample-lab output').innerText(),/Correct/);
@@ -705,7 +715,7 @@ test('course picker, topic explorer, session ink and practice sizes work togethe
  assert.equal(await page.getByLabel('Number of questions').inputValue(),'5');
 });
 
-test('theme toggle and automatic worked example respect manual pause',async t=>{
+test('theme toggle and automatic worked example respect manual step selection',async t=>{
  const page=await localPage(t,{viewport:{width:390,height:844}});
  await page.goto(origin+'/');
  const toggle=page.locator('[data-action=public-theme]');
@@ -714,15 +724,14 @@ test('theme toggle and automatic worked example respect manual pause',async t=>{
  await toggle.click();
  await page.locator('html[data-theme=black]').waitFor();
  await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
- const play=page.locator('[data-demo-play]');
- await page.getByText('Pause walkthrough',{exact:true}).waitFor();
+ assert.equal(await page.locator('[data-demo-play]').count(),0);
  await page.locator('#demo-panel-1').waitFor({timeout:9000});
- await play.click();
- assert.equal(await play.innerText(),'Play walkthrough');
+ await page.getByRole('tab',{name:'Check',exact:true}).click();
+ await page.locator('#demo-panel-3').waitFor();
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.reload();
  await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
- assert.equal(await play.innerText(),'Play walkthrough');
+ await page.locator('#demo-panel-0').waitFor();
 });
 
 test('landing sections share margins and keep the dashboard inside the page',async t=>{
@@ -739,5 +748,24 @@ test('landing sections share margins and keep the dashboard inside the page',asy
    if(width>=1024)assert.ok(Math.abs(left-edges[0][1])<2,sel+' misaligned at '+width);
   }
   assert.equal(await page.locator('.cam-finish').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+ }
+});
+
+test('account screens fit narrow phones and keep account links and theme controls operable',async t=>{
+ const page=await localPage(t,{viewport:{width:320,height:720}});
+ await page.goto(origin+'/login');
+ await page.getByRole('link',{name:'Create an account',exact:true}).click();
+ await page.getByLabel('Password',{exact:true}).waitFor();
+ assert.equal(await page.locator('input[name=password]').getAttribute('autocomplete'),'new-password');
+ await page.getByRole('link',{name:'Back to log in'}).click();
+ await page.locator('[data-action=public-theme]').click();
+ await page.locator('html[data-theme=blue]').waitFor();
+ assert.equal(await page.locator('input[name=password]').getAttribute('autocomplete'),'current-password');
+ await page.getByRole('link',{name:'Forgot password?'}).click();
+ await page.getByRole('button',{name:'Send recovery link'}).waitFor();
+ for(const route of ['login','signup','forgot-password','reset-password']){
+  await page.goto(origin+'/'+route);
+  await page.locator('.account-form').waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route);
  }
 });

@@ -27,12 +27,19 @@ export function renderLanding(signedIn=false) {
   const attachments='<ul class="file-list demo-attachments">'+files.map(([name,role])=>
     `<li class="file-row">${fileIcon}<strong>${name}</strong><span class="pill">${role}</span></li>`
   ).join('')+'</ul>';
-  const scores=[attempts[0],attempts.at(-1)];
+  const first=attempts[0],last=attempts.at(-1);
+  const points=attempts.map(({marks,max},i)=>[34+i*128,188-160*marks/max]);
+  const line=points.map(([x,y])=>x+','+y).join(' ');
   const trail=`<figure class="retake-chart">
-    <figcaption>Mathematics &middot; Paper 11 <small>May/June 2024</small></figcaption>
-    ${scores.map(({marks,max},i)=>`<div class="score-line"><span>${i?'Retake':'First attempt'}</span><strong>${marks}<small> / ${max}</small></strong>
-      <div aria-hidden="true"><i style="width:${100*marks/max}%"></i></div></div>`).join('')}
-    <p><strong>Q1(b) &middot; Quadratics</strong> Remember both roots when solving <var>x</var>&sup2; = 5.</p>
+    <figcaption>Mathematics · Paper 11 <small>May/June 2024</small></figcaption>
+    <div class="gain"><strong>+${last.marks-first.marks}</strong> marks <span>over ${attempts.length} attempts</span></div>
+    <svg viewBox="0 0 452 226" role="img" aria-label="Scores out of 75 by attempt: ${attempts.map(a=>a.marks).join(', ')}">
+      <path d="M12 28H440M12 81H440M12 135H440M12 188H440" fill="none" stroke="currentColor" opacity=".14" stroke-dasharray="3 5"/>
+      <polygon class="gain-area" points="34,188 ${line} 418,188"/>
+      <polyline class="gain-line" points="${line}" fill="none" stroke-width="4" stroke-linejoin="round" pathLength="1"/>
+      ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="6" stroke-width="3"/><text x="${x}" y="${y-15}">${attempts[i].marks}</text><text class="attempt-name" x="${x}" y="214">Try ${i+1}</text>`).join('')}
+    </svg>
+    <p><strong>Q1(b) · Quadratics</strong> Both roots checked &nbsp; x = ±√5</p>
   </figure>`;
   return landingView(signedIn,preview,{attachments,trail,marks:'<ul class="sample-marks">'+demoQuestions.map(q=>`<li><span>Q${esc(q.number)} &middot; ${esc(q.topic)}</span><strong>${q.marks} / ${q.max}</strong></li>`).join('')+'</ul>'});
 }

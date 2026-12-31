@@ -5,6 +5,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const random=i=>Math.abs(sin(i*137.71)*43987.5)%1;
 
 function bookRenderer(canvas){
+ const labels=canvas.parentElement.querySelectorAll('.paper-labels span');
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});
  if(!gl)return;
  const program=gl.createProgram();
@@ -87,8 +88,20 @@ function bookRenderer(canvas){
   const scale=Math.min(width/(phone?960:1310),height/(phone?870:700))*mix(1,.81,rise);
   gl.viewport(0,0,canvas.width,canvas.height);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.uniform4f(camera,2*scale/width,2*scale/height,phone?.03:.27+.12*rise,phone?.30:-.41);
-  gl.uniform1f(yaw,.73-.56*rise+.13*finish);
+  const cx=phone?.03:.27+.12*rise,cy=phone?.30:-.41-.18*finish*Math.min(1,Math.max(0,(1180-width)/230));
+  const angle=.73-.56*rise+.13*finish;
+  gl.uniform4f(camera,2*scale/width,2*scale/height,cx,cy);
+  gl.uniform1f(yaw,angle);
+  // Project each label onto the centre of the top sheet using the shader's camera.
+  if(t>.81)labels.forEach((label,i)=>{
+   const lane=i-1, x=300*lane,z=-47*lane,y=48;
+   const depth=sin(angle)*x+cos(angle)*z;
+   const zoom=scale/(1-(.948*depth+.318*y)/1550);
+   label.style.left=((1+cx)*width/2+(cos(angle)*x-sin(angle)*z)*zoom)+'px';
+   label.style.top=((1-cy)*height/2-(.948*y-.318*depth)*zoom)+'px';
+   label.style.setProperty('--label-width',Math.floor(zoom*249)+'px');
+  });
+  canvas.parentElement.style.setProperty('--label-opacity',ease((t-.88)/.11));
   index=0;
   const base=0;
   // Transform the entire binding and page block together, including the edge lines.
@@ -178,7 +191,7 @@ export function mountFilm(root,signal,enabled){
   raf=0;
   const rect=stage.getBoundingClientRect(),width=canvas.clientWidth,height=canvas.clientHeight;
   if(!width||!height||rect.bottom<0||rect.top>innerHeight)return;
-  const t=enabled()?Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-height))):0;
+  const t=enabled()?Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-height)*1.14)):0;
   const scene=t<.33?0:t<.82?1:2;
   if(last!==scene){
    stage.dataset.scene=String(scene);

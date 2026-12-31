@@ -11,7 +11,7 @@ export function publicShell(content, signedIn = false, landing = false, accountP
     ${brand}<nav aria-label="Public navigation">
     ${landing ? '<a class="folio-nav-detail" href="/workspace#bank">Topical questions</a><a class="folio-nav-detail" href="/workspace#papers">Past papers</a><a class="folio-nav-detail" href="/workspace#builder">Exam builder</a><a class="folio-nav-detail" href="#method">How it works</a>' : ''}
     ${appearanceButton()}
-    ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Progress</a><a class="folio-compact-link" href="#cambridge">About</a><label><input type="checkbox" data-film-control> Animate walkthrough</label></div></details>`:''}
+    ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Progress</a><a class="folio-compact-link" href="#cambridge">About</a><label><input type="checkbox" data-film-control> Enable animations</label></div></details>`:''}
     ${signedIn ? '<a class="btn primary" href="/dashboard">Open dashboard</a>' : `<a class="btn quiet" href="/login"${accountPath==="/login"?' aria-current="page"':''}>Log in</a><a class="btn primary" href="/signup" data-entry-cta${accountPath==="/signup"?' aria-current="page"':''}>Start revising</a>`}
     </nav></div></header>
     <main id="main" tabindex="-1">${content}</main>
@@ -44,8 +44,7 @@ function paperWalkthrough() {
   ];
   return `<section class="landing-walkthrough paper-walkthrough" id="features" aria-label="Past-paper walkthrough">
     <header class="demo-mast">
-      <div><span class="paper-reference">9709/11/M/J/24</span><p>Mathematics, May/June 2024</p></div>
-      <button type="button" class="btn quiet demo-play" data-demo-play>Play walkthrough</button>
+      <strong>Mathematics · Paper 11</strong><span>May/June 2024</span>
     </header>
     <div class="demo-rail" role="tablist" aria-label="Paper walkthrough steps">${demoSteps.map((label,i)=>`<button type="button" role="tab" id="demo-step-${i}" aria-controls="demo-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span aria-hidden="true">0${i+1}</span>${label}</button>`).join('')}</div>
     <div class="demo-scenes">
@@ -102,7 +101,6 @@ export function initPaperWalkthrough(root) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const tour = landing.querySelector('.paper-walkthrough');
   const control = landing.querySelector('[data-film-control]');
-  const play = tour.querySelector('[data-demo-play]');
   const dashboard = landing.querySelector('.landing-progress-detail');
   dashboard?.querySelector('summary').addEventListener('click',event=>{
     if(!event.detail||dashboard.open)return;
@@ -147,7 +145,6 @@ export function initPaperWalkthrough(root) {
   function stop() {
     clearTimeout(timer);
     playing = false;
-    play.textContent = 'Play walkthrough';
   }
 
   function advance() {
@@ -172,14 +169,13 @@ export function initPaperWalkthrough(root) {
     }
   },{threshold:.22});
 
-  landing.querySelectorAll('.study-tour article').forEach(el=>appear.observe(el));
+  landing.querySelectorAll('.study-tour article, .retake-chart').forEach(el=>appear.observe(el));
   signal.addEventListener('abort',()=>{appear.disconnect();watch.disconnect();landing.querySelectorAll('.ink-page').forEach(page=>page.stopPen?.())});
   function startPlayback() {
     if (playing) return;
     if (active === demoSteps.length - 1) select(0, {motion:true});
     else animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
     playing = true;
-    play.textContent = 'Pause walkthrough';
     advance();
   }
   function syncPlayback() {
@@ -196,20 +192,11 @@ export function initPaperWalkthrough(root) {
     syncPlayback();
   }, {threshold:.3});
   watch.observe(tour);
-  play.addEventListener('click', () => {
-    automatic = false;
-    if (playing) {
-      stop();
-      tour.querySelector('.demo-scene:not([hidden]) .ink-page')?.stopPen?.();
-    } else startPlayback();
-  }, {signal});
   control.checked = motion;
   control.addEventListener('change', () => { motion = control.checked; refresh(); syncPlayback(); }, {signal});
   reduced.addEventListener('change', () => { motion = control.checked = !reduced.matches; refresh(); syncPlayback(); }, {signal});
   document.addEventListener('visibilitychange', syncPlayback, {signal});
-  tour.addEventListener('focusin', event => {
-    if (event.target !== play) { automatic = false; stop(); }
-  }, {signal});
+  tour.addEventListener('focusin', () => { automatic = false; stop(); }, {signal});
   landing.querySelectorAll('.folio-compact-link').forEach(link=>link.addEventListener('click',()=>{
     link.closest('details').open = false;
   },{signal}));
@@ -232,6 +219,11 @@ export function landingView(signedIn, dashboard, evidence) {
   ];
   return publicShell(`<section class="film-track" data-scene="0" aria-label="Cambridge past paper library">
  <div class="film-frame"><canvas aria-hidden="true"></canvas><div class="flakes" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${i*47%101}%;width:${i%4+1}px;height:${i%4+1}px;opacity:${.25+i%6*.11};animation-duration:${16+i%13}s;animation-delay:-${(i*73)%39}s"></i>`).join('')}</div>
+ <div class="paper-labels" aria-hidden="true">
+   <span><small>A Level · 9702</small>Physics</span>
+   <span><small>A Level · 9709</small>Mathematics</span>
+   <span><small>A Level · 9618</small>Computer Science</span>
+ </div>
  <div class="film-copy">
  <h1 id="landing-headline">Before the exam,<br><em>find the right paper.</em></h1>
  <h2>Thousands of questions.<br><em>One topic at a time.</em></h2>
@@ -264,9 +256,9 @@ export function landingView(signedIn, dashboard, evidence) {
    ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div>${featureScene(key)}</article>`).join('')}
   </section>
   <div class="folio-width landing-content">
-    <section class="tour-wrap" id="method"><div><p class="course-label">05 / Worked example</p><h2>Where did that <em>mark go?</em></h2><p>One missing root cost a mark in this Maths question. Follow the example, then try it again from memory.</p></div>${paperWalkthrough()}</section>
+    <section class="tour-wrap" id="method"><div><p class="course-label">05 / Worked example</p><h2>Find the <em>missing root.</em></h2><p>If x² = 5, writing only √5 costs a mark. Follow the working to see why both signs matter.</p></div>${paperWalkthrough()}</section>
     <section class="landing-dashboard-section" id="preview" aria-labelledby="progress-story">
-      <header><p class="course-label">06 / Progress</p><h2 id="progress-story">See what <em>changed.</em></h2><p>Compare two attempts at the same paper. In this example, the score rose by 16 marks. Check the correction log to see what to practise next.</p></header>
+      <header><p class="course-label">06 / Progress</p><h2 id="progress-story">See your marks <em>climb.</em></h2><p>In this example, four attempts took the score from 52 to 68 out of 75. Review the corrections before you try the paper again.</p></header>
       <div class="landing-trail">
         ${evidence.trail}
         <details class="landing-progress-detail">
@@ -285,7 +277,7 @@ export function landingView(signedIn, dashboard, evidence) {
 }
 
 const accounts = {
-  '/login': ['Log in', 'Open your account to continue your revision.'],
+  '/login': ['Log in', 'Enter your email and password to continue.'],
   '/signup': ['Create your account', 'Save papers, study sessions and corrections across devices.'],
   '/forgot-password': ['Reset your password', 'Enter your account email to request a recovery link.'],
   '/reset-password': ['Choose a new password', 'Use at least eight characters.']
@@ -296,9 +288,9 @@ export function accountView(path, esc, message = '', recovery = false) {
   const signup = path === '/signup', forgot = path === '/forgot-password', reset = path === '/reset-password';
   const label = forgot ? 'Send recovery link' : reset ? 'Save new password' : title;
   return publicShell(`<div class="folio-width account-layout"><aside class="account-aside">
-    <div class="folio-mark">${book}</div><h2>Keep your place.</h2>
-    <p>Your papers, marks and revision plans are ready when you return.</p>
-    <ul><li>Paper library</li><li>Study plan</li><li>Review queue</li></ul>
+    <h2>${signup?'Your revision,<br><span>in one place.</span>':'Pick up where<br><span>you left off.</span>'}</h2>
+    <p>Keep your past papers, study plan and corrections together across devices.</p>
+    <img src="/assets/river-cam.svg" alt="" width="800" height="420">
   </aside><section class="account-form"><h1 tabindex="-1">${title}</h1><p>${intro}</p>
     ${message ? `<div class="notice" role="status">${esc(message)}</div>` : ''}
     ${reset && !recovery ? '<p>This recovery link is unavailable. Request a new one to continue.</p><a class="btn primary" href="/forgot-password">Request a new link</a>' :
