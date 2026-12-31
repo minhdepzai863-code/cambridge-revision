@@ -127,17 +127,12 @@ function trackWorkspaceTab(){
  sessionStorage.setItem(tabKey(),JSON.stringify(state.tabs));
 }
 function workspaceTabs(){
- const current=state.tabs.findIndex(tab=>tab.route===state.route&&(tab.id||null)===(state.detail||null));
- const picker=current>=0&&state.tabs.length>1?'<div class="tab-picker"><select id="open-tabs" aria-label="Switch open tab">'+
-  state.tabs.map((tab,i)=>'<option value="'+i+'" '+(i===current?'selected':'')+'>'+esc(tab.title)+'</option>').join('')+
-  '</select>'+button(icon('close'),'close-workspace-tab','quiet','data-index="'+current+'" aria-label="Close current tab"')+'</div>':'';
-
- return '<nav class="workspace-tabs" aria-label="Open workspace tabs">'+picker+state.tabs.map((tab,index)=>{
+ return '<details class="drawer-group drawer-tabs"><summary>Open tabs <small>'+state.tabs.length+'</small></summary><nav aria-label="Open workspace tabs">'+state.tabs.map((tab,index)=>{
   const active=tab.route===state.route&&(tab.id||null)===(state.detail||null);
-  return '<div class="workspace-tab" '+(active?'data-current':'')+'>'+
+  return '<div class="drawer-tab" '+(active?'data-current':'')+'>'+
    button(esc(tab.title),'switch-workspace-tab','quiet','data-index="'+index+'" '+(active?'aria-current="page"':''))+
    (state.tabs.length>1?button(icon('close'),'close-workspace-tab','quiet','data-index="'+index+'" aria-label="Close '+esc(tab.title)+' tab"'):'')+'</div>';
- }).join('')+'</nav>';
+ }).join('')+'</nav></details>';
 }
 function shell(content){
  const cloud=store.mode==='cloud';
@@ -165,10 +160,10 @@ function render() {
  if(state.route==='practice'&&state.practice?.timed!==false&&state.practice&&!state.practice.startedAt&&!state.practice.feedback)state.practice.startedAt=Date.now();
  const pages={home,overview,papers,'saved-papers':()=>libraryView(viewContext()),history:historyPage,log:wizard,detail:detailPage,mistakes:mistakesPage,review:reviewPage,analytics:analyticsPage,syllabus:syllabusPage,boundaries:boundariesPage,calculator:calculatorPage,exams:examsPage,bank:bankPage,catalogue:papers,builder:()=>builderView({...viewContext(),customPapers:customPapers(),sourcePreview},[...all('question'),...catalogQuestions],builderDraft()),mcq:mcqPage,practice:practicePage,settings:settingsPage,profile:profilePage,onboarding:onboardingPage,plan:planPage,bookmarks:bookmarksPage,calendar:()=>calendarView({...viewContext(),events:events(),planned:planned(),plans:syllabusPlans().filter(inScope)}),'syllabus-plan':()=>syllabusPlansView(viewContext(),syllabusPlans().filter(inScope))};
  trackWorkspaceTab();
- const tabScroll=$('.workspace-tabs')?.scrollLeft||0;
- const railScroll=$('.cr-rail')?.scrollTop||0;
+ const tabsExpanded=state.menu&&$('.drawer-tabs')?.open;
+ const railScroll=$('.drawer-pages')?.scrollTop||0;
  $('#app').innerHTML=shell((pages[state.route]||home)());
- $('.cr-rail').scrollTop=railScroll;
+ $('.drawer-pages').scrollTop=railScroll;
  mountWorking($('#app'));
  $('.topic-library')?.addEventListener('click',event=>{
   const topic=event.target.closest('[data-library-topic]')?.dataset.libraryTopic;
@@ -226,15 +221,7 @@ function render() {
   updatePool();
  }
 
- const tabStrip=$('.workspace-tabs');
- const currentTab=$('.workspace-tab[data-current]');
- if(tabStrip&&currentTab){
-  tabStrip.scrollLeft=tabScroll;
-  const strip=tabStrip.getBoundingClientRect(),current=currentTab.getBoundingClientRect();
-  if(current.left<strip.left)tabStrip.scrollLeft+=current.left-strip.left;
-  if(current.right>strip.right)tabStrip.scrollLeft+=current.right-strip.right;
- }
-
+ if(tabsExpanded&&$('.drawer-tabs'))$('.drawer-tabs').open=true;
  const shortcuts=$('[data-overview-shortcuts]');
  if(shortcuts)bindPreviewTabs(shortcuts,index=>{state.overviewShortcut=index;});
  document.title=`${titleFor()} · Cambridge Revision`;
@@ -892,8 +879,7 @@ if(a==='switch-workspace-tab'||a==='close-workspace-tab'){
   go(next?.route||'home',next?.id);
  }else{
   render();
-  const picker=$('#open-tabs');
-  (picker?.offsetWidth?picker:$('.workspace-tab[data-current] [data-action="switch-workspace-tab"]'))?.focus();
+  ($('.drawer-tab[data-current] button')||$('#close-navigation'))?.focus();
  }
  return;
 }
@@ -979,7 +965,7 @@ if(a==='review-bookmark'){await saveProfile({bookmarks:bookmarks().map(b=>b.id==
 if(a==='discard-practice'){confirmAction('Clear this unfinished practice set?','Saved practice results remain in History.',async()=>{state.practice=null;savePracticeDraft();closeModal();render();},'Clear draft');return;}
 if(a==='session-details'){const s=get(id);if(s?.kind==='session')modal(esc(s.title||'Practice result'),`<p>${date(s.date)} · ${s.marks}/${s.max} marks · ${mins(s.minutes)}</p><h3>Your working</h3><p class="preserve">${esc(s.working)||'No working recorded.'}</p>`);return;}
 if(a==='set-theme'){window.revisionAppearance.set(el.dataset.themeValue);const choice=el.dataset.themeValue;render();document.querySelector('[data-theme-value="'+choice+'"]')?.focus();}
-else if(a==='toggle-theme'){window.revisionAppearance.set(document.documentElement.dataset.theme==='black'?'blue':'black');render();}
+else if(a==='toggle-theme'){window.revisionAppearance.set(document.documentElement.dataset.theme==='black'?'blue':'black');}
 else if(a==='menu'){state.menu=!state.menu;render();(state.menu?$('#close-navigation'):$('.topbar [data-action="menu"]'))?.focus();}
 else if(a==='log'){if(localStorage.getItem(workspaceKey()))go('log');else newWizard();}
 else if(routeNames.has(a)&&a!=='detail'){closeModal();go(a);}
@@ -1298,11 +1284,6 @@ function calculate(form){
   (source?'<p>'+source+'</p>':'')+(!form.eligible.checked?'<p>Centre confirmation for entry and carry-forward is pending.</p>':'')+'</div>';
 }
 document.addEventListener('change',e=>{const el=e.target;run(async()=>{
-if(el.id==='open-tabs'){
- const tab=state.tabs[Number(el.value)];
- if(tab){go(tab.route,tab.id);$('#open-tabs')?.focus();}
- return;
-}
 if(el.form?.id==='topical-filters'&&['subject','stage','paper','chapter','topic'].includes(el.name)){
  const values={...state.topical,...Object.fromEntries(new FormData(el.form))};
  if(el.name==='subject')Object.assign(values,{chapter:'',topic:'',paper:'',year:'',series:'',variant:'',difficulty:'',paperCode:''});
@@ -1425,13 +1406,13 @@ function syncRoute(){
  $('#main')?.focus({preventScroll:true});
 }
 document.addEventListener('click',event=>{
- const group=event.target.closest('.cr-group > summary')?.parentElement;
+ const group=event.target.closest('.drawer-group[data-group] > summary')?.parentElement;
  if(!group)return;
  if(group.open)collapsedGroups.add(group.dataset.group);
  else collapsedGroups.delete(group.dataset.group);
 });
 window.matchMedia('(min-width: 961px)').addEventListener('change',e=>{
- if(e.matches&&state.menu){state.menu=false;render();$('.cr-resize')?.focus();}
+ if(e.matches&&state.menu){state.menu=false;render();$('.cr-menu')?.focus();}
 });
 document.addEventListener('change',event=>{
  if(event.target.id!=='cr-level')return;

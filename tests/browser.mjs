@@ -170,10 +170,12 @@ test('a custom paper survives refresh and MCQ feedback flows into the review que
  await page.reload();
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.locator('.cr-menu').click();
- await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('combobox',{name:'Switch open tab'}).selectOption({label:'Exam builder'});
+ await page.locator('.drawer-tabs summary').click();
+ await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Exam builder',exact:true}).click();
  await page.getByRole('heading',{name:'Exam builder'}).waitFor();
  await page.locator('.cr-menu').click();
- await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Close current tab'}).click();
+ await page.locator('.drawer-tabs summary').click();
+ await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Close Exam builder tab'}).click();
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.goto(origin+'/workspace#review');
  await page.getByRole('heading',{name:'Scheduled corrections'}).waitFor();
@@ -328,7 +330,8 @@ test('Past papers opens the catalogue, filters paired PDFs, and keeps saved atte
  await page.getByRole('navigation',{name:'Paper tools'}).getByRole('button',{name:/Saved attempts/}).click();
  await page.waitForURL('**/workspace#saved-papers');
  await page.locator('.cr-menu').click();
- await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('combobox',{name:'Switch open tab'}).selectOption({label:'Past papers'});
+ await page.locator('.drawer-tabs summary').click();
+ await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Past papers',exact:true}).click();
  await row.getByRole('button',{name:'Log 9709/12/F/M/25'}).click();
  await page.waitForURL('**/workspace#log');
  await page.getByRole('link',{name:'Mark scheme',exact:true}).waitFor();
@@ -700,4 +703,24 @@ test('course picker, topic explorer, session ink and practice sizes work togethe
  await page.goto(origin+'/workspace#mcq');
  await page.locator('.set-size button[value="5"]').click();
  assert.equal(await page.getByLabel('Number of questions').inputValue(),'5');
+});
+
+test('theme toggle and automatic worked example respect manual pause',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/');
+ const toggle=page.locator('[data-action=public-theme]');
+ await toggle.click();
+ await page.locator('html[data-theme=black]').waitFor();
+ await toggle.click();
+ await page.locator('html[data-theme=blue]').waitFor();
+ await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
+ const play=page.locator('[data-demo-play]');
+ await page.getByText('Pause walkthrough',{exact:true}).waitFor();
+ await page.locator('#demo-panel-1').waitFor({timeout:9000});
+ await play.click();
+ assert.equal(await play.innerText(),'Play walkthrough');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.reload();
+ await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
+ assert.equal(await play.innerText(),'Play walkthrough');
 });

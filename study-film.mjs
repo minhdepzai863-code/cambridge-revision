@@ -34,6 +34,7 @@ function bookRenderer(canvas){
  }`);
  shader(gl.FRAGMENT_SHADER,`
  precision mediump float;
+ uniform float opacity;
  varying vec3 ink;
  varying vec2 coord;
  void main(){
@@ -47,7 +48,7 @@ function bookRenderer(canvas){
    if(row==3.&&coord.x>.12&&coord.x<.53)tone*=.77;
    tone*=.95+.05*sin(coord.x*3.14);
   }
-  gl_FragColor=vec4(ink*tone,1.);
+  gl_FragColor=vec4(ink*tone*opacity,opacity);
  }`);
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -59,14 +60,15 @@ function bookRenderer(canvas){
   gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,44,off*4);
  }
  gl.enable(gl.DEPTH_TEST);
+ const opacity=gl.getUniformLocation(program,'opacity');
  const camera=gl.getUniformLocation(program,'camera'),yaw=gl.getUniformLocation(program,'yaw');
  const data=new Float32Array(600000);
- let index;
+ let index, bookDrop;
  function quad(a,b,c,d,col,u=-1,v=-1,r=-1,s=-1){
   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],i=d[0]-a[0],j=d[1]-a[1],k=d[2]-a[2];
   const nx=y*k-z*j,ny=z*i-x*k,nz=x*j-y*i,len=Math.hypot(nx,ny,nz)||1;
   function vertex(p,U,V){
-   data.set(p,index);index+=3;
+   for (let axis=0;axis<3;axis++) data[index++]=p[axis]-(axis===1?bookDrop:0);
    data[index++]=nx/len;data[index++]=ny/len;data[index++]=nz/len;
    data.set(col,index);index+=3;data[index++]=U;data[index++]=V;
   }
@@ -85,11 +87,14 @@ function bookRenderer(canvas){
   const scale=Math.min(width/(phone?960:1310),height/(phone?870:610))*mix(1,.81,rise);
   gl.viewport(0,0,canvas.width,canvas.height);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.uniform4f(camera,2*scale/width,2*scale/height,phone?.03:.27,phone?.30:-.48);
+  gl.uniform4f(camera,2*scale/width,2*scale/height,phone?.03:.27+.12*rise,phone?.30:-.48);
   gl.uniform1f(yaw,.73-.56*rise+.13*finish);
   index=0;
-  const base=-245*finish;
-  if(finish<.99){
+  const base=0;
+  // Transform the entire binding and page block together, including the edge lines.
+  const exit=ease((t-.46)/.19);
+  bookDrop=125*exit;
+  if(exit<1){
    slab(-352,base-11,-234,704,11,468,leather);
    slab(-23,base-16,-235,46,15,470,leather);
    const top=u=>base+34+27*sin(PI*u)+9*(1-u)-13*Math.exp(-u*35);
@@ -113,35 +118,52 @@ function bookRenderer(canvas){
     quad(p(-6,i/18),p(6,i/18),p(6,(i+1)/18),p(-6,(i+1)/18),gold);
    }
   }
-  // Each leaf has a separate launch, turn, curl and landing. The final positions form three piles.
-  for(let i=0;i<54;i++){
-   const u=ease((t-.022-.31*random(i+4))/.285);
+  const bindingCount=index/11;
+  bookDrop=0;
+  const stack=ease((t-.755)/.19);
+  if(stack>0){
+   for(const lane of [-1,0,1]){
+    for(let j=0;j<24;j++){
+     const offset=random(j+lane*37)*2;
+     slab(lane*300-129+offset,j*1.7*stack,-lane*47-176+offset,258,1.7*stack,352,j%3?[.78,.67,.52]:cream);
+    }
+   }
+  }
+  // High leaves launch first and settle last. Each column has its own flight corridor.
+  for(let i=0;i<12;i++){
+   const lane=i%3-1,row=Math.floor(i/3);
+   const u=ease((t-.022-(11-i)*.018)/.27);
    if(!u)continue;
-   const v=ease((t-.46-.23*random(i+21))/.302);
+   const v=ease((t-.51-i*.021)/.25);
    const air=u*(1-v),side=i%2?1:-1;
-   const dx=mix(164*side,(random(i+8)-.5)*1140,u);
-   const X=mix(dx,(i%3-1)*301,v),Z=mix((random(i+12)-.5)*740*u,(i%3-1)*-47,v);
-   const Y=mix(48+(135+random(i+30)*465)*u,6+Math.floor(i/3)*3.55,v);
-   const roll=air*(random(i+63)-.5)*6.4+side*sin(PI*u)*1.3;
-   const pitch=air*(random(i+10)-.48)*4.1;
-   const heading=air*(random(i+16)-.5)*8+v*(random(i)-.5)*.04;
-   const size=(.98-.18*v)*(1-.22*air);
+   const X=lane*mix(166,300,u)+air*(side*27+32*sin(i*7+5*t));
+   const Z=-lane*47+air*(row-1.5)*42;
+   const Y=mix(83+(54+row*119+24*sin(i*13+6*t))*u,1.2+stack*40.8+row*2,v);
+   const roll=air*(random(i+63)-.5)*.53+side*sin(PI*u)*.47;
+   const pitch=air*(-.38+.11*sin(i+u*PI+6*t));
+   const heading=air*(random(i+16)-.5)*.68+v*(random(i)-.5)*.022;
+   const size=mix(.44*ease(u*2.2),.8,v);
    function point(a,b){
     const x=(a-.5)*322*size,z=(b-.5)*440*size;
-    const y=(sin(a*PI)*(.65-u*.65)*17+sin(PI*(a*1.35+u*1.3)+b*.6)*air*53+v*3*sin(b*PI));
+    const y=sin(PI*(a*1.35+u*1.3+v+t)+b*.6)*air*21+v*.45*sin(b*PI);
     const xx=x*cos(roll)-y*sin(roll),yy=x*sin(roll)+y*cos(roll);
     const zz=z*cos(pitch)+yy*sin(pitch);
     return [X+xx*cos(heading)-zz*sin(heading),Y+yy*cos(pitch)-z*sin(pitch),Z+xx*sin(heading)+zz*cos(heading)];
    }
-   const strips=air>.02?16:3;
+   const strips=36;
    for(let j=0;j<strips;j++){
     const a=j/strips,b=(j+1)/strips;
     quad(point(a,0),point(b,0),point(b,1),point(a,1),cream,a,0,b,1);
    }
-   if(v>.98)slab(X-129,Y-3.53,Z-174,258,3.44,348,[.78,.68,.52]);
   }
   gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,index),gl.DYNAMIC_DRAW);
-  gl.drawArrays(gl.TRIANGLES,0,index/11);
+  if(bindingCount){
+   gl.uniform1f(opacity,1-exit);
+   gl.drawArrays(gl.TRIANGLES,0,bindingCount);
+   gl.clear(gl.DEPTH_BUFFER_BIT);
+  }
+  gl.uniform1f(opacity,1);
+  gl.drawArrays(gl.TRIANGLES,bindingCount,index/11-bindingCount);
  }
  return {render,dispose(){gl.deleteBuffer(buffer);gl.deleteProgram(program)}};
 }
@@ -157,7 +179,7 @@ export function mountFilm(root,signal,enabled){
   const rect=stage.getBoundingClientRect(),width=canvas.clientWidth,height=canvas.clientHeight;
   if(!width||!height||rect.bottom<0||rect.top>innerHeight)return;
   const t=enabled()?Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-height))):0;
-  const scene=t<.33?0:t<.73?1:2;
+  const scene=t<.33?0:t<.82?1:2;
   if(last!==scene){
    stage.dataset.scene=String(scene);
    const link=stage.querySelector('.film-links a');

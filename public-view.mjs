@@ -1,15 +1,17 @@
+import {themeGlyph} from './theme-glyph.mjs';
 import {notebook,animateWriting} from './handwriting.mjs';
 import {mountFilm} from './study-film.mjs';
 const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ffcd71" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#143649" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
-const appearance = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg>';
+const appearance = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>Cambridge Revision<small>Independent study workspace</small></span></a>`;
 
-const appearanceButton=()=>`<button type="button" class="btn quiet folio-theme" data-action="public-theme" aria-label="Switch light or dark appearance">${appearance}</button>`;
+const appearanceButton=()=>`<button type="button" class="btn quiet folio-theme" data-action="public-theme" aria-label="Switch light or dark appearance">${themeGlyph}</button>`;
 export function publicShell(content, signedIn = false, landing = false, accountPath = '') {
   return `<div class="public-folio${landing?' revision-landing':accountPath?' account-entry':''}"><header class="folio-top"><div class="folio-width">
     ${brand}<nav aria-label="Public navigation">
     ${landing ? '<a class="folio-nav-detail" href="/workspace#bank">Topical questions</a><a class="folio-nav-detail" href="/workspace#papers">Past papers</a><a class="folio-nav-detail" href="/workspace#builder">Exam builder</a><a class="folio-nav-detail" href="#method">How it works</a>' : ''}
-    ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Progress</a><a class="folio-compact-link" href="#cambridge">About</a>${appearanceButton()}<label><input type="checkbox" data-film-control> Animate walkthrough</label></div></details>`:appearanceButton()}
+    ${appearanceButton()}
+    ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Progress</a><a class="folio-compact-link" href="#cambridge">About</a><label><input type="checkbox" data-film-control> Animate walkthrough</label></div></details>`:''}
     ${signedIn ? '<a class="btn primary" href="/dashboard">Open dashboard</a>' : `<a class="btn quiet" href="/login"${accountPath==="/login"?' aria-current="page"':''}>Log in</a><a class="btn primary" href="/signup" data-entry-cta${accountPath==="/signup"?' aria-current="page"':''}>Start revising</a>`}
     </nav></div></header>
     <main id="main" tabindex="-1">${content}</main>
@@ -114,7 +116,7 @@ export function initPaperWalkthrough(root) {
   let timer;
   let playing = false;
   let motion = !reduced.matches;
-  let fromPlayback = false;
+  let fromPlayback = false, automatic = true, visible = false;
 
 
   const request = mountFilm(landing,signal,()=>motion&&!reduced.matches);
@@ -138,7 +140,7 @@ export function initPaperWalkthrough(root) {
   const select = bindPreviewTabs(tour, index => {
     active = index;
     animateWriting(tour.querySelector('#demo-panel-'+index+' .ink-page'),()=>motion&&!reduced.matches);
-    if (!fromPlayback) stop();
+    if (!fromPlayback) { automatic = false; stop(); }
   }, () => motion);
 
 
@@ -150,6 +152,7 @@ export function initPaperWalkthrough(root) {
 
   function advance() {
     if (active === demoSteps.length - 1) {
+      automatic = false;
       stop();
       return;
     }
@@ -165,31 +168,47 @@ export function initPaperWalkthrough(root) {
     for(const entry of entries){
       if(!entry.isIntersecting)continue;
       entry.target.classList.add('on-stage');
-      if(entry.target===tour)animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
       appear.unobserve(entry.target);
     }
   },{threshold:.22});
-  appear.observe(tour);
+
   landing.querySelectorAll('.study-tour article').forEach(el=>appear.observe(el));
-  signal.addEventListener('abort',()=>{appear.disconnect();landing.querySelectorAll('.ink-page').forEach(page=>page.stopPen?.())});
-  play.addEventListener('click', () => {
-    if (playing) {
-      stop();
-      return;
-    }
+  signal.addEventListener('abort',()=>{appear.disconnect();watch.disconnect();landing.querySelectorAll('.ink-page').forEach(page=>page.stopPen?.())});
+  function startPlayback() {
+    if (playing) return;
     if (active === demoSteps.length - 1) select(0, {motion:true});
-    animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
+    else animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
     playing = true;
     play.textContent = 'Pause walkthrough';
     advance();
+  }
+  function syncPlayback() {
+    if (!visible || document.hidden || !motion || reduced.matches) {
+      if (playing) {
+        stop();
+        tour.querySelector('.demo-scene:not([hidden]) .ink-page')?.stopPen?.();
+      }
+    } else if (automatic) startPlayback();
+  }
+  const watch = new IntersectionObserver(([entry])=>{
+    visible = entry.intersectionRatio >= .3;
+    if (visible) tour.classList.add('on-stage');
+    syncPlayback();
+  }, {threshold:.3});
+  watch.observe(tour);
+  play.addEventListener('click', () => {
+    automatic = false;
+    if (playing) {
+      stop();
+      tour.querySelector('.demo-scene:not([hidden]) .ink-page')?.stopPen?.();
+    } else startPlayback();
   }, {signal});
-
   control.checked = motion;
-  control.addEventListener('change', () => { motion = control.checked; refresh(); }, {signal});
-  reduced.addEventListener('change', () => { motion = control.checked = !reduced.matches; refresh(); stop(); }, {signal});
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, {signal});
+  control.addEventListener('change', () => { motion = control.checked; refresh(); syncPlayback(); }, {signal});
+  reduced.addEventListener('change', () => { motion = control.checked = !reduced.matches; refresh(); syncPlayback(); }, {signal});
+  document.addEventListener('visibilitychange', syncPlayback, {signal});
   tour.addEventListener('focusin', event => {
-    if (event.target !== play && playing) stop();
+    if (event.target !== play) { automatic = false; stop(); }
   }, {signal});
   landing.querySelectorAll('.folio-compact-link').forEach(link=>link.addEventListener('click',()=>{
     link.closest('details').open = false;
