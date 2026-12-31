@@ -8,13 +8,20 @@
  --study-bg:#191a1d;--study-panel:#24262b;--study-text:#fafbff;--study-muted:#c1c6d1;
  --study-line:#3c404a;--study-blue:#a7bfff;--study-fill:#2a3d62;--study-hover:#30343e;
 }
+/* Soft Slate. The animated book always has a dark background. */
+:root:is([data-theme=blue],[data-theme=white]){
+ --study-bg:#e8ebf0;--study-panel:#f5f6f8;--study-text:#192334;--study-muted:#536174;
+ --study-line:#cdd4df;--study-blue:#365a9c;--study-fill:#cfdaef;--study-cta:#365a9c;
+ --study-on-cta:white;--study-hover:#dce3ef;--study-nav:#dfe4ec;--study-press:#28477f;
+}
+.revision-landing :is(.film-track,.folio-top){--study-cta:#9ab6ff;--study-on-cta:#101b36}
 /* Library and worked example */
 .public-folio.revision-landing .folio-top{position:absolute;inset:0 0 auto;background:transparent;border:0}
 .public-folio.revision-landing .folio-top .folio-width{min-height:70px;width:93%;max-width:1500px}
 .public-folio.revision-landing .folio-top .folio-brand{font:750 clamp(16px,1.6vw,24px)/1 var(--font-ui);letter-spacing:-.04em}
 .public-folio.revision-landing .folio-top .folio-brand small{display:none}
 .public-folio.revision-landing .folio-top nav>a.btn.primary,.film-links a:first-child{background:var(--study-cta);color:var(--study-on-cta);border:none;border-radius:40px}
-.public-folio.revision-landing .folio-top nav>a.btn.primary:hover,.film-links a:first-child:hover{background:#c0d2ff;color:black}
+.public-folio.revision-landing .folio-top nav>a.btn.primary:hover,.film-links a:first-child:hover{background:var(--study-press,#c0d2ff);color:black}
 .film-track{height:300svh;background:#11141b;color:white}
 .still .film-track{height:auto}
 .film-frame{position:sticky;top:0;height:100svh;min-height:540px;display:flex;align-items:center;isolation:isolate}
@@ -36,7 +43,7 @@
 .revision-landing #main .lesson h2{font:750 clamp(33px,4.15vw,64px)/1.06 var(--font-ui);letter-spacing:-.042em;color:white;margin:18px 0}
 .lesson h2 span{color:#ababab}
 .revision-landing #main .lesson>div>div>p{font:400 19px/1.55 var(--font-ui);color:#ccc;margin:22px 0}
-.lesson a,.sample-lab button{background:var(--study-cta);color:#10162b;border:0}
+.lesson a,.sample-lab button{background:var(--study-cta);color:var(--study-on-cta);border:0}
 .lesson a:hover,.sample-lab button:hover{background:#bdceff;color:black}
 .sample-lab{background:var(--study-panel);border:1px solid #454545;border-radius:22px;min-width:0;overflow:hidden}
 .sample-lab header,.sample-lab footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -126,9 +133,7 @@
  .course-brand{font-size:16px}
 }
 
-:root[data-theme=blue] #app .cr-shell.course-mode{--ground:var(--study-bg);--ink:#25291f;--surface:white;--action:#20231f;--line:#e4e5e3;--hover:#eee;--selection:#e4ecff;--muted:#575b63;--desk-ink:var(--ink);--desk-ground:var(--ground);--desk-rule:var(--line);--desk-muted:var(--muted)}
 :root[data-theme=blue] #app .course-mode :is(.cr-bar,#main,.cr-content,.workspace-tabs){background:var(--ground);color:var(--ink);border-color:var(--line)}
-:root[data-theme=blue] #app .course-mode :is(.cr-log,#main .btn.primary){background:#212321;color:#fff}
 :root[data-theme=blue] #app .course-mode #main .draft-hint{background:#f6f7fa}
 #app .course-mode .chapter-scroll th:first-child{width:auto}
 #app .course-mode .chapter-scroll :is(th,td):not(:first-child){width:52px;text-align:center;padding:6px 3px;white-space:normal}
@@ -379,7 +384,7 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
 :root:not([data-theme=black]) #app .revision-landing #main {
  & :is(.lesson,.study-tour,.tour-wrap){background:var(--study-bg);color:#1c2027;--chapter-ink:#1c2027;--chapter-muted:#505866}
  & .tour-wrap{box-shadow:0 0 0 100vmax var(--study-bg)}
- & :is(.sample-lab,.study-tour article,.paper-walkthrough){background:white;color:#1c2027;border-color:#dce0e8}
+ & :is(.sample-lab,.study-tour article,.paper-walkthrough){background:var(--study-panel);color:var(--study-text);border-color:var(--study-line)}
  & :is(.lesson,.study-tour article,.tour-wrap) :is(h2,h3,.paper-reference,.sample-lab p){color:#1c2027}
  & :is(.lesson,.study-tour article,.tour-wrap) :is(p:not(.course-label),h2 span,output){color:#505866!important}
  & :is(.lesson small,.sample-lab header span,.study-tour article a,.study-tour article small,.tour-wrap h2 em,.tour-wrap .course-label,.demo-play){color:#3059b1}
@@ -414,10 +419,10 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
 #app .revision-landing .folio-footer a{color:var(--leaf)}
 #app .revision-landing #main .cam-finish{background:var(--study-panel);border:1px solid var(--study-line);perspective:1200px;gap:0}
 #app .revision-landing #main .cam-finish .btn{background:var(--study-cta);color:var(--study-on-cta);border-radius:30px;padding:14px 24px;font-weight:650}
-#app .revision-landing #main .cam-finish .btn:hover{background:#c0d2ff}
+#app .revision-landing #main .cam-finish .btn:hover{background:var(--study-press,#c0d2ff)}
 .cam-finish .today-preview{position:relative;margin:10% 7% -6% 0;padding:0;transform:rotateY(-8deg) rotateX(6deg) rotateZ(-3deg);transform-style:preserve-3d}
 .today-preview:before{content:"";position:absolute;inset:0;border-radius:15px;background:var(--study-cta);transform:translate3d(3%,-4%,-15px) rotate(6deg)}
-.cam-finish .today-preview img{display:block;width:100%;height:auto;filter:hue-rotate(47deg) saturate(.54);border-radius:14px;box-shadow:0 15px 42px #07132e40}
+.cam-finish .today-preview img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 15px 42px #07132e40}
 @media(min-width:760px){
  #app .revision-landing .film-copy{margin-inline:calc((100% - var(--measure))/2) 0;max-width:min(52vw,805px);margin-top:9vh}
  #app .revision-landing #main .film-copy :is(h1,h2){letter-spacing:-.048em;text-wrap:initial}
@@ -427,7 +432,7 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
  #app .revision-landing #main :is(.tour-wrap,.landing-dashboard-section){align-items:stretch;gap:26px}
  .cam-finish .today-preview{margin:14% 7% -5%;transform:rotate(-3deg)}
 }
-:root:is([data-theme=blue],[data-theme=black]) #app .cr-shell.course-mode{
+:root:is([data-theme=blue],[data-theme=white],[data-theme=black]) #app .cr-shell.course-mode{
  --ground:var(--study-bg);--surface:var(--study-panel);--ink:var(--study-text);--muted:var(--study-muted);--line:var(--study-line);
  --hover:var(--study-hover);--selection:var(--study-fill);--action:var(--study-blue);--desk-ink:var(--ink);--desk-ground:var(--ground);
  --desk-rule:var(--line);--desk-muted:var(--muted);--desk-accent:var(--study-blue)
@@ -439,9 +444,10 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
 #app .revision-landing .today-preview{min-width:0}
 #app .revision-landing .folio-top nav>a.btn.primary{font:650 14px/1.25 var(--font-ui)}
 #app .course-mode .river-banner{--river-sky:var(--study-fill);--river-ink:var(--study-text)}
-#app .course-mode .river-banner img{filter:none;object-fit:contain;object-position:right bottom}
+:root[data-theme=black] #app .course-mode .river-banner{--river-sky:#303f56}
+#app .course-mode .river-banner img{filter:saturate(.88);object-fit:cover;object-position:62% center;clip-path:ellipse(95% 125% at 95% 100%)}
 #app .course-mode #main .river-banner .cr-primary{background:var(--study-cta);color:var(--study-on-cta)}
-#app .course-mode #main .river-banner .cr-primary:hover{background:#c0d2ff}
+#app .course-mode #main .river-banner .cr-primary:hover{background:var(--study-press,#c0d2ff)}
 
 @media(max-width:360px){
  #app .revision-landing #main .film-copy :is(h1,h2){font-size:8.4vw;letter-spacing:-.04em}
@@ -518,7 +524,7 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
  #app .course-mode {--gutter:max(4vw,calc((100% - 1640px)/2))}
  #app .course-mode :is(.cr-bar,.course-links-bar,#main){padding-inline:var(--gutter)}
  #app .course-mode #main .river-banner>div {padding:clamp(26px,2.6vw,44px);width:54%}
- #app .course-mode #main .river-banner img {width:46%;max-height:100%;clip-path:none}
+ #app .course-mode #main .river-banner img {width:46%;max-width:46%;height:100%;max-height:100%}
  #app .course-mode #main .river-banner {min-height:clamp(245px,18vw,320px)}
  #app .course-mode #main .river-banner h2 {font:700 clamp(24px,1.8vw,32px)/1.15 var(--font-ui);letter-spacing:-.035em}
  #app .course-mode #main .river-banner p {font-size:16px;max-width:57ch}
@@ -547,3 +553,24 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
  #app .course-mode #main #builder-filters :is(details,.field){margin-block:0}
  #app .course-mode #main #builder-filters .builder-options .resource-filters{gap:8px;margin-block:6px}
 }
+
+:root:is([data-theme=blue],[data-theme=white]) #app {
+ & .cr-shell.course-mode {--text:var(--ink);--on-action:white;--desk-surface:var(--surface);--desk-gold:var(--action);--desk-gold-ink:white}
+ & .cr-shell.course-mode :is(.cr-bar,.course-links-bar):not(#main), & .account-entry>.folio-top{background:var(--study-nav)}
+ & .course-mode #main .course-entry {background:var(--study-panel);border-color:var(--study-line)}
+ & .course-mode #main .course-meter i {background:var(--study-blue)}
+ & .course-mode #main .river-banner img, & .account-aside img {filter:saturate(.91)}
+ & .course-mode #main .river-banner progress::-webkit-progress-bar {background:#b3c2db}
+ & .course-mode #main .river-banner progress::-webkit-progress-value {background:var(--study-blue)}
+ & .course-mode #main .btn.primary:hover, & .cr-shell.course-mode .cr-log:hover, & .account-entry .btn.primary:hover {background:var(--study-press);color:white}
+ & .revision-landing #main :is(.feature-stage,.demo-rail){background:#e1e6ee}
+ & .revision-landing #main .cam-finish {background:var(--study-fill)}
+ & .today-preview .preview-night {display:none}
+}
+:root:not([data-theme=blue],[data-theme=white]) .today-preview .preview-day {display:none}
+
+@media(max-width:740px){
+ #app .course-mode #main .river-banner img{height:auto;max-width:100%;width:100%;clip-path:ellipse(105% 100% at 77% 100%);object-position:center}
+}
+:root[data-theme=black] #app .course-mode .river-banner img{filter:brightness(.86) saturate(.82)}
+#app .account-entry .account-aside img{aspect-ratio:2/1;object-fit:cover;clip-path:ellipse(110% 100% at 77% 100%)}

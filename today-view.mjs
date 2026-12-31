@@ -73,7 +73,7 @@ export function todayView(c){
     <div><section>${inspector}</section>
     ${session?`<section><strong>${practice} · ${session.answered} of ${session.total} answered</strong>
     <progress aria-label="Questions answered" value="${session.answered}" max="${session.total}"></progress></section>`:''}</div>
-    <img src="/assets/river-cam.svg" alt="">
+    <img src="/assets/river-cam-editorial.jpg" alt="">
   </aside>
   <section class="course-shelf" aria-labelledby="progress-title">
    <div><h2 id="progress-title">Subject progress</h2><div class="course-links">${button('Manage subjects','choose-subject','cr-link')}${c.canAdd?button('+ Add subject','new-subject','add-course'):''}</div></div>

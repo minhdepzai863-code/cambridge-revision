@@ -272,7 +272,7 @@ export function landingView(signedIn, dashboard, evidence) {
     <a href="/workspace#bank"><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
     <a href="/workspace#builder"><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
   </nav>
-    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><div class="today-preview"><img loading="lazy" src="/assets/study-today.jpg" alt="Today dashboard with subject progress, revision queue and upcoming exam" width="1180" height="730"></div></section>
+    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><div class="today-preview"><img class="preview-day" loading="lazy" src="/assets/today-slate.jpg" alt="Today dashboard with subject progress and revision queue" width="1280" height="800"><img class="preview-night" loading="lazy" src="/assets/today-night.jpg" alt="Today dashboard with subject progress and revision queue" width="1280" height="800"></div></section>
   </div>`, signedIn, true);
 }
 
@@ -290,7 +290,7 @@ export function accountView(path, esc, message = '', recovery = false) {
   return publicShell(`<div class="folio-width account-layout"><aside class="account-aside">
     <h2>${signup?'Your revision,<br><span>in one place.</span>':'Pick up where<br><span>you left off.</span>'}</h2>
     <p>Keep your past papers, study plan and corrections together across devices.</p>
-    <img src="/assets/river-cam.svg" alt="" width="800" height="420">
+    <img src="/assets/river-cam-editorial.jpg" alt="" width="800" height="420">
   </aside><section class="account-form"><h1 tabindex="-1">${title}</h1><p>${intro}</p>
     ${message ? `<div class="notice" role="status">${esc(message)}</div>` : ''}
     ${reset && !recovery ? '<p>This recovery link is unavailable. Request a new one to continue.</p><a class="btn primary" href="/forgot-password">Request a new link</a>' :

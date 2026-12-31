@@ -791,3 +791,27 @@ test('account screens fit narrow phones and keep account links and theme control
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route);
  }
 });
+
+test('Soft Slate and dark mode use the curved artwork and matching dashboard previews',async t=>{
+ const page=await localPage(t,{viewport:{width:1280,height:800}});
+ await page.goto(origin+'/workspace#home');
+ for(const [theme,bg,banner,preview] of [
+ ['blue','rgb(232, 235, 240)','rgb(207, 218, 239)','preview-day'],
+ ['white','rgb(232, 235, 240)','rgb(207, 218, 239)','preview-day'],
+ ['black','rgb(25, 26, 29)','rgb(48, 63, 86)','preview-night']
+ ]){
+  await page.evaluate(theme=>window.revisionAppearance.set(theme),theme);
+  await page.waitForFunction(values=>getComputedStyle(document.querySelector('#main')).backgroundColor===values[0]&&getComputedStyle(document.querySelector('.river-banner')).backgroundColor===values[1],[bg,banner]);
+  const art=page.locator('.river-banner img');
+  await page.waitForFunction(()=>document.querySelector('.river-banner img').naturalWidth>0);
+  assert.match(await art.getAttribute('src'),/river-cam-editorial/);
+  assert.match(await art.evaluate(e=>getComputedStyle(e).clipPath),/ellipse/);
+  await page.goto(origin+'/');
+  const image=page.locator('.today-preview .'+preview);
+  await image.scrollIntoViewIfNeeded();
+  await page.waitForFunction(cls=>document.querySelector('.'+cls).naturalWidth>0,preview);
+  assert.ok(await image.isVisible());
+  assert.equal(await page.locator('.today-preview img:visible').count(),1);
+  await page.goto(origin+'/workspace#home');
+ }
+});
