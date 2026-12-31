@@ -92,13 +92,13 @@ function bookRenderer(canvas){
   const angle=.73-.56*rise+.13*finish;
   gl.uniform4f(camera,2*scale/width,2*scale/height,cx,cy);
   gl.uniform1f(yaw,angle);
-  // Project each label onto the centre of the top sheet using the shader's camera.
+  // Project each label above the far edge of the stack using the shader's camera.
   if(t>.81)labels.forEach((label,i)=>{
    const lane=i-1, x=300*lane,z=-47*lane,y=48;
    const depth=sin(angle)*x+cos(angle)*z;
    const zoom=scale/(1-(.948*depth+.318*y)/1550);
    label.style.left=((1+cx)*width/2+(cos(angle)*x-sin(angle)*z)*zoom)+'px';
-   label.style.top=((1-cy)*height/2-(.948*y-.318*depth)*zoom)+'px';
+   label.style.top=((1-cy)*height/2-(.948*y-.318*depth+60)*zoom-12)+'px';
    label.style.setProperty('--label-width',Math.floor(zoom*249)+'px');
   });
   canvas.parentElement.style.setProperty('--label-opacity',ease((t-.88)/.11));
