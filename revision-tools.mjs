@@ -1,3 +1,4 @@
+import {additionalQuestions,bioDemand} from './supplement.mjs';
 import {SUBJECTS,SERIES,COMPONENTS,paperCode,localDate,weightedTotal} from './domain.mjs';
 import {TOPICS,topicsFor} from './syllabus.mjs';
 
@@ -65,14 +66,15 @@ const questionCounts=new Map();
 for(const item of paperCatalogue){
  const {subject,series,year,paper,level}=item;
  const session=series+String(year).slice(-2), ref=paperCode(item);
- const data=questionIndex[subject+'_'+session+'_'+paper];
+ const key=subject+'_'+session+'_'+paper;
+ const data=questionIndex[key]||additionalQuestions[key];
  if(!data)continue;
  data.split(';').forEach((line,i)=>{
   const [page,scheme,value,span,bottom,tag]=line.split(',');
   const n=i+1,id=[subject,session,paper,'q'+n].join('-');
   const isChoice=Boolean(Number(bottom));
   const details={page:Number(page),schemePage:Number(scheme),pages:isChoice?1:Number(span),
-   crop:isChoice?[Number(span),Number(bottom)]:null,paper:ref};
+   autoCrop:isChoice&&subject==='9700'?n:null,crop:isChoice&&subject!=='9700'?[Number(span),Number(bottom)]:null,paper:ref};
   if(curated.has(id)){
    const q=curated.get(id);
    Object.assign(q,details,{max:isChoice?1:Number(value)});
@@ -91,6 +93,10 @@ export const difficultyNames=['','Easy','Moderate','Standard','Challenging','Ver
 export function difficultyText(q){
  return difficultyNames[q.difficulty]?q.difficulty+'/5 · '+difficultyNames[q.difficulty]:'Unrated';
 }
+export function difficultyBadge(q){
+ const tone=['','easy','easy','medium','hard','hard'][q.difficulty];
+ return tone?'<span class="difficulty-band '+tone+'">'+difficultyText(q)+'</span>':'Unrated';
+}
 // Rank against the same syllabus and component, across variants and sessions.
 // Use the middle rank of a tie so identical inputs always get the same band.
 function rateCatalogue(){
@@ -98,7 +104,7 @@ function rateCatalogue(){
  for(const q of catalogQuestions){
   const [subject,session,part,number]=q.id.split('-');
   const cohort=subject+'-'+part[0];
-  const score=q.correctOption?mcqDemand[[subject,session,part].join('_')][Number(number.slice(1))-1]:
+  const score=q.correctOption?(subject==='9700'?bioDemand:mcqDemand)[[subject,session,part].join('_')][Number(number.slice(1))-1]:
    Number(q.max)+Math.min(4,q.pages-1)*0.5;
   if(!groups.has(cohort))groups.set(cohort,[]);
   groups.get(cohort).push({q,score});
@@ -248,7 +254,7 @@ export function builderView(c,questions,draft){
  const choices=topics.map(t=>'<label><input type="checkbox" name="topics" value="'+esc(t.id)+'" '+(filter.topics?.includes(t.id)?'checked':'')+'>'+esc((filter.subject?'':SUBJECTS[t.subject].name+' / ')+t.title)+'<small>'+counts.get(t.id)+'</small></label>').join('');
  const rows=matches.slice(start,start+size).map(q=>{
   const included=draft.ids.includes(q.id);
-  return '<li><div><strong>'+esc(/^Question \d+$/.test(q.title)?topicName(q.topic):q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyText(q)+'</small></div>'+
+  return '<li><div><strong>'+esc(/^Question \d+$/.test(q.title)?topicName(q.topic):q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyBadge(q)+'</small></div>'+
    '<details class="builder-preview"><summary>Preview question</summary><p class="preserve">'+esc(q.prompt)+'</p>'+c.sourcePreview(q,false,esc)+'<details><summary>Show mark scheme</summary>'+(c.sourcePreview(q,true,esc)||'<p>'+esc(q.answer||q.correctOption||'See the source mark scheme.')+'</p>')+'</details><div class="button-row">'+resourceLinks(q).map(([label,href])=>'<a class="btn quiet" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+'</a>').join('')+'</div></details>'+button(included?'Added':'Add question','builder-add','quiet','data-id="'+q.id+'" '+(included?'disabled':''))+'</li>';
  }).join('');
  const compact=globalThis.matchMedia?.('(max-width: 760px)').matches;
@@ -274,7 +280,7 @@ export function builderView(c,questions,draft){
   '<button class="btn" '+(selected.length?'':'disabled')+'>Save paper</button></form><div class="button-row">'+
   button('Download PDF','builder-pdf','primary',selected.length?'':'disabled')+button('Sit this paper','builder-sit','quiet',selected.length?'':'disabled')+
   '</div><p role="status" id="export-status" aria-live="polite"></p><ol class="resource-list">'+selected.map((q,index)=>
-   '<li><div><strong>'+(/^Question \d+$/.test(q.title)?'Question '+(index+1):esc(q.title))+'</strong><small>'+esc(q.reference||topicName(q.topic))+' · '+difficultyText(q)+'</small></div><div class="button-row">'+
+   '<li><div><strong>'+(/^Question \d+$/.test(q.title)?'Question '+(index+1):esc(q.title))+'</strong><small>'+esc(q.reference||topicName(q.topic))+' · '+difficultyBadge(q)+'</small></div><div class="button-row">'+
    button('↑','builder-move','quiet','data-id="'+q.id+'" data-step="-1" aria-label="Move question '+(index+1)+' up" '+(index?'':'disabled'))+
    button('↓','builder-move','quiet','data-id="'+q.id+'" data-step="1" aria-label="Move question '+(index+1)+' down" '+(index===selected.length-1?'disabled':''))+
    button('Remove','builder-remove','quiet','data-id="'+q.id+'" aria-label="Remove question '+(index+1)+'"')+'</div></li>').join('')+

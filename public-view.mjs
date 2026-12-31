@@ -229,7 +229,7 @@ export function landingView(signedIn, dashboard, evidence) {
  <h2>Thousands of questions.<br><em>One topic at a time.</em></h2>
  <h2>Your own paper,<br><em>ready to print.</em></h2>
  <p>Cambridge AS &amp; A Level past papers, sorted by chapter and paired with mark schemes.</p>
- <div class="film-count"><b>2,962</b> papers &nbsp; · &nbsp; <b>8,210</b> questions &nbsp; · &nbsp; <b>6</b> subjects</div>
+ <div class="film-count"><b>2,962</b> papers &nbsp; · &nbsp; <b>9,691</b> questions &nbsp; · &nbsp; <b>6</b> subjects</div>
  <div class="film-links"><a href="/workspace#papers">Open the library ↓</a><a href="#sample-question">Try a question</a></div>
  <small>Scroll to sort the papers ↓</small>
  </div></div>

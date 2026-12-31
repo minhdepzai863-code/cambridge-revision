@@ -1,4 +1,4 @@
-import {getPaper,paperCanvas,pdfEngine} from './paper-pages.mjs';
+import {questionBounds,getPaper,paperCanvas,pdfEngine} from './paper-pages.mjs';
 import previews from './question-previews.mjs';
 import csPreviews from './cs-question-previews.mjs';
 
@@ -43,7 +43,7 @@ async function* originals(q,fileBlob){
   const file=q.questionUrl.split('#')[0].split('/').pop();
   const doc=await getPaper(file);
   for(let i=0;i<q.pages;i++){
-   const [top,bottom]=q.crop||[0,1000];
+   const [top,bottom]=q.autoCrop?await questionBounds(doc,q.page+i,q.autoCrop):q.crop||[0,1000];
    yield await paperCanvas(doc,q.page+i,top,bottom,2.4);
   }
  }else{

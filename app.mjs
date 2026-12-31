@@ -9,7 +9,7 @@ import {store,uid,loadRecords,all,get,save,saveMany,removeMany,upload,openFile,f
 import {lineChart,bars,scatter,gradeBars,boundaryChart} from './charts.mjs';
 import {initPaperWalkthrough,bindPreviewTabs,accountView,publicShell} from './public-view.mjs';
 import {activityCalendar,eventRows,nextStudyTask,studyEvents,studyStreak} from './study-view.mjs';
-import {catalogQuestions,paperCatalogue,catalogueView,builderView,matchingBuilderQuestions,topicQuestionIds,resourceLinks,gradeTarget,shiftMonth,distributeTopics,calendarView,syllabusPlansView} from './revision-tools.mjs';
+import {difficultyBadge,catalogQuestions,paperCatalogue,catalogueView,builderView,matchingBuilderQuestions,topicQuestionIds,resourceLinks,gradeTarget,shiftMonth,distributeTopics,calendarView,syllabusPlansView} from './revision-tools.mjs';
 import {topicalView,sourcePreview,mountWorking} from './topical-view.mjs';
 import {paperJourneyView} from './paper-journey.mjs';
 const $=s=>document.querySelector(s);
@@ -148,6 +148,7 @@ function shell(content){
   due:dueMistakes().length,title:titleFor(),path:workspacePath(),tabs:workspaceTabs()},content);
 }
 let disposeLanding;
+let topicReturn;
 function render() {
  disposeLanding?.();
  disposeLanding=null;
@@ -174,6 +175,10 @@ function render() {
  mountWorking($('#app'));
  $('.topic-library')?.addEventListener('click',event=>{
   const topic=event.target.closest('[data-library-topic]')?.dataset.libraryTopic;
+  if(topic||event.target.closest('[data-action="topical-open"]')){
+   topicReturn={topic,subject:state.topical?.subject||'9702',position:capturePosition(),
+    open:Array.from(document.querySelectorAll('.topic-library details'),node=>node.open)};
+  }
   if(!topic)return;
   const select=$('#topical-filters [name=topic]');
   select.value=topic;
@@ -220,7 +225,7 @@ function render() {
    sample.hidden=Boolean($('#mcq-start [name=shuffle]')?.checked);
    if(first&&sample.dataset.question!==first.id){
     sample.dataset.question=first.id;
-    sample.innerHTML='<summary>Preview · '+esc(first.reference||first.title)+'</summary>'+(sourcePreview(first,false,esc)||'<p>'+esc(first.prompt)+'</p>');
+    sample.innerHTML='<summary>Preview · '+esc(first.reference||first.title)+' '+difficultyBadge(first)+'</summary>'+(sourcePreview(first,false,esc)||'<p>'+esc(first.prompt)+'</p>');
    }
   }
   presets.onclick=e=>{if(e.target.tagName==='BUTTON'){count.value=e.target.value;updatePool()}};
@@ -885,6 +890,22 @@ if(a==='dismiss-conflict'){confirmAction('Dismiss this recovery entry?','The sav
 if(a==='reload'){location.reload();return;}
 if(a==='public-theme'){window.revisionAppearance.set(document.documentElement.dataset.theme==='black'?'blue':'black');return;}
 if(a==='activity-day'){state.activityDate=el.dataset.date;const y=scrollY;render();document.querySelector('[data-date="'+state.activityDate+'"]')?.focus({preventScroll:true});window.scrollTo({top:y,behavior:'instant'});return;}
+if(a==='back-topics'){
+ const subject=state.topical?.subject||'9702';
+ const saved=topicReturn?.subject===subject?topicReturn:null;
+ state.topical={subject,stage:state.topical?.stage||''};
+ state.topicalId=null;
+ state.topicalAnswer=false;
+ render();
+ if(saved){
+  document.querySelectorAll('.topic-library details').forEach((node,i)=>node.open=saved.open[i]??node.open);
+  restorePosition(saved.position);
+  const target=Array.from(document.querySelectorAll('[data-library-topic]')).find(node=>node.dataset.libraryTopic===saved.topic);
+  (target||$('.topic-library header button'))?.focus({preventScroll:true});
+ }else $('.topic-library header button')?.focus();
+ topicReturn=null;
+ return;
+}
 if(a==='topical-reset'){state.topical={subject:state.topical?.subject};state.topicalId=null;state.topicalAnswer=false;render();return;}
 if(a==='topical-clear-paper'){delete state.topical.paperCode;render();return;}
 if(a==='subject-papers'){
@@ -909,6 +930,11 @@ if(a==='topical-shuffle'){
  return;
 }
 if(a==='topical-open'||a==='topical-answer'){
+ const library=$('.topic-library');
+ if(library&&!el.closest('.topic-library')){
+  topicReturn={subject:state.topical?.subject||'9702',position:capturePosition(),
+   open:Array.from(library.querySelectorAll('details'),node=>node.open)};
+ }
  const q=questionById(id);if(!q)return;
  state.topicalAnswer=a==='topical-answer'&&!state.topicalAnswer;state.topicalId=id;
  if(el.closest('.topical-preview, .section-heading'))renderInPlace(el);
@@ -1101,11 +1127,12 @@ function questionLinks(q,showScheme=true){
  return resourceLinks(q).filter(([label])=>showScheme||label==='Question paper').map(([label,href])=>
   '<a class="btn quiet" target="_blank" rel="noopener" href="'+esc(href)+'">'+label+'</a>').join('');
 }
-function mcqQuestions(subject=state.mcqSubject||defaultSubject(),stage=state.mcqStage||'all'){return availableQuestions().filter(q=>q.correctOption&&q.subject===subject&&(stage==='all'||q.level===stage));}
+const mcqPool=()=>[...catalogQuestions,...all('question')].filter(q=>q.correctOption);
+function mcqQuestions(subject=state.mcqSubject||defaultSubject(),stage=state.mcqStage||'all'){return mcqPool().filter(q=>q.correctOption&&q.subject===subject&&(stage==='all'||q.level===stage));}
 function mcqPage(){
- const subjects=[...new Set(availableQuestions().filter(q=>q.correctOption).map(q=>q.subject))];
+ const subjects=[...new Set(mcqPool().filter(q=>q.correctOption).map(q=>q.subject))];
  const stage=state.mcqStage||'all';
- const hasInStage=code=>availableQuestions().some(q=>q.correctOption&&q.subject===code&&(stage==='all'||q.level===stage));
+ const hasInStage=code=>mcqPool().some(q=>q.correctOption&&q.subject===code&&(stage==='all'||q.level===stage));
  const preferred=subjects.includes(state.subject)&&hasInStage(state.subject)?state.subject:subjects.includes(defaultSubject())&&hasInStage(defaultSubject())?defaultSubject():subjects.find(hasInStage)||subjects[0];
  const subject=subjects.includes(state.mcqSubject)?state.mcqSubject:(state.mcqSubject=preferred);
  const questions=mcqQuestions(subject,stage);
@@ -1143,7 +1170,7 @@ function mcqPage(){
  if(p.test)return mcqTestPage(p,q);
  const result=p.feedback;
  return heading('Multiple-choice practice','Question '+(p.index+1)+' of '+p.ids.length+' · '+esc(q.reference||q.title))+
- '<section class="panel resource-panel"><h2>'+esc(q.title)+'</h2><p>'+esc(topicName(q.topic))+'</p>'+
+ '<section class="panel resource-panel"><h2>'+esc(q.title)+'</h2><p>'+esc(topicName(q.topic))+' '+difficultyBadge(q)+'</p>'+
  '<p class="preserve">'+esc(q.prompt)+'</p>'+sourcePreview(q,false,esc)+(result?sourcePreview(q,true,esc):'')+'<div class="button-row">'+questionLinks(q,Boolean(result))+'</div>'+fileList(q.files)+
  (result?'<div class="notice '+(result.choice===result.correct?'success':'warning')+'" role="status">You chose '+result.choice+'. Correct answer '+result.correct+'.'+
   (q.answer?' '+esc(q.answer):'')+'</div>'+button(p.index+1===p.ids.length?'Finish set':'Next question','mcq-continue','primary'):
@@ -1366,6 +1393,7 @@ function calculate(form){
 document.addEventListener('change',e=>{const el=e.target;run(async()=>{
 if(el.form?.id==='topical-filters'&&['subject','stage','paper','chapter','topic'].includes(el.name)){
  const values={...state.topical,...Object.fromEntries(new FormData(el.form))};
+ if(el.name==='subject'||el.name==='stage')topicReturn=null;
  if(el.name==='subject')Object.assign(values,{chapter:'',topic:'',paper:'',year:'',series:'',variant:'',difficulty:'',paperCode:''});
  if(el.name==='stage'||el.name==='paper')Object.assign(values,{chapter:'',topic:'',paperCode:''});
  if(el.name==='chapter')values.topic='';

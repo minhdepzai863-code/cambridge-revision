@@ -23,6 +23,24 @@ export async function paperCanvas(doc,page,top=0,bottom=1000,scale=1.75){
  await pdfPage.render({canvas,viewport,transform:[1,0,0,1,0,-viewport.height*top/1000]}).promise;
  return canvas;
 }
+// Resolve the vertical slice from the printed numbers in the left margin.
+export async function questionBounds(doc,page,number){
+ const pdf=await doc.getPage(page);
+ const view=pdf.getViewport({scale:1});
+ const {items}=await pdf.getTextContent();
+ const markers=[];
+ for(const item of items){
+  const match=item.str?.trim().match(/^(\d{1,2})(?:\s|$)/);
+  if(!match)continue;
+  const [x,y]=view.convertToViewportPoint(item.transform[4],item.transform[5]);
+  if(x<view.width*.04||x>view.width*.13||y<view.height*.04||y>view.height*.94)continue;
+  markers.push({n:Number(match[1]),x,y,top:Math.max(0,Math.floor(1000*(y-1.4*item.height)/view.height))});
+ }
+ const first=markers.filter(m=>m.n===number).sort((a,b)=>a.x-b.x||a.y-b.y)[0];
+ if(!first)return [0,1000];
+ const next=markers.find(m=>m.n===number+1&&m.y>first.y+30&&Math.abs(m.x-first.x)<7);
+ return [first.top,next?.top??1000];
+}
 async function paint(el){
  if(!el.isConnected||el.dataset.started)return;
  el.dataset.started='true';
@@ -34,7 +52,7 @@ async function paint(el){
   const doc=await getPaper(file);
   for(let i=0;i<Number(count);i++){
    if(!el.isConnected)return;
-   const [top,bottom]=crop?crop.split(',').map(Number):[0,1000];
+   const [top,bottom]=el.dataset.number?await questionBounds(doc,Number(page)+i,Number(el.dataset.number)):crop?crop.split(',').map(Number):[0,1000];
    const canvas=await paperCanvas(doc,Number(page)+i,top,bottom);
    canvas.style.cssText='width:100%;display:block;background:white;break-inside:avoid';
    canvas.setAttribute('role','img');

@@ -863,3 +863,33 @@ test('pagination retains the footer, nested builder scroll and expanded question
  await panel.getByRole('button',{name:'Previous',exact:true}).click();
  assert.equal(await panel.evaluate(el=>el.scrollTop),150);
 });
+
+test('extended banks restore the chapter and expose all three MCQ courses',async t=>{
+ const page=await localPage(t);
+ page.setDefaultTimeout(4500);
+ await page.goto(origin+'/workspace#bank');
+ const course=page.getByLabel('Switch course');
+ for(const [subject,count] of [['9231',265],['9700',1216]]){
+  await course.selectOption(subject);
+  assert.ok((await page.locator('.topic-library header').innerText()).includes(count+' questions'));
+  const last=page.locator('.topic-library details').last();
+  await last.evaluate(node=>node.open=true);
+  const topic=last.locator('[data-library-topic]').first();
+  await topic.scrollIntoViewIfNeeded();
+  await topic.evaluate(node=>node.addEventListener('click',()=>{
+   window.scrollBeforeTopic=node.closest('.topic-library').scrollTop;
+  },{once:true}));
+  await topic.click();
+  const before=await page.evaluate(()=>window.scrollBeforeTopic);
+  await page.locator('.topical-preview .difficulty-band').waitFor();
+  await page.locator('[data-action=back-topics]').click();
+  assert.equal(await course.inputValue(),subject);
+  assert.ok(await last.evaluate(node=>node.open));
+  assert.ok(Math.abs(await page.locator('.topic-library').evaluate(node=>node.scrollTop)-before)<2);
+ }
+ await page.goto(origin+'/workspace#mcq');
+ for(const [subject,count] of [['9700',1120],['9701',1960],['9702',3840]]){
+  await course.selectOption(subject);
+  assert.ok((await page.locator('#main').innerText()).includes(count+' selectable MCQs'));
+ }
+});
