@@ -75,7 +75,7 @@ function bookRenderer(canvas){
   vertex(a,u,v);vertex(b,r,v);vertex(c,r,s);
   vertex(a,u,v);vertex(c,r,s);vertex(d,u,s);
  }
- const cream=[1,.895,.757],leather=[.068,.18,.114],gold=[.94,.54,.19];
+ const cream=[.94,.965,1],leather=[.105,.215,.52],ribbon=[.38,.54,1];
  function slab(x,y,z,w,h,l,col){
   const a=[x,y,z],b=[x+w,y,z],c=[x+w,y,z+l],d=[x,y,z+l];
   const e=[x,y+h,z],f=[x+w,y+h,z],g=[x+w,y+h,z+l],i=[x,y+h,z+l];
@@ -84,10 +84,10 @@ function bookRenderer(canvas){
  function render(t,width,height){
   const phone=width<760;
   const rise=ease((t-.06)/.48),finish=ease((t-.59)/.41);
-  const scale=Math.min(width/(phone?960:1310),height/(phone?870:610))*mix(1,.81,rise);
+  const scale=Math.min(width/(phone?960:1310),height/(phone?870:700))*mix(1,.81,rise);
   gl.viewport(0,0,canvas.width,canvas.height);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.uniform4f(camera,2*scale/width,2*scale/height,phone?.03:.27+.12*rise,phone?.30:-.48);
+  gl.uniform4f(camera,2*scale/width,2*scale/height,phone?.03:.27+.12*rise,phone?.30:-.41);
   gl.uniform1f(yaw,.73-.56*rise+.13*finish);
   index=0;
   const base=0;
@@ -104,18 +104,18 @@ function bookRenderer(canvas){
      const a=n/48,b=(n+1)/48,A=top(a),B=top(b);
      quad(p(a,-222,A),p(b,-222,B),p(b,222,B),p(a,222,A),cream,a,0,b,1);
      for(const z of [-222,222]){
-      quad(p(a,z,0),p(b,z,0),p(b,z,B),p(a,z,A),[.72,.58,.44]);
+      quad(p(a,z,0),p(b,z,0),p(b,z,B),p(a,z,A),[.65,.7,.81]);
       for(let j=1;j<11;j++){
        const y=A*j/11,h=B*j/11;
-       quad(p(a,z*1.001,y),p(b,z*1.001,h),p(b,z*1.001,h+.55),p(a,z*1.001,y+.55),[.38,.27,.16]);
+       quad(p(a,z*1.001,y),p(b,z*1.001,h),p(b,z*1.001,h+.55),p(a,z*1.001,y+.55),[.29,.35,.47]);
       }
      }
     }
-    for(let j=0;j<30;j++)slab(dir*332,base+j*1.14,-222,dir*(1+random(j)*2),1.15,444,j%3?[.76,.65,.51]:[.62,.49,.35]);
+    for(let j=0;j<30;j++)slab(dir*332,base+j*1.14,-222,dir*(1+random(j)*2),1.15,444,j%3?[.71,.76,.87]:[.52,.59,.73]);
    }
    for(let i=0;i<18;i++){
     const p=(x,u)=>[x,base+34-55*u*u,199+53*u];
-    quad(p(-6,i/18),p(6,i/18),p(6,(i+1)/18),p(-6,(i+1)/18),gold);
+    quad(p(-6,i/18),p(6,i/18),p(6,(i+1)/18),p(-6,(i+1)/18),ribbon);
    }
   }
   const bindingCount=index/11;
@@ -125,7 +125,7 @@ function bookRenderer(canvas){
    for(const lane of [-1,0,1]){
     for(let j=0;j<24;j++){
      const offset=random(j+lane*37)*2;
-     slab(lane*300-129+offset,j*1.7*stack,-lane*47-176+offset,258,1.7*stack,352,j%3?[.78,.67,.52]:cream);
+     slab(lane*300-129+offset,j*1.7*stack,-lane*47-176+offset,258,1.7*stack,352,j%3?[.66,.72,.84]:cream);
     }
    }
   }

@@ -710,9 +710,9 @@ test('theme toggle and automatic worked example respect manual pause',async t=>{
  await page.goto(origin+'/');
  const toggle=page.locator('[data-action=public-theme]');
  await toggle.click();
- await page.locator('html[data-theme=black]').waitFor();
- await toggle.click();
  await page.locator('html[data-theme=blue]').waitFor();
+ await toggle.click();
+ await page.locator('html[data-theme=black]').waitFor();
  await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
  const play=page.locator('[data-demo-play]');
  await page.getByText('Pause walkthrough',{exact:true}).waitFor();
@@ -723,4 +723,21 @@ test('theme toggle and automatic worked example respect manual pause',async t=>{
  await page.reload();
  await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
  assert.equal(await play.innerText(),'Play walkthrough');
+});
+
+test('landing sections share margins and keep the dashboard inside the page',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/');
+ for(const width of [320,390,820,1440,1920]){
+  await page.setViewportSize({width,height:900});
+  const edges=await page.evaluate(()=>['.folio-top .folio-width','.film-copy','.lesson>div','.study-tour article','.tour-wrap','.landing-dashboard-section','.study-paths','.cam-finish'].map(sel=>{
+   const box=document.querySelector(sel).getBoundingClientRect();
+   return [sel,box.left,box.right];
+  }));
+  for(const [sel,left,right] of edges){
+   assert.ok(left>=0 && right<=width+1,sel+' exceeds '+width);
+   if(width>=1024)assert.ok(Math.abs(left-edges[0][1])<2,sel+' misaligned at '+width);
+  }
+  assert.equal(await page.locator('.cam-finish').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+ }
 });

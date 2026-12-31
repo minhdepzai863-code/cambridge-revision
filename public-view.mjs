@@ -1,7 +1,7 @@
 import {themeGlyph} from './theme-glyph.mjs';
 import {notebook,animateWriting} from './handwriting.mjs';
 import {mountFilm} from './study-film.mjs';
-const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#ffcd71" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#143649" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
+const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#a9c2ff" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#142346" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
 const appearance = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>Cambridge Revision<small>Independent study workspace</small></span></a>`;
 
@@ -280,7 +280,7 @@ export function landingView(signedIn, dashboard, evidence) {
     <a href="/workspace#bank"><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
     <a href="/workspace#builder"><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
   </nav>
-    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><img loading="lazy" src="/assets/river-cam.svg" alt="" width="800" height="420"></section>
+    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><div class="today-preview"><img loading="lazy" src="/assets/study-today.jpg" alt="Today dashboard with subject progress, revision queue and upcoming exam" width="1180" height="730"></div></section>
   </div>`, signedIn, true);
 }
 
