@@ -169,8 +169,12 @@ test('a custom paper survives refresh and MCQ feedback flows into the review que
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.reload();
  await page.getByText('You chose A. Correct answer C.').waitFor();
+ await page.locator('.cr-menu').click();
+ await page.locator('.drawer-tabs summary').click();
  await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Exam builder',exact:true}).click();
  await page.getByRole('heading',{name:'Exam builder'}).waitFor();
+ await page.locator('.cr-menu').click();
+ await page.locator('.drawer-tabs summary').click();
  await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Close Exam builder tab'}).click();
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.goto(origin+'/workspace#review');
@@ -325,6 +329,8 @@ test('Past papers opens the catalogue, filters paired PDFs, and keeps saved atte
  assert.match(await row.getByRole('link',{name:'Mark scheme 9709/12/F/M/25'}).getAttribute('href'),/9709_m25_ms_12\.pdf$/);
  await page.getByRole('navigation',{name:'Paper tools'}).getByRole('button',{name:/Saved attempts/}).click();
  await page.waitForURL('**/workspace#saved-papers');
+ await page.locator('.cr-menu').click();
+ await page.locator('.drawer-tabs summary').click();
  await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Past papers',exact:true}).click();
  await row.getByRole('button',{name:'Log 9709/12/F/M/25'}).click();
  await page.waitForURL('**/workspace#log');
@@ -334,6 +340,9 @@ test('Past papers opens the catalogue, filters paired PDFs, and keeps saved atte
 test('timed MCQ tests keep choices through reload and reveal answers only after submission',async t=>{
  const page=await localPage(t);
  await page.goto(origin+'/workspace#mcq');
+ await page.locator('.course-picker [name=subject]').selectOption('9702');
+ await page.locator('#mcq-filters [name=stage]').selectOption('AS');
+ assert.match(await page.locator('#main').innerText(),/selectable MCQs in Physics AS/);
  await page.getByRole('button',{name:'Timed test',exact:true}).click();
  await page.getByLabel('Number of questions').fill('2');
  await page.getByRole('button',{name:'Start MCQ practice'}).click();
@@ -346,4 +355,417 @@ test('timed MCQ tests keep choices through reload and reveal answers only after 
  await page.getByRole('button',{name:'Submit test',exact:true}).click();
  await page.getByRole('heading',{name:'MCQ test results'}).waitFor();
  await page.getByText('2 / 2 correct').waitFor();
+});
+
+
+test('Topical uses chapter filters and shows original questions and schemes before adding to a mock',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#bank');
+ await page.getByRole('heading',{name:'Topical questions'}).waitFor();
+ await page.locator('#topical-filters [name=chapter]').selectOption('2');
+ await page.getByRole('img',{name:/Original question for 9702/}).first().waitFor();
+ assert.equal(await page.locator('.source-question').first().evaluate(img=>img.complete&&img.naturalWidth>0),true);
+ await page.getByRole('button',{name:'Show mark scheme',exact:true}).click();
+ await page.getByRole('img',{name:/Mark scheme for 9702/}).first().waitFor();
+ await page.getByRole('button',{name:'Add to exam',exact:true}).click();
+ await page.getByRole('navigation',{name:'Paper tools'}).getByRole('button',{name:/Exam builder/}).click();
+ await page.getByRole('button',{name:'Remove question 1'}).waitFor();
+});
+
+
+test('catalogue opens Computer Science questions with subject-specific topics and all source pages',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#papers');
+ await page.getByLabel('Search papers').fill('9618/12/M/J/24');
+ await page.getByRole('button',{name:'Filter papers'}).click();
+ await page.getByRole('button',{name:'Questions for 9618/12/M/J/24'}).click();
+ await page.getByRole('heading',{name:'Topical questions'}).waitFor();
+ assert.equal(await page.locator('.course-picker [name=subject]').inputValue(),'9618');
+ await page.locator('#topical-filters [name=search]').fill('');
+ await page.locator('#topical-filters [name=chapter]').selectOption('8');
+ const preview=page.locator('.topical-preview');
+ await preview.getByRole('heading',{name:'Relational database design'}).waitFor();
+ assert.equal(await preview.getByRole('img',{name:/Original question/}).count(),2);
+ await preview.getByRole('button',{name:'Show mark scheme'}).click();
+ await preview.getByRole('img',{name:/Mark scheme/}).waitFor();
+});
+
+test('Today opens the original routes, searches by keyboard and never creates an untouched draft',async t=>{
+ const page=await localPage(t,{viewport:{width:1440,height:1024}});
+ await page.goto(origin+'/workspace');
+ await page.getByRole('heading',{name:'Revision queue'}).waitFor();
+ await page.getByLabel('Qualification level').selectOption('AS');
+ await page.locator('.cr-queue [data-action="today-papers"]').click();
+ assert.equal(await page.locator('#catalogue-filters [name=stage]').inputValue(),'AS');
+ await page.keyboard.press('Control+k');
+ await page.getByLabel('Find a subject or tool').fill('physics');
+ await page.keyboard.press('Enter');
+ await page.waitForURL('**/workspace#syllabus');
+ await action(page,'log').click();
+ await page.waitForURL('**/workspace#log');
+ await page.locator('.course-links-bar [data-route=home]').click();
+ await page.waitForURL('**/workspace#home');
+ assert.doesNotMatch(await page.locator('.cr-queue').innerText(),/Paper draft/);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ct-draft-local-local')),null);
+});
+
+test('the reader switches between paired PDFs and preserves direct source links',async t=>{
+ const page=await localPage(t);
+ await page.route('https://pastpapers.papacambridge.com/**',route=>route.fulfill({body:pdf('Test PDF'),contentType:'application/pdf'}));
+ await page.goto(origin+'/workspace#papers');
+ await action(page,'read-paper').click();
+ const reader=page.locator('.cr-reader');
+ assert.match(await reader.locator('iframe').getAttribute('src'),/_qp_/);
+ await reader.getByRole('button',{name:'Mark scheme'}).click();
+ const scheme=await reader.locator('iframe').getAttribute('src');
+ assert.match(scheme,/_ms_/);
+ assert.equal(await reader.getByRole('link').getAttribute('href'),scheme);
+ await page.keyboard.press('Escape');
+ await reader.waitFor({state:'hidden'});
+});
+
+test('new practice cannot silently replace a running set',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#mcq');
+ await page.getByLabel('Number of questions').fill('2');
+ await page.getByRole('button',{name:'Start MCQ practice'}).click();
+ await page.waitForURL('**/workspace#practice');
+ await page.goto(origin+'/workspace#bank');
+ await page.getByRole('button',{name:'Open first question'}).click();
+ await page.getByRole('button',{name:'Practise question',exact:true}).first().click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByText('Unfinished practice').waitFor();
+ await dialog.getByRole('button',{name:'Cancel'}).click();
+ await page.goto(origin+'/workspace#home');
+ await page.getByText('0/2 answered',{exact:true}).waitFor();
+ await page.locator('.cr-queue').getByText('Resume').click();
+ await page.getByRole('radio',{name:'A',exact:true}).waitFor();
+});
+
+test('workspace views reflow and navigation stays reachable on small screens',async t=>{
+ const page=await localPage(t);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ for(const width of [1440,820,390,320]){
+  await page.setViewportSize({width,height:width===1440?1024:width===820?1180:844});
+  for(const route of ['home','papers','bank','mcq','builder','practice','syllabus','review','mistakes','analytics','history','overview','saved-papers','calendar','plan','bookmarks','exams','boundaries','calculator','syllabus-plan','settings','profile','log']){
+   await page.goto(origin+'/workspace#'+route);
+   await page.locator('.cr-shell #main').waitFor();
+   await page.waitForFunction(hash=>location.hash===hash&&document.querySelector('.cr-bar > span')?.textContent,'#'+route);
+   await page.evaluate(()=>document.fonts.ready);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,route+' at '+width);
+   if(width<=820)assert.ok((await page.locator('.cr-menu').boundingBox()).y>=0,route);
+  }
+ }
+ assert.deepEqual(errors,[]);
+});
+
+test('archive filenames open indexed practice with bounded lists and a direct PDF fallback',async t=>{
+ const page=await localPage(t);
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto(origin+'/workspace#papers');
+ await page.getByLabel('Search papers').fill('9702_s26_ms_13.pdf');
+ await page.getByRole('button',{name:'Filter papers'}).click();
+ await page.getByRole('button',{name:'Questions for 9702/13/M/J/26'}).click();
+ await page.locator('.topical-preview').getByText(/Preview unavailable/).waitFor();
+ assert.equal(await page.locator('.topical-list li').count(),10);
+ await page.getByRole('button',{name:'Next 10',exact:true}).click();
+ await page.locator('.topical-preview h2').getByText('Question 11',{exact:true}).waitFor();
+ assert.match(await page.locator('.source-pdf a').getAttribute('href'),/9702_s26_qp_13.pdf#page=/);
+ await page.locator('[data-action=topical-answer]').click();
+ await page.locator('.topical-preview .answer-block').waitFor();
+});
+
+test('builder draws only from the selected subject, component and year',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#builder');
+ await page.locator('.course-picker [name=subject]').selectOption('9709');
+ await page.locator('#builder-filters [name=year]').selectOption('2025');
+ await page.locator('#builder-filters [name=part]').selectOption('1');
+ await page.locator('#builder-draw button').click();
+ const draft=page.locator('.exam-layout ol li');
+ await draft.first().waitFor();
+ assert.equal(await draft.count(),5);
+ for(const row of await draft.allTextContents())assert.match(row,/9709\/1\d\/[FMO]\/[MJN]\/25 Q/);
+});
+
+test('new students can explore, dismiss and reopen the guide without changing study data',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844},reducedMotion:'reduce'});
+ await page.goto(origin+'/workspace');
+ await page.getByRole('button',{name:'Take the quick tour'}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('button',{name:'Next',exact:true}).click();
+ await dialog.getByRole('heading',{name:'How much time do you have?'}).waitFor();
+ await dialog.getByRole('button',{name:'Next',exact:true}).click();
+ await dialog.getByRole('button',{name:'Back',exact:true}).click();
+ await dialog.getByRole('button',{name:'1 Choose'}).click();
+ await dialog.getByRole('button',{name:'Skip guide'}).click();
+ await page.reload();
+ await page.getByRole('heading',{name:'Revision queue'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Take the quick tour'}).count(),0);
+ const trigger=page.getByRole('button',{name:'Open quick guide'});
+ await trigger.click();
+ await page.keyboard.press('Escape');
+ await page.locator('#dialog').waitFor({state:'hidden'});
+ await trigger.click();
+ await dialog.getByRole('button',{name:/Topical questions/}).click();
+ await page.waitForURL('**/workspace#bank');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ct-draft-local-local')),null);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
+test('builder packs reordered questions into one A4 download and filters by difficulty',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#builder');
+ for(let i=0;i<3;i++)await page.getByRole('button',{name:'Add question',exact:true}).first().click();
+ await page.getByLabel('Move question 2 up').click();
+ assert.match(await page.locator('.exam-layout ol li').first().innerText(),/9702\/12\/M\/J\/24 Q2/);
+ await page.getByLabel('Paper title').fill('Practice set');
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download PDF'}).click();
+ const file=await pending;
+ assert.equal(file.suggestedFilename(),'Practice set.pdf');
+ const bytes=await readFile(await file.path());
+ const pdf=bytes.toString('latin1');
+ assert.match(pdf,/^%PDF-1.4/);
+ assert.match(pdf,/\/Type \/Pages \/Count 1 /);
+ assert.match(pdf,/\/MediaBox \[0 0 595.28 841.89\]/);
+ const start=Number(pdf.match(/startxref\n(\d+)/)[1]);
+ assert.equal(pdf.slice(start,start+4),'xref');
+ await page.locator('#builder-filters [name=difficulty]').selectOption('4');
+ await page.getByRole('button',{name:'Filter questions'}).click();
+ const rows=await page.locator('.exam-layout ul:has(.builder-preview) li').allTextContents();
+ assert.ok(rows.length>0&&rows.every(row=>row.includes('4/5')));
+ assert.equal(await page.locator('.exam-layout ol li').count(),3);
+});
+
+test('missing source cannot silently produce a partial exam',async t=>{
+ const page=await localPage(t);
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto(origin+'/workspace#builder');
+ await page.getByRole('button',{name:'Add question',exact:true}).first().click();
+ await page.locator('#builder-filters [name=search]').fill('9702/13/M/J/26 Q1');
+ await page.getByRole('button',{name:'Filter questions'}).click();
+ await page.getByRole('button',{name:'Add question',exact:true}).first().click();
+ await page.getByRole('button',{name:'Download PDF'}).click();
+ await page.locator('#export-status').getByText(/Could not include question 2/).waitFor();
+ assert.equal(await page.locator('.exam-layout ol li').count(),2);
+});
+
+test('landing tools and the subject register open real practice and syllabus views',async t=>{
+ const page=await localPage(t);
+ for(const width of [1440,820,390,320]){
+  await page.setViewportSize({width,height:900});
+  await page.goto(origin+'/');
+  await page.getByRole('navigation',{name:'Revision tools'}).waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  assert.ok(await page.locator('.film-frame canvas').evaluate(c=>c.width>0&&c.height>0));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ await page.getByRole('navigation',{name:'Revision tools'}).getByRole('link',{name:/Exam builder/}).click();
+ await page.locator('#builder-filters').waitFor();
+ await page.goto(origin+'/workspace#home');
+ await page.locator('.course-grid [data-subject-go="9702"]').click();
+ await page.waitForURL('**/workspace#syllabus');
+});
+
+test('subject shortcuts open filtered resources and mobile students can jump to their draft',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#home');
+ await page.locator('[data-course="9709"][data-mode="papers"]').click();
+ await page.locator('.subject-switch [data-value="9709"][aria-pressed=true]').waitFor();
+ assert.match(await page.locator('.paper-shelf tbody tr').first().innerText(),/9709/);
+ await page.locator('.subject-switch [data-value="9702"]').click();
+ await page.locator('.subject-switch [data-value="9702"][aria-pressed=true]').waitFor();
+ await page.goto(origin+'/workspace#home');
+ await page.locator('[data-course="9702"][data-mode="builder"]').click();
+ await page.locator('#builder-filters').waitFor();
+ assert.equal(await page.locator('.course-picker [name=subject]').inputValue(),'9702');
+ const add=page.locator('[data-action=builder-add]').first();
+ assert.ok((await add.boundingBox()).y<844);
+ await add.click();
+ await page.getByRole('button',{name:/Your paper .*1/}).click();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'draft-heading');
+});
+
+test('add a subject from Today and retain it across reloads',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#home');
+ await page.locator('.course-links [data-action=new-subject]').click();
+ await page.locator('#modal-form select[name=subject]').selectOption('9701');
+ await page.getByRole('dialog').getByRole('button',{name:'Add subject',exact:true}).click();
+ const course=page.locator('.course-grid [data-subject-go="9701"]');
+ await course.waitFor();
+ await page.reload();
+ await course.waitFor();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
+test('Phone users can jump from syllabus to practice and read enlarged paper pages',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#syllabus');
+ const start=page.locator('.topic-start').first();
+ await start.waitFor();
+ const id=await start.getAttribute('data-topic');
+ await start.click();
+ await page.locator('.topical-preview').waitFor();
+ assert.equal(await page.locator('#topical-filters [name=topic]').inputValue(),id);
+ await page.locator('.chapter-picker select').selectOption('');
+ assert.equal(await page.locator('#topical-filters [name=topic]').inputValue(),'');
+ await page.goto(origin+'/workspace#papers');
+ await page.locator('.paper-shelf .filter-fold summary').first().click();
+ await page.getByLabel('Search papers').fill('9618 12 MJ 2024');
+ await page.getByRole('button',{name:'Filter papers'}).click();
+ await page.getByRole('button',{name:'Questions for 9618/12/M/J/24'}).click();
+ const expand=page.getByRole('button',{name:'Enlarge pages'});
+ await expand.click();
+ await page.locator('dialog.reading-dialog img').first().waitFor();
+ await page.keyboard.press('Escape');
+ await page.locator('dialog.reading-dialog').waitFor({state:'detached'});
+ assert.ok(await expand.evaluate(el=>el===document.activeElement));
+});
+
+test('small screens keep chapter choices and component marks accessible',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/workspace#mcq');
+ await page.locator('.course-picker [name=subject]').selectOption('9702');
+ const field=page.locator('.chapter-scroll input').first();
+ await field.check();
+ assert.equal(await page.locator('#mcq-start').evaluate(form=>new FormData(form).get('topics')),await field.inputValue());
+ assert.ok(await page.locator('.chapter-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth));
+ await page.goto(origin+'/workspace#calculator');
+ await page.locator('#calculator table').waitFor();
+ assert.ok(await page.locator('#calculator .table-wrap').evaluate(el=>el.scrollWidth<=el.clientWidth));
+});
+
+test('builder searches multiple chapters and draws a preset without duplicate choices',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#builder');
+ await page.locator('.course-picker [name=subject]').selectOption('9702');
+ assert.ok(await page.locator('.chapter-bank').evaluate(el=>el.open));
+ const search=page.getByLabel('Search chapters');
+ await search.fill('zzzz');
+ await page.getByText('No matching chapters.').waitFor();
+ await search.fill('');
+ const choices=page.locator('.chapter-bank input[type=checkbox]');
+ await choices.nth(0).check();
+ await choices.nth(1).check();
+ await page.getByText('2 selected',{exact:true}).waitFor();
+ await page.locator('[data-count="10"][data-action="draw-size"]').click();
+ await page.locator('#builder-draw button').click();
+ await page.locator('.exam-layout ol li').first().waitFor();
+ assert.equal(await page.locator('.exam-layout ol li').count(),10);
+ assert.equal(await page.locator('.chapter-bank :checked').count(),2);
+});
+
+test('scroll sorts the papers, the interactive demo marks an answer and motion can be reduced',async t=>{
+ const page=await localPage(t,{viewport:{width:898,height:900}});
+ await page.goto(origin+'/');
+ for(const [offset,scene] of [[0,'0'],[1,'1'],[1.95,'2']]){
+  await page.evaluate(y=>scrollTo({top:innerHeight*y,behavior:'instant'}),offset);
+  await page.locator('.film-track[data-scene="'+scene+'"]').waitFor();
+ }
+ const labels=page.locator('.paper-labels span');
+ assert.equal(await labels.count(),3);
+ for(const [i,subject] of ['Physics','Mathematics','Computer Science'].entries()){
+  assert.ok((await labels.nth(i).textContent()).includes(subject));
+ }
+ if(!await page.locator('.film-frame.no-model').count()){
+  await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.paper-labels')).opacity)>.9);
+  const rects=await labels.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  assert.ok(rects.every((r,i)=>r.left>=0&&r.right<=898&&(!i||r.left>rects[i-1].right)));
+ }
+ await page.locator('.answers label').nth(1).click();
+ await page.locator('.sample-lab button').click();
+ assert.match(await page.locator('.sample-lab output').innerText(),/Correct/);
+ assert.equal(await page.locator('.study-tour .feature-stage').count(),4);
+ assert.ok(await page.locator('.sample-lab .ink-page path').count()>30);
+ await page.locator('.study-tour article').last().scrollIntoViewIfNeeded();
+ await page.locator('.study-tour article.on-stage').last().waitFor();
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('.still .film-track').waitFor();
+ await page.setViewportSize({width:320,height:780});
+ for(const tab of await page.locator('.demo-rail button').all()){
+  await tab.click();
+  assert.ok(await page.locator('.demo-scene:not([hidden])').evaluate(el=>el.scrollWidth<=el.clientWidth));
+ }
+});
+
+test('course picker, topic explorer, session ink and practice sizes work together',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#bank');
+ const course=page.getByLabel('Switch course');
+ await course.selectOption('9618');
+ assert.match(await page.locator('.topic-library h2').innerText(),/9618/);
+ await course.selectOption('9702');
+ await page.locator('[data-library-topic]').first().click();
+ await page.getByRole('button',{name:'Pen',exact:true}).click();
+ const pad=page.locator('.working-area > svg');
+ await pad.scrollIntoViewIfNeeded();
+ const {x,y}=await pad.boundingBox();
+ await page.mouse.move(x+20,y+20);
+ await page.mouse.down();
+ await page.mouse.move(x+70,y+40);
+ await page.mouse.up();
+ assert.equal(await pad.locator('polyline').count(),1);
+ await page.getByRole('button',{name:'Undo',exact:true}).click();
+ assert.equal(await pad.locator('polyline').count(),0);
+ await page.goto(origin+'/workspace#mcq');
+ await page.locator('.set-size button[value="5"]').click();
+ assert.equal(await page.getByLabel('Number of questions').inputValue(),'5');
+});
+
+test('theme toggle and automatic worked example respect manual step selection',async t=>{
+ const page=await localPage(t,{viewport:{width:390,height:844}});
+ await page.goto(origin+'/');
+ const toggle=page.locator('[data-action=public-theme]');
+ await toggle.click();
+ await page.locator('html[data-theme=blue]').waitFor();
+ await toggle.click();
+ await page.locator('html[data-theme=black]').waitFor();
+ await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
+ assert.equal(await page.locator('[data-demo-play]').count(),0);
+ await page.locator('#demo-panel-1').waitFor({timeout:9000});
+ await page.getByRole('tab',{name:'Check',exact:true}).click();
+ await page.locator('#demo-panel-3').waitFor();
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.reload();
+ await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
+ await page.locator('#demo-panel-0').waitFor();
+});
+
+test('landing sections share margins and keep the dashboard inside the page',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/');
+ for(const width of [320,390,820,1440,1920]){
+  await page.setViewportSize({width,height:900});
+  const edges=await page.evaluate(()=>['.folio-top .folio-width','.film-copy','.lesson>div','.study-tour article','.tour-wrap','.landing-dashboard-section','.study-paths','.cam-finish'].map(sel=>{
+   const box=document.querySelector(sel).getBoundingClientRect();
+   return [sel,box.left,box.right];
+  }));
+  for(const [sel,left,right] of edges){
+   assert.ok(left>=0 && right<=width+1,sel+' exceeds '+width);
+   if(width>=1024)assert.ok(Math.abs(left-edges[0][1])<2,sel+' misaligned at '+width);
+  }
+  assert.equal(await page.locator('.cam-finish').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+ }
+});
+
+test('account screens fit narrow phones and keep account links and theme controls operable',async t=>{
+ const page=await localPage(t,{viewport:{width:320,height:720}});
+ await page.goto(origin+'/login');
+ await page.getByRole('link',{name:'Create an account',exact:true}).click();
+ await page.getByLabel('Password',{exact:true}).waitFor();
+ assert.equal(await page.locator('input[name=password]').getAttribute('autocomplete'),'new-password');
+ await page.getByRole('link',{name:'Back to log in'}).click();
+ await page.locator('[data-action=public-theme]').click();
+ await page.locator('html[data-theme=blue]').waitFor();
+ assert.equal(await page.locator('input[name=password]').getAttribute('autocomplete'),'current-password');
+ await page.getByRole('link',{name:'Forgot password?'}).click();
+ await page.getByRole('button',{name:'Send recovery link'}).waitFor();
+ for(const route of ['login','signup','forgot-password','reset-password']){
+  await page.goto(origin+'/'+route);
+  await page.locator('.account-form').waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route);
+ }
 });

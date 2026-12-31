@@ -1,27 +1,57 @@
-/* The public header remains in place as the study desk gives way to the account form. */
-.account-entry > .folio-top { background: var(--desk-ground); color: var(--desk-ink); border-color: var(--desk-rule); }
-.account-entry .folio-top .folio-width { width: min(calc(100% - 64px), 1216px); min-height: 72px; border-bottom: 1px solid var(--desk-rule); }
-.account-entry > .folio-top { border-bottom: 0; }
-.account-entry .folio-top .folio-brand { color: var(--desk-ink); font-size: 24px; }
-.account-entry .folio-top .folio-brand :is(.folio-mark,small) { display: none; }
-.account-entry .folio-top :is(.folio-brand,.btn) { min-height: 44px; }
-.account-entry .folio-top :is(.folio-brand small,.btn.quiet) { color: var(--desk-muted); }
-.account-entry .folio-top .folio-mark { color: var(--desk-gold); }
-.account-entry .folio-top .btn.primary { background: var(--desk-gold); color: var(--desk-gold-ink); border-color: transparent; }
-.account-entry .folio-top .btn.quiet:hover { color: var(--desk-ink); background: var(--desk-raised); }
-.account-entry .folio-top a[aria-current="page"] { box-shadow: inset 0 -2px var(--desk-gold); color: var(--desk-ink); }
-.account-entry .folio-top .btn.primary[aria-current="page"] { box-shadow: inset 0 -2px var(--desk-gold-ink); color: var(--desk-gold-ink); }
-.account-entry .folio-top :focus-visible { outline-color: var(--desk-focus); }
-.account-entry .account-aside { background: var(--desk-surface); color: var(--desk-ink); }
-.account-entry .account-aside h2 { color: var(--desk-ink); }
-.account-entry .account-aside p { color: var(--desk-muted); }
-.account-entry .account-aside li { border-color: var(--desk-rule); }
-.account-entry .account-aside .folio-mark { color: var(--desk-gold); }
-.account-entry .account-form h1 { margin-top: 0; }
-.account-entry .account-form h1:focus:not(:focus-visible) { outline: none; }
+/* Account routes share the study palette. Keep auth actions in the form on narrow screens. */
+#app .account-entry {
+  --ink:var(--study-text); --muted:var(--study-muted); --line:var(--study-line);
+  --accent:var(--study-blue); --font-editorial:var(--font-ui);
+  display:flex; flex-direction:column; min-height:100dvh; background:var(--study-bg);
+  color:var(--ink); font:400 16px/1.5 var(--font-ui);
+}
+.account-entry > .folio-top { background:var(--study-bg); color:var(--ink); border-bottom:1px solid var(--line); }
+.account-entry :is(.folio-top .folio-width,.folio-footer) { width:min(92%,1640px); max-width:none; margin:0 auto; }
+.account-entry .folio-top .folio-width { min-height:72px; justify-content:space-between; }
+.account-entry .folio-top .folio-brand { color:var(--ink); gap:9px; font:750 clamp(18px,1.6vw,24px)/1.05 var(--font-ui); letter-spacing:-.04em; }
+.account-entry .folio-top .folio-brand small,.account-entry .folio-top [aria-current=page] { display:none; }
+.account-entry .folio-brand .folio-mark { display:flex; border:0; background:none; width:32px; height:36px; }
+.account-entry .folio-top nav { gap:14px; }
+.account-entry .folio-top .btn.quiet { background:none; border:1px solid var(--line); color:var(--ink); border-radius:28px; }
+.account-entry .folio-top .btn.quiet:hover { background:var(--study-hover); }
+#app .account-entry .btn.primary { background:var(--study-cta); color:var(--study-on-cta); border:0; border-radius:30px; min-height:44px; padding:10px 21px; font:650 15px/1.35 var(--font-ui); box-shadow:none; text-decoration:none; }
+#app .account-entry .btn.primary:hover { background:#bcd0ff; }
+.account-entry #main { flex:1; width:100%; display:grid; place-items:center; padding:clamp(32px,6vh,72px) 0; }
+.account-entry .account-layout { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); width:min(90%,1060px); max-width:none; gap:clamp(50px,7vw,112px); padding:0; margin:auto; }
+.account-entry .account-aside { background:#223760; border-radius:24px; overflow:hidden; padding:0; order:0; }
+.account-entry .account-aside h2,.account-entry .account-form h1 { font:750 clamp(36px,3.55vw,54px)/1.04 var(--font-ui); letter-spacing:-.045em; margin:0; color:var(--ink); }
+.account-entry .account-aside h2 { padding:clamp(28px,3.5vw,50px) 9% 0; color:#fff; }
+.account-entry .account-aside h2 span { color:#aac6ff; }
+.account-entry .account-aside p { color:#e1eaff; margin:18px 9% 0; max-width:34ch; line-height:1.55; }
+.account-entry .account-aside img { display:block; width:100%; height:auto; margin-top:12px;  }
+.account-entry .account-form { min-width:0; width:100%; max-width:440px; justify-self:center; }
+.account-entry .account-form h1 { font-size:clamp(34px,3.1vw,46px); }
+.account-entry .account-form h1:focus:not(:focus-visible) { outline:none; }
+.account-entry .account-form > p { margin:12px 0 20px; color:var(--muted); }
+.account-entry .account-form form { margin-top:28px; gap:18px; }
+.account-entry .account-form .field { display:grid; gap:7px; color:var(--ink); font:550 14px/1.4 var(--font-ui); }
+.account-entry .account-form .field span { color:inherit; }
+.account-entry .account-form input { font:400 16px var(--font-ui); border-radius:11px; border:1px solid color-mix(in srgb,var(--ink) 36%,var(--study-panel)); background:var(--study-panel); color:var(--ink); padding:12px 15px; min-height:50px; }
+.account-entry :is(a,button,input):focus-visible { outline:3px solid var(--study-blue); outline-offset:3px; }
+#app .account-entry form .btn.primary { margin-top:6px; min-height:50px; font-size:16px; }
+.account-entry .account-error { color:#bc2441; margin:0; }
+[data-theme=black] .account-entry .account-error { color:#ffacb6; }
+.account-entry .notice { background:var(--study-fill); color:var(--ink); border:0; border-radius:12px; padding:14px; }
+.account-entry .account-links { display:flex; justify-content:space-between; flex-wrap:wrap; gap:0 12px; margin-top:12px; }
+.account-entry .account-links a,.account-entry .folio-footer a { color:var(--study-blue); text-decoration:none; font-weight:550; }
+.account-entry .account-links a { font-size:14px; }
+.account-entry .account-links a:hover,.account-entry .folio-footer a:hover { text-decoration:underline; }
+.account-entry .folio-footer { color:var(--muted); align-items:center; border-color:var(--line); }
+@media(max-width:800px){
+  .account-entry .account-aside { display:none; }
+  .account-entry .account-layout { grid-template-columns:minmax(0,1fr); }
+  .account-entry .folio-top nav a.btn { display:none; }
+  .account-entry .folio-footer { padding:14px 0; display:grid; grid-template-columns:1fr auto; gap:0 6px; font-size:12px; }
+  .account-entry .folio-footer span:nth-child(2) { grid-column:1/-1; grid-row:2; }
+}
 .account-entry .account-links a,
 .public-folio .folio-footer a { display: inline-flex; align-items: center; min-height: 44px; }
-.account-entry .account-links { gap: 4px 16px; }
+
 .account-entry .account-links a:hover,
 .public-folio .folio-footer a:hover { text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .public-folio .folio-brand:hover { text-decoration: underline; text-underline-offset: 5px; }
@@ -35,7 +65,7 @@
 @media (max-width: 560px) {
   .account-entry .folio-top .folio-width { width: calc(100% - 32px); min-height: 64px; }
   .account-entry .folio-top .folio-brand { font-size: 19px; }
-  .account-entry .folio-top .folio-mark { display: none; }
+
   .account-entry .account-form { grid-row: 1; }
 }
 .paper-journey {

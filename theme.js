@@ -1,6 +1,6 @@
 // Apply before the stylesheet paints, so a saved dark workspace never flashes white.
 (() => {
-  let theme = 'blue', grid = true;
+  let theme = 'black', grid = true;
   try {
     const saved = localStorage.getItem('ct-theme');
     if (['blue', 'paper', 'current', 'white', 'black', 'system'].includes(saved)) theme = saved;
@@ -11,7 +11,7 @@
     document.documentElement.dataset.theme = theme === 'system' ? (dark.matches ? 'black' : 'white') : theme;
     document.documentElement.dataset.grid = grid ? 'on' : 'off';
     document.documentElement.dataset.appearance = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'black' ? '#171817' : '#f7f6f2');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'black' ? '#191a1d' : '#f7f6f2');
   };
   window.revisionAppearance = {
     get theme() { return theme; },
