@@ -14,7 +14,7 @@
  --study-line:#cdd4df;--study-blue:#365a9c;--study-fill:#cfdaef;--study-cta:#365a9c;
  --study-on-cta:white;--study-hover:#dce3ef;--study-nav:#dfe4ec;--study-press:#28477f;
 }
-.revision-landing :is(.film-track,.folio-top){--study-cta:#9ab6ff;--study-on-cta:#101b36}
+.revision-landing :is(.film-track,.folio-top){--study-cta:#9ab6ff;--study-on-cta:#101b36;--study-press:#c0d2ff}
 /* Library and worked example */
 .public-folio.revision-landing .folio-top{position:absolute;inset:0 0 auto;background:transparent;border:0}
 .public-folio.revision-landing .folio-top .folio-width{min-height:70px;width:93%;max-width:1500px}
