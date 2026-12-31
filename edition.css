@@ -445,7 +445,7 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
 #app .revision-landing .folio-top nav>a.btn.primary{font:650 14px/1.25 var(--font-ui)}
 #app .course-mode .river-banner{--river-sky:var(--study-fill);--river-ink:var(--study-text)}
 :root[data-theme=black] #app .course-mode .river-banner{--river-sky:#303f56}
-#app .course-mode .river-banner img{filter:saturate(.88);object-fit:cover;object-position:62% center;clip-path:ellipse(95% 125% at 95% 100%)}
+#app .course-mode .river-banner img{filter:none;object-fit:contain;object-position:right bottom;clip-path:ellipse(98% 125% at 98% 100%)}
 #app .course-mode #main .river-banner .cr-primary{background:var(--study-cta);color:var(--study-on-cta)}
 #app .course-mode #main .river-banner .cr-primary:hover{background:var(--study-press,#c0d2ff)}
 
@@ -559,7 +559,7 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
  & .cr-shell.course-mode :is(.cr-bar,.course-links-bar):not(#main), & .account-entry>.folio-top{background:var(--study-nav)}
  & .course-mode #main .course-entry {background:var(--study-panel);border-color:var(--study-line)}
  & .course-mode #main .course-meter i {background:var(--study-blue)}
- & .course-mode #main .river-banner img, & .account-aside img {filter:saturate(.91)}
+ & .course-mode #main .river-banner img, & .account-aside img {filter:none}
  & .course-mode #main .river-banner progress::-webkit-progress-bar {background:#b3c2db}
  & .course-mode #main .river-banner progress::-webkit-progress-value {background:var(--study-blue)}
  & .course-mode #main .btn.primary:hover, & .cr-shell.course-mode .cr-log:hover, & .account-entry .btn.primary:hover {background:var(--study-press);color:white}
@@ -572,5 +572,5 @@ body:has(.study-drawer:not([hidden])){overflow:hidden}
 @media(max-width:740px){
  #app .course-mode #main .river-banner img{height:auto;max-width:100%;width:100%;clip-path:ellipse(105% 100% at 77% 100%);object-position:center}
 }
-:root[data-theme=black] #app .course-mode .river-banner img{filter:brightness(.86) saturate(.82)}
-#app .account-entry .account-aside img{aspect-ratio:2/1;object-fit:cover;clip-path:ellipse(110% 100% at 77% 100%)}
+:root[data-theme=black] #app .course-mode .river-banner img{filter:brightness(.96) saturate(.92)}
+#app .account-entry .account-aside img{aspect-ratio:2/1;object-fit:contain;object-position:bottom;clip-path:ellipse(110% 100% at 77% 100%)}

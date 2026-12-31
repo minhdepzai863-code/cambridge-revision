@@ -290,7 +290,7 @@ export function accountView(path, esc, message = '', recovery = false) {
   return publicShell(`<div class="folio-width account-layout"><aside class="account-aside">
     <h2>${signup?'Your revision,<br><span>in one place.</span>':'Pick up where<br><span>you left off.</span>'}</h2>
     <p>Keep your past papers, study plan and corrections together across devices.</p>
-    <img src="/assets/river-cam-editorial.jpg" alt="" width="800" height="420">
+    <img src="/assets/river-cam.svg" alt="" width="800" height="420">
   </aside><section class="account-form"><h1 tabindex="-1">${title}</h1><p>${intro}</p>
     ${message ? `<div class="notice" role="status">${esc(message)}</div>` : ''}
     ${reset && !recovery ? '<p>This recovery link is unavailable. Request a new one to continue.</p><a class="btn primary" href="/forgot-password">Request a new link</a>' :

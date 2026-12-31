@@ -804,7 +804,7 @@ test('Soft Slate and dark mode use the curved artwork and matching dashboard pre
   await page.waitForFunction(values=>getComputedStyle(document.querySelector('#main')).backgroundColor===values[0]&&getComputedStyle(document.querySelector('.river-banner')).backgroundColor===values[1],[bg,banner]);
   const art=page.locator('.river-banner img');
   await page.waitForFunction(()=>document.querySelector('.river-banner img').naturalWidth>0);
-  assert.match(await art.getAttribute('src'),/river-cam-editorial/);
+  assert.match(await art.getAttribute('src'),/river-cam\.svg$/);
   assert.match(await art.evaluate(e=>getComputedStyle(e).clipPath),/ellipse/);
   await page.goto(origin+'/');
   const image=page.locator('.today-preview .'+preview);
