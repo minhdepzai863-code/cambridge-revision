@@ -387,6 +387,7 @@ test('Topical uses chapter filters and shows original questions and schemes befo
  await page.locator('#topical-filters [name=chapter]').selectOption('2');
  await page.getByRole('img',{name:/Original question for 9702/}).first().waitFor();
  assert.equal(await page.locator('.source-question').first().evaluate(img=>img.complete&&img.naturalWidth>0),true);
+ await page.locator('.bank-card [data-action=topical-open]').first().click();
  await page.getByRole('button',{name:'Show mark scheme',exact:true}).click();
  await page.getByRole('img',{name:/Mark scheme for 9702/}).first().waitFor();
  await page.getByRole('button',{name:'Add to exam',exact:true}).click();
@@ -405,6 +406,7 @@ test('catalogue opens Computer Science questions with subject-specific topics an
  assert.equal(await page.locator('.course-picker [name=subject]').inputValue(),'9618');
  await page.locator('#topical-filters [name=search]').fill('');
  await page.locator('#topical-filters [name=chapter]').selectOption('8');
+ await page.locator('.bank-card [data-action=topical-open]').first().click();
  const preview=page.locator('.topical-preview');
  await preview.getByRole('heading',{name:'Relational database design'}).waitFor();
  assert.equal(await preview.getByRole('img',{name:/Original question/}).count(),2);
@@ -453,6 +455,7 @@ test('new practice cannot silently replace a running set',async t=>{
  await page.getByRole('button',{name:'Start MCQ practice'}).click();
  await page.waitForURL('**/workspace#practice');
  await page.goto(origin+'/workspace#bank');
+ await page.locator('.bank-bar [data-action=back-topics]').click();
  await page.getByRole('button',{name:'Open first question'}).click();
  await page.getByRole('button',{name:'Practise question',exact:true}).first().click();
  const dialog=page.getByRole('dialog');
@@ -489,6 +492,8 @@ test('archive filenames open indexed practice with bounded lists and a direct PD
  await page.getByLabel('Search papers').fill('9702_s26_ms_13.pdf');
  await page.getByRole('button',{name:'Filter papers'}).click();
  await page.getByRole('button',{name:'Questions for 9702/13/M/J/26'}).click();
+ await page.locator('.bank-card').first().getByText(/Preview unavailable/).waitFor();
+ await page.locator('.bank-card [data-action=topical-open]').first().click();
  await page.locator('.topical-preview').getByText(/Preview unavailable/).waitFor();
  assert.equal(await page.locator('.topical-list li').count(),10);
  await page.getByRole('button',{name:'Next 10',exact:true}).click();
@@ -631,6 +636,7 @@ test('Phone users can jump from syllabus to practice and read enlarged paper pag
  await start.waitFor();
  const id=await start.getAttribute('data-topic');
  await start.click();
+ await page.locator('.bank-card [data-action=topical-open]').first().click();
  await page.locator('.topical-preview').waitFor();
  assert.equal(await page.locator('#topical-filters [name=topic]').inputValue(),id);
  await page.locator('.chapter-picker select').selectOption('');
@@ -640,6 +646,7 @@ test('Phone users can jump from syllabus to practice and read enlarged paper pag
  await page.getByLabel('Search papers').fill('9618 12 MJ 2024');
  await page.getByRole('button',{name:'Filter papers'}).click();
  await page.getByRole('button',{name:'Questions for 9618/12/M/J/24'}).click();
+ await page.locator('.bank-card [data-action=topical-open]').first().click();
  const expand=page.getByRole('button',{name:'Enlarge pages'});
  await expand.click();
  await page.locator('dialog.reading-dialog img').first().waitFor();
@@ -720,9 +727,12 @@ test('course picker, topic explorer, session ink and practice sizes work togethe
  await page.goto(origin+'/workspace#bank');
  const course=page.getByLabel('Switch course');
  await course.selectOption('9618');
+ await page.locator('.bank-bar [data-action=back-topics]').click();
  assert.match(await page.locator('.topic-library h2').innerText(),/9618/);
  await course.selectOption('9702');
+ await page.locator('.bank-bar [data-action=back-topics]').click();
  await page.locator('[data-library-topic]').first().click();
+ await page.locator('.bank-card [data-action=topical-open]').first().click();
  await page.getByRole('button',{name:'Pen',exact:true}).click();
  const pad=page.locator('.working-area > svg');
  await pad.scrollIntoViewIfNeeded();
@@ -850,6 +860,7 @@ test('pagination retains the footer, nested builder scroll and expanded question
   assert.ok(await page.locator('#catalogue-filters').isVisible());
  }
  await page.goto(origin+'/workspace#bank');
+ await page.locator('.bank-card [data-action=topical-open]').first().click();
  await page.locator('.filter-fold summary').filter({hasText:'Browse'}).click();
  await page.getByRole('button',{name:'Next 10',exact:true}).click();
  await page.locator('.topical-preview h2').getByText('Question 11',{exact:true}).waitFor();
@@ -871,6 +882,7 @@ test('extended banks restore the chapter and expose all three MCQ courses',async
  const course=page.getByLabel('Switch course');
  for(const [subject,count] of [['9231',265],['9700',1216]]){
   await course.selectOption(subject);
+  await page.locator('.bank-bar [data-action=back-topics]').click();
   assert.ok((await page.locator('.topic-library header').innerText()).includes(count+' questions'));
   const last=page.locator('.topic-library details').last();
   await last.evaluate(node=>node.open=true);
@@ -881,6 +893,7 @@ test('extended banks restore the chapter and expose all three MCQ courses',async
   },{once:true}));
   await topic.click();
   const before=await page.evaluate(()=>window.scrollBeforeTopic);
+ await page.locator('.bank-card [data-action=topical-open]').first().click();
   await page.locator('.topical-preview .difficulty-band').waitFor();
   await page.locator('[data-action=back-topics]').click();
   assert.equal(await course.inputValue(),subject);
@@ -892,4 +905,34 @@ test('extended banks restore the chapter and expose all three MCQ courses',async
   await course.selectOption(subject);
   assert.ok((await page.locator('#main').innerText()).includes(count+' selectable MCQs'));
  }
+});
+
+test('grid combines chapters and years, pages, inspects and returns',async t=>{
+ const page=await localPage(t);
+ page.setDefaultTimeout(6500);
+ await page.goto(origin+'/workspace#bank');
+ await page.getByLabel('Switch course').selectOption('9702');
+ const form=page.locator('#topical-filters');
+ await form.locator('[name=paper]').selectOption('1');
+ for(const [key,values] of [['chapters',[4,5,6]],['years',[2018,2019,2020,2021,2022,2023,2024,2025]]]){
+  await form.locator('.bank-multi').filter({has:page.locator('[name='+key+']')}).locator('summary').click();
+  for(const value of values){
+   const box=form.locator('[name='+key+'][value="'+value+'"]');
+   if(await box.count())await box.check();
+  }
+ }
+ await form.getByText('Apply filters').click();
+ const bar=page.locator('.bank-bar');
+ assert.match(await bar.innerText(),/421 questions/);
+ await bar.getByLabel('Next page').click();
+ assert.match(await bar.innerText(),/25–48/);
+ const card=page.locator('.bank-card').first();
+ const id=await card.locator('strong').innerText();
+ await card.locator('header').click();
+ await page.keyboard.press('e');
+ await page.locator('.topical-preview .answer-block').waitFor();
+ await page.keyboard.press('Escape');
+ assert.equal(await card.locator('strong').innerText(),id);
+ await bar.getByText('Answers').click();
+ assert.equal(await page.locator('.bank-card .answer-block').count(),24);
 });

@@ -51,28 +51,51 @@ async function paint(el){
  try{
   const doc=await getPaper(file);
   for(let i=0;i<Number(count);i++){
-   if(!el.isConnected)return;
+   if(!el.isConnected){el.querySelectorAll('canvas').forEach(node=>node.remove());delete el.dataset.started;status.remove();return;}
    const [top,bottom]=el.dataset.number?await questionBounds(doc,Number(page)+i,Number(el.dataset.number)):crop?crop.split(',').map(Number):[0,1000];
-   const canvas=await paperCanvas(doc,Number(page)+i,top,bottom);
+   const canvas=await paperCanvas(doc,Number(page)+i,top,bottom,el.closest('.bank-card')?1.15:1.75);
    canvas.style.cssText='width:100%;display:block;background:white;break-inside:avoid';
    canvas.setAttribute('role','img');
    canvas.setAttribute('aria-label',file+' · page '+(Number(page)+i));
+   if(!el.isConnected)return;
    el.append(canvas);
   }
   status.remove();
  }catch{
   documents.delete(file);
   status.textContent=' · Preview unavailable. Use the PDF link above.';
+  const retry=el.ownerDocument.createElement('button');
+  retry.type='button';
+  retry.className='btn quiet';
+  retry.textContent='Retry preview';
+  retry.onclick=()=>{
+   el.querySelectorAll('canvas').forEach(node=>node.remove());
+   delete el.dataset.started;
+   status.remove();
+   paint(el);
+  };
+  status.append(retry);
  }
 }
 export async function renderSources(doc){
  for(const el of doc.querySelectorAll('.source-pdf'))await paint(el);
 }
 export function watchSources(){
+ const queue=[];
+ let running=0;
+ function drain(){
+  while(running<3&&queue.length){
+   const node=queue.shift();
+   if(!node.isConnected)continue;
+   running++;
+   paint(node).finally(()=>{running--;drain();});
+  }
+ }
  const visible=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries)if(isIntersecting){
    visible.unobserve(target);
-   paint(target);
+   queue.push(target);
+   drain();
   }
  });
  const observe=(element,added)=>{
