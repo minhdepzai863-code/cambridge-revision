@@ -98,4 +98,9 @@ Core navigation is Overview, Papers, Mistakes, Review, and Progress. Expand Stud
 
 ---
 
-Cambridge Revision is an independent student project with no affiliation to Cambridge International Education.
+## Copyright and non-affiliation
+
+Cambridge Revision is an independent educational project and is not affiliated with or endorsed by Cambridge International. Cambridge examination materials remain the property of their respective copyright holders. Any software license for this project does not extend to third-party content.
+
+The [MIT License](LICENSE) covers only the project's original software. See the [notice for users and moderators](NOTICE.md) for guidance on sharing materials and reporting concerns.
+
