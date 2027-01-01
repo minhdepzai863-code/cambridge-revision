@@ -1,5 +1,5 @@
 import {themeGlyph} from './theme-glyph.mjs';
-const crest='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#a4b6fc" d="M4 2h15v9h9v19H4zM21 2l7 7h-7z"/><path fill="none" stroke="#17191d" stroke-width="2.6" d="m9 24 10-10m-8 0h8v8"/></svg>';
+import {mark as crest} from './brand.mjs';
 // The same destinations power the sidebar, keyboard search and open tabs.
 /** @typedef {[route: string, title: string, glyph: string]} Destination */
 /** @type {Array<[label: string, items: Destination[]]>} */

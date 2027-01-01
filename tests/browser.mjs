@@ -471,7 +471,7 @@ test('workspace views reflow and navigation stays reachable on small screens',as
  const page=await localPage(t);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- for(const width of [1920,1440,1280,820,390,320]){
+ for(const width of [1920,1440,1366,1280,1024,820,768,390,320]){
   await page.setViewportSize({width,height:width===1440?1024:width===820?1180:844});
   for(const route of ['home','papers','bank','mcq','builder','practice','syllabus','review','mistakes','analytics','history','overview','saved-papers','calendar','plan','bookmarks','exams','boundaries','calculator','syllabus-plan','settings','profile','log']){
    await page.goto(origin+'/workspace#'+route);
@@ -485,7 +485,7 @@ test('workspace views reflow and navigation stays reachable on small screens',as
  assert.deepEqual(errors,[]);
 });
 
-test('archive filenames open indexed practice with bounded lists and a direct PDF fallback',async t=>{
+test('archive filenames open indexed practice with bounded lists and no redundant paper links',async t=>{
  const page=await localPage(t);
  await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
  await page.goto(origin+'/workspace#papers');
@@ -498,7 +498,8 @@ test('archive filenames open indexed practice with bounded lists and a direct PD
  assert.equal(await page.locator('.topical-list li').count(),10);
  await page.getByRole('button',{name:'Next 10',exact:true}).click();
  await page.locator('.topical-preview h2').getByText('Question 11',{exact:true}).waitFor();
- assert.match(await page.locator('.source-pdf a').getAttribute('href'),/9702_s26_qp_13.pdf#page=/);
+ assert.equal(await page.locator('.source-pdf a').count(),0);
+ assert.equal(await page.locator('.source-pdf').getAttribute('data-file'),'9702_s26_qp_13.pdf');
  await page.locator('[data-action=topical-answer]').click();
  await page.locator('.topical-preview .answer-block').waitFor();
 });
@@ -953,4 +954,55 @@ test('question types follow subject availability and a mixed draft retains both 
  await subject.selectOption('9709');
  assert.equal(await page.locator('.pw-types').count(),0);
  assert.match(await page.locator('.paper-total').innerText(),/2 questions/);
+});
+
+test('A2 originals stay separate from Cambridge papers in every subject',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#mcq');
+ await page.locator('#mcq-filters [name=stage]').selectOption('A2');
+ for(const id of ['9700','9701','9702','9709','9231','9618']){
+  await page.getByLabel('Switch course').selectOption(id);
+  assert.match(await page.locator('.mcq-sample').innerText(),/Paperward A2 practice/);
+  assert.equal(await page.locator('.chapter-scroll tbody tr').count(),6);
+  assert.ok(await page.locator('[data-mode="paper"]').isDisabled());
+ }
+ await page.locator('#mcq-start .primary').click();
+ await page.locator('#mcq-answer label').first().click();
+ await page.locator('#mcq-answer button').click();
+ await page.locator('.notice').filter({hasText:'Correct answer'}).waitFor();
+});
+test('tour previews work without opening the workspace',async t=>{
+ const p=await localPage(t);
+ await p.goto(origin+'/');
+ await p.locator('.study-tour').scrollIntoViewIfNeeded();
+ const verifyImages=()=>p.locator('.study-tour img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()})));
+ await verifyImages();
+ for(const i of [1,2]){
+  await p.locator('[data-key="'+i+'"]').click();
+  await verifyImages();
+ }
+ await p.getByLabel('Preview a topic').selectOption('2');
+ assert.match(await p.locator('[data-demo=bank] img').getAttribute('src'),/9709/);
+ await p.locator('[data-key="0"]').click();
+ assert.match(await p.locator('.pw-result').innerText(),/scalar/);
+ await p.locator('[data-reorder]').click();
+ assert.match(await p.locator('[data-ref]').first().innerText(),/Q5/);
+ await p.locator('[data-print]').click();
+ assert.equal(await p.locator('.pw-print img').count(),3);
+ await p.locator('[data-schedule]').click();
+ assert.equal(await p.locator('.pw-month .session').innerText(),'14');
+});
+test('one navigation underline tracks hover and returns to the active tool',async t=>{
+ const p=await localPage(t);
+ await p.goto(origin+'/workspace#home');
+ await p.emulateMedia({reducedMotion:'reduce'});
+ const nav=p.locator('.pw-nav'),line=nav.locator('.pw-indicator');
+ for(const route of ['bank','builder','calendar','review']){
+  const tab=nav.locator('[data-route="'+route+'"]');
+  await tab.hover();
+  const a=await tab.locator('span').boundingBox(),b=await line.boundingBox();
+  assert.ok(Math.abs(a.x-b.x)<1&&Math.abs(a.width-b.width)<1);
+ }
+ await p.locator('#main h1').hover();
+ assert.ok(Math.abs((await line.boundingBox()).x-(await nav.locator('[aria-current] span').boundingBox()).x)<1);
 });

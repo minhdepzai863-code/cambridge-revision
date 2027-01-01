@@ -63,7 +63,7 @@ async function paint(el){
   status.remove();
  }catch{
   documents.delete(file);
-  status.textContent=' · Preview unavailable. Use the PDF link above.';
+  status.textContent=' · Preview unavailable. Retry or find this paper in Past papers.';
   const retry=el.ownerDocument.createElement('button');
   retry.type='button';
   retry.className='btn quiet';

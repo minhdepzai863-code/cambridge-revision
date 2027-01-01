@@ -12,7 +12,7 @@ function details(q){
  const match=q.reference?.match(/^(\d+)\/(\d{2})\/(F\/M|M\/J|O\/N)\/(\d{2})\b/);
  return match?{paper:match[2][0],variant:match[2][1],series:match[3],year:'20'+match[4]}:{};
 }
-export function sourcePreview(q,answer,esc){
+export function sourcePreview(q,answer,esc,topical=false){
  const pages=previews[q.id],cs=csPreviews[q.id];
  const selected=cs?(answer?cs.scheme:cs.question):pages?(answer?pages.slice(1):pages.slice(0,1)):[];
  if(!selected.length&&q.page){
@@ -23,7 +23,8 @@ export function sourcePreview(q,answer,esc){
   if(answer&&page===1)return '<p>Open the full mark scheme and find '+esc(q.title)+'.</p>';
   if(/^\d{4}_[msw]\d{2}_(qp|ms)_\d{2}\.pdf$/.test(file)){
    const label=(answer?'Mark scheme starts on page ':'Original paper · page ')+page;
-   return '<div class="source-pdf" data-file="'+esc(file)+'" data-page="'+page+'" data-count="'+(answer?1:Number(q.pages))+'" data-number="'+(answer?'':Number(q.autoCrop)||'')+'" data-crop="'+(answer?'':esc(q.crop?.join(',')||''))+'"><a href="'+esc(url)+'" target="_blank" rel="noopener">'+label+'</a></div>';
+   const caption=topical&&!answer?'':'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+label+'</a>';
+   return '<div class="source-pdf" data-file="'+esc(file)+'" data-page="'+page+'" data-count="'+(answer?1:Number(q.pages))+'" data-number="'+(answer?'':Number(q.autoCrop)||'')+'" data-crop="'+(answer?'':esc(q.crop?.join(',')||''))+'">'+caption+'</div>';
   }
  }
  return selected.map((src,index)=>'<img class="source-question" src="'+src+'" alt="'+esc((answer?'Mark scheme':'Original question')+' for '+(q.reference||q.title)+(selected.length>1?' · page '+(index+1):''))+'">').join('');
@@ -70,7 +71,7 @@ export function topicalView(c,questions,bookmarks,sessions,files){
  const choices=(key,label,items)=>'<details class="bank-multi"><summary>'+label+(f[key]?.length?' ('+f[key].length+')':'')+'</summary><div>'+items.map(([value,name])=>'<label><input type="checkbox" name="'+key+'" value="'+esc(value)+'" '+(f[key]?.includes(value)?'checked':'')+'>'+esc(name)+'</label>').join('')+'</div></details>';
  const chapterSelect=select('Chapter','chapter',any('All chapters',chapters.map(id=>[id,id+' · '+chapterTitle(id)+' ('+(chapterCounts.get(id)||0)+')'])),f.chapter);
  const answer=state.topicalAnswer&&state.topicalId===active?.id;
- const source=active&&state.topicalId?sourcePreview(active,answer,esc):'';
+ const source=active&&state.topicalId?sourcePreview(active,answer,esc,true):'';
  const browsing=!state.topicalId&&!state.bankTopics;
  const filters='<form id="topical-filters" class="resource-filters">'+
   '<small class="cr-course">Cambridge International · AS &amp; A Level</small>'+
@@ -108,7 +109,7 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   '<small class="bank-hint">← → Navigate · E Answer · Esc Results</small>'+
   (source.includes('source-question')?button('Enlarge pages','expand-source','quiet'):'')+(source?'<div class="working-tools" role="group" aria-label="Session annotations"><button type="button" value="pen" aria-pressed="false">Pen</button><button type="button" value="highlight" aria-pressed="false">Highlight</button><button type="button" value="undo">Undo</button><button type="button" value="clear">Clear</button><small>Until reload</small></div><div class="working-area" data-sheet="'+esc(active.id)+'-'+answer+'">'+source+'<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></div>':'<p class="preserve">'+esc(answer?(active.answer||active.correctOption||'See the linked mark scheme.'):active.prompt)+'</p>')+
   (!answer?files(active.files):'')+
-  '<div class="button-row">'+resourceLinks(active).filter(([name])=>answer||name==='Question paper').map(([name,href])=>'<a href="'+esc(href)+'" class="btn quiet" target="_blank" rel="noopener">'+name+'</a>').join('')+
+  '<div class="button-row">'+resourceLinks(active).filter(([name])=>answer&&name!=='Question paper').map(([name,href])=>'<a href="'+esc(href)+'" class="btn quiet" target="_blank" rel="noopener">'+name+'</a>').join('')+
   button('Practise question','open-question','primary','data-id="'+esc(active.id)+'"')+
   button(saved.has(active.id)?'Edit bookmark':'Bookmark','bookmark','quiet','data-id="'+esc(active.id)+'"')+
   button('Add to exam','topical-add','quiet','data-id="'+esc(active.id)+'"')+'</div></section>':'<section class="panel resource-panel">'+button('← Back to topics','back-topics','quiet')+'<h2>No matching questions</h2><p>Change the filters or add a question for this topic. The paper catalogue lists full papers beyond the indexed question bank.</p></section>';
@@ -141,7 +142,7 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   '<div class="question-grid">'+available.slice(from,from+pageSize).map(q=>{
    const attrs='data-id="'+esc(q.id)+'"';
    const pdf=answers?q.schemeUrl:q.questionUrl;
-   const body=sourcePreview(q,answers,esc)||'<p class="preserve">'+esc(answers?q.answer||q.correctOption||'No answer saved':q.prompt)+'</p>';
+   const body=sourcePreview(q,answers,esc,true)||'<p class="preserve">'+esc(answers?q.answer||q.correctOption||'No answer saved':q.prompt)+'</p>';
    return '<article class="bank-card"><header><strong>'+esc(q.reference||q.title)+' · '+kindOfQuestion(q)+'</strong>'+difficultyBadge(q)+'</header>'+
     '<div class="bank-sheet">'+body+'</div>'+
     '<footer><small>'+esc(q.max)+(q.max===1?' mark':' marks')+(done.has(q.id)?' · Completed':'')+(saved.has(q.id)?' · Saved':'')+'</small>'+

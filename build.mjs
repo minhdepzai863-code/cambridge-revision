@@ -61,9 +61,16 @@ await Promise.all([
  ...workspaces.map(route=>writeFile(output(route+'.html'),privatePage(workspaceShell,route,
    'Open your Paperward workspace to track papers, topics and corrections.')))
 ]);
-console.log('Static production build ready in '+outputDir);
 
-for(const id of ['9702-s24-12-q2','9702-s24-12-q3','9702-s24-12-q5','9709-s24-11-q1','9709-s24-11-q2','9618-s24-12-q1']){
+
+for(const id of ['9702-s24-12-q1','9702-s24-12-q2','9702-s24-12-q3','9702-s24-12-q5','9709-s24-11-q1','9709-s24-11-q2','9618-s24-12-q1']){
  const [src]=previews[id]||computing[id].question;
  await writeFile(output('assets/'+id+'.webp'),Buffer.from(src.split(',')[1],'base64'));
 }
+
+for(const id of ['9709-s24-11-q1','9618-s24-12-q1']){
+ const src=previews[id]?.[1]||computing[id].scheme[0];
+ await writeFile(output('assets/'+id+'-scheme.webp'),Buffer.from(src.split(',')[1],'base64'));
+}
+
+console.log('Static production build ready in '+outputDir);

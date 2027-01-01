@@ -1,3 +1,5 @@
+import {a2Practice} from './a2-practice.mjs';
+import {measureTracks,mountTracks} from './motion.mjs';
 import {renderSources,watchSources} from './paper-pages.mjs';
 watchSources();
 import {submitAccount} from './account-actions.mjs';
@@ -37,7 +39,7 @@ const availableQuestions=()=>{
  const subjects=new Set(activeSubjects());
  return [...all('question'),...catalogQuestions].filter(q=>subjects.has(q.subject));
 };
-const byReference=new Map(catalogQuestions.map(q=>[q.id,q]));
+const byReference=new Map([...catalogQuestions,...a2Practice].map(q=>[q.id,q]));
 const questionById=id=>get(id)||byReference.get(id);
 const builderKey=()=>workspaceKey()+'-builder';
 function readBuilderFilters(form){
@@ -192,6 +194,7 @@ function render() {
  const railScroll=$('.drawer-pages')?.scrollTop||0;
  const root=$('#app'),key=[state.route,state.topical?.subject,state.topical?.format,state.builder?.subject,state.builder?.format,state.mcqSubject].join('/');
  const before=root.dataset.view;
+ measureTracks();
  root.innerHTML=shell((pages[state.route]||home)());
  if(key!==before)$('#main')?.classList.add(before?.split('/')[0]===state.route?'pw-changed':'pw-enter');
  root.dataset.view=key;
@@ -225,8 +228,7 @@ function render() {
    picker.append(source);
    label.remove();
   }
-  const current=$('.course-links-bar [aria-current]');
-  if(current)current.parentElement.scrollLeft=Math.max(0,current.offsetLeft-current.parentElement.clientWidth/2);
+  mountTracks();
   const subjectButton=$('#main .subject-tabs [data-action=choose-subject]');
   if(subjectButton){
    picker.append(subjectButton);
@@ -253,7 +255,7 @@ function render() {
    sample.hidden=Boolean($('#mcq-start [name=shuffle]')?.checked);
    if(first&&sample.dataset.question!==first.id){
     sample.dataset.question=first.id;
-    sample.innerHTML='<summary>Preview · '+esc(first.reference||first.title)+' '+difficultyBadge(first)+'</summary>'+(sourcePreview(first,false,esc)||'<p>'+esc(first.prompt)+'</p>');
+    sample.innerHTML='<summary>Preview · '+esc(first.reference||first.title)+' '+difficultyBadge(first)+'</summary>'+(sourcePreview(first,false,esc)||'<p class="preserve">'+esc(first.prompt)+'</p>');
    }
   }
   presets.onclick=e=>{if(e.target.tagName==='BUTTON'){count.value=e.target.value;updatePool()}};
@@ -1076,7 +1078,7 @@ if(a==='practise-topic'){
 }
 if(a==='mcq-mistakes'){
  const subject=state.mcqSubject||defaultSubject(),stage=state.mcqStage||'all';
- const ids=[...new Set(all('mistake').filter(m=>!m.corrected).filter(m=>{const q=questionById(m.questionId);return q?.correctOption&&q.subject===subject&&(stage==='all'||q.level===stage);}).map(m=>m.questionId))];
+ const ids=[...new Set(all('mistake').filter(m=>!m.corrected).filter(m=>{const q=questionById(m.questionId);return q?.correctOption&&q.subject===subject&&mcqStageMatch(q,stage);}).map(m=>m.questionId))];
  if(ids.length)startPractice(ids,false,'mcq');
  return;
 }
@@ -1191,12 +1193,13 @@ function questionLinks(q,showScheme=true){
  return resourceLinks(q).filter(([label])=>showScheme||label==='Question paper').map(([label,href])=>
   '<a class="btn quiet" target="_blank" rel="noopener" href="'+esc(href)+'">'+label+'</a>').join('');
 }
-const mcqPool=()=>[...catalogQuestions,...all('question')].filter(q=>q.correctOption);
-function mcqQuestions(subject=state.mcqSubject||defaultSubject(),stage=state.mcqStage||'all'){return mcqPool().filter(q=>q.correctOption&&q.subject===subject&&(stage==='all'||q.level===stage));}
+const mcqStageMatch=(q,stage)=>stage==='all'?q.source!=='paperward':q.level===stage;
+const mcqPool=()=>[...catalogQuestions,...all('question'),...a2Practice].filter(q=>q.correctOption);
+function mcqQuestions(subject=state.mcqSubject||defaultSubject(),stage=state.mcqStage||'all'){return mcqPool().filter(q=>q.correctOption&&q.subject===subject&&mcqStageMatch(q,stage));}
 function mcqPage(){
  const subjects=[...new Set(mcqPool().filter(q=>q.correctOption).map(q=>q.subject))];
  const stage=state.mcqStage||'all';
- const hasInStage=code=>mcqPool().some(q=>q.correctOption&&q.subject===code&&(stage==='all'||q.level===stage));
+ const hasInStage=code=>mcqPool().some(q=>q.correctOption&&q.subject===code&&mcqStageMatch(q,stage));
  const preferred=subjects.includes(state.subject)&&hasInStage(state.subject)?state.subject:subjects.includes(defaultSubject())&&hasInStage(defaultSubject())?defaultSubject():subjects.find(hasInStage)||subjects[0];
  const subject=subjects.includes(state.mcqSubject)?state.mcqSubject:(state.mcqSubject=preferred);
  const questions=mcqQuestions(subject,stage);
@@ -1204,7 +1207,7 @@ function mcqPage(){
  let mode=state.mcqMode||'practice';
  const papers=[...new Set(questions.map(q=>q.paper).filter(Boolean))];
  if(mode==='paper'&&!papers.length)mode=state.mcqMode='practice';
- const matchesSyllabus=q=>q?.correctOption&&q.subject===subject&&(stage==='all'||q.level===stage);
+ const matchesSyllabus=q=>q?.correctOption&&q.subject===subject&&mcqStageMatch(q,stage);
  const due=new Set(all('mistake').filter(m=>!m.corrected&&matchesSyllabus(questionById(m.questionId))).map(m=>m.questionId));
  const history=all('session').filter(item=>matchesSyllabus(questionById(item.questionId)));
  const chapterStats=topics.map(topic=>{const qs=questions.filter(q=>q.topic===topic),ids=new Set(qs.map(q=>q.id));const done=history.filter(s=>ids.has(s.questionId));const right=done.filter(s=>Number(s.marks)>=Number(s.max)).length;return {topic,available:qs.length,attempted:done.length,right};});
@@ -1212,14 +1215,14 @@ function mcqPage(){
  chapterStats.sort((a,b)=>byTitle.compare(topicName(a.topic),topicName(b.topic)));
  const pick=mode!=='paper';
  const chapters=chapterStats.map(row=>{
-  const title=esc(topicName(row.topic));
+  const title=row.topic?esc(topicName(row.topic)):questions.filter(q=>!q.topic).every(q=>q.level==='AS'&&q.source==='cambridge')?'AS Paper 1 · Topic unverified':'Topic unverified';
   const name=pick?'<label><input type="checkbox" form="mcq-start" name="topics" value="'+esc(row.topic)+'">'+title+'</label>':title;
   return '<tr><th scope="row">'+name+'</th><td>'+row.available+'</td><td>'+(row.attempted?row.right+' / '+row.attempted:'&mdash;')+'</td></tr>';
  }).join('');
  return heading('Multiple-choice practice','',link('Question bank','bank'))+
   '<div class="mcq-work"><div class="mcq-setup"><section class="panel resource-panel"><h2>Start a set</h2><form id="mcq-filters" class="resource-filters">'+
-  select('Subject','subject',subjects.map(s=>[s,SUBJECTS[s].name+' ('+s+')']),subject)+select('Stage','stage',[['all','All'],['AS','AS'],['A2','A2']],stage)+
-  '</form><p>'+questions.length+' selectable MCQs in '+esc(SUBJECTS[subject].name)+' '+(stage==='all'?'AS and A2':stage)+'.</p>'+
+  select('Subject','subject',subjects.map(s=>[s,SUBJECTS[s].name+' ('+s+')']),subject)+select('Stage','stage',[['all','Past papers & saved'],['AS','AS'],['A2','A2 practice']],stage)+
+  '</form><p>'+questions.length+' selectable MCQs in '+esc(SUBJECTS[subject].name)+' '+(stage==='all'?'· past papers and saved':stage)+'.</p>'+(stage==='A2'?'<p>Paperward originals and any saved A2 questions. These practice sets are separate from Cambridge Paper 1.</p>':questions.length?'':'<p>Select A2 practice to try Paperward originals.</p>')+
   (questions.length?'<div class="button-row">'+[['practice','Practice'],['test','Timed test'],['paper','Real paper']].map(([key,label])=>button(label,'mcq-mode',mode===key?'primary':'quiet','data-mode="'+key+'" aria-pressed="'+(mode===key)+'" '+(key==='paper'&&!papers.length?'disabled':'') )).join('')+'</div><form id="mcq-start" class="resource-filters">'+
    (mode==='paper'?select('Full paper','paper',papers):'<div class="set-size">'+[5,10,20].map(n=>'<button type="button" value="'+n+'">'+n+'</button>').join('')+'<output></output></div>'+input('Number of questions','count',Math.min(10,questions.length),'number','min="1" max="'+questions.length+'" required')+(mode==='test'?input('Time limit (minutes)','minutes',20,'number','min="1" max="180" required'):''))+
    (mode==='paper'?'':'<label class="checkbox"><input type="checkbox" name="shuffle"> Random selection</label>')+
@@ -1259,7 +1262,7 @@ function mcqTestPage(p,q){
  return heading('MCQ test','Question '+(p.index+1)+' of '+p.ids.length)+
   '<section class="panel resource-panel"><p data-mcq-clock>'+timeText(remaining*1000)+' remaining</p><div class="button-row">'+p.ids.map((id,index)=>
    button(String(index+1),'mcq-test-question',p.index===index?'primary':'quiet','data-index="'+index+'" aria-label="Question '+(index+1)+(test.answers[index]?' answered':'')+'" '+(test.submitting?'disabled':''))).join('')+
-  '</div><h2>'+esc(q.title)+'</h2><p>'+esc(q.prompt)+'</p>'+sourcePreview(q,false,esc)+'<div class="button-row">'+questionLinks(q,false)+'</div>'+fileList(q.files)+
+  '</div><h2>'+esc(q.title)+'</h2><p class="preserve">'+esc(q.prompt)+'</p>'+sourcePreview(q,false,esc)+'<div class="button-row">'+questionLinks(q,false)+'</div>'+fileList(q.files)+
   '<form id="mcq-test-answer"><fieldset class="mcq-answers" '+(test.submitting?'disabled':'')+'><legend>Choose your answer</legend>'+[...'ABCD'].map(letter=>
    '<label><input type="radio" name="choice" value="'+letter+'" '+(test.answers[p.index]===letter?'checked':'')+'> '+letter+'</label>').join('')+
   '</fieldset></form>'+button(test.submitting?'Retry submitting test':'Submit test','mcq-test-finish','primary')+button('Clear unfinished set','discard-practice','quiet')+'</section>';
@@ -1478,7 +1481,7 @@ if(el.form?.id==='topical-filters'&&['format','subject','stage','paper','chapter
  if(el.name==='format')$('#topical-filters [name=format]:checked')?.focus();else $('#topical-filters')?.elements.namedItem(el.name)?.focus();
 }
 else if(el.form?.id==='mcq-test-answer'&&el.checked&&state.practice?.test&&!state.practice.test.submitting){state.practice.test.answers[state.practice.index]=el.value;savePracticeDraft();}
-else if(el.form?.id==='mcq-filters'){state.mcqSubject=el.form.elements.subject.value;state.mcqStage=el.form.elements.stage.value;render();$('#mcq-filters').elements.namedItem(el.name)?.focus();}
+else if(el.form?.id==='mcq-filters'){state.mcqSubject=el.form.elements.subject.value;state.mcqStage=el.form.elements.stage.value;if(el.name==='subject'&&!mcqQuestions().length)state.mcqStage='A2';render();$('#mcq-filters').elements.namedItem(el.name)?.focus();}
 else if(el.form?.id==='mcq-answer'&&el.checked&&state.practice){state.practice.choice=el.value;savePracticeDraft();}
 else if(el.id==='notebook-grid'){window.revisionAppearance.set(window.revisionAppearance.theme,el.checked);}
 else if(el.closest('#focused-study')&&el.name==='subject'){state.focusSubject=el.value;const topic=el.form.elements.topic;topic.innerHTML=[['','All topics'],...topicOptions(el.value,false,state.level)].map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');}

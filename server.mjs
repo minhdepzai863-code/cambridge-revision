@@ -43,6 +43,13 @@ http.createServer(async (req, res) => {
       res.status=code=>{res.statusCode=code;return res;};
       return await paper(req,res);
     }
+    if(!process.argv[2]&&/^\/assets\/\d{4}-s24-\d{2}-q\d+(?:-scheme)?\.webp$/.test(pathname)){
+      const scheme=pathname.endsWith('-scheme.webp');
+      const id=pathname.slice(8,scheme?-12:-5);
+      const src=(await import('./question-previews.mjs')).default[id]?.[scheme?1:0]||
+       (await import('./cs-question-previews.mjs')).default[id]?.[scheme?'scheme':'question']?.[0];
+      if(src)return respond(res,200,'image/webp',Buffer.from(src.split(',')[1],'base64'));
+    }
     const route = pathname.replace(/\/$/, '') || '/';
     const path = appRoutes.has(route) ? (route==='/'?'/index.html':route+'.html') : pathname;
     const file = resolve(root, '.' + path);

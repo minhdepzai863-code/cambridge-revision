@@ -94,7 +94,8 @@ export async function examPDF(title,questions,fileBlob,onProgress=()=>{}){
  }
  function begin(){
   ctx.fillStyle='white';ctx.fillRect(0,0,W,H);
-  text('CAMBRIDGE REVISION',left,73,'bold 23px Arial',360);
+  ctx.save();ctx.translate(left,48);ctx.fillStyle='#354f9d';ctx.fill(new Path2D('M4 31V2H20C33 2 33 22 20 22H13V15H18V18L25 12L18 6V9H10V25Z'));ctx.restore();
+  text('paperward.',left+40,73,'bold 26px Arial',360);
   text(questions.length+(questions.length===1?' question':' questions')+'   /   '+total+(total===1?' mark':' marks'),right-310,73,'24px Arial',310);
   text(title||'Practice paper',left,140,'bold 46px Georgia',right-left);
   line(168);y=196;

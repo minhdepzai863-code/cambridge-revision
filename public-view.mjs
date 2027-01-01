@@ -18,7 +18,7 @@ function frontPage(){
  </section>`;
 }
 
-const book='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#a4b6fc" d="M4 2h15v9h9v19H4zM21 2l7 7h-7z"/><path fill="none" stroke="#17191d" stroke-width="2.6" d="m9 24 10-10m-8 0h8v8"/></svg>';
+import {mark as book} from './brand.mjs';
 const appearance = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>paperward.<small>Independent study workspace</small></span></a>`;
 
@@ -32,7 +32,7 @@ export function publicShell(content, signedIn = false, landing = false, accountP
     ${signedIn ? '<a class="btn primary" href="/dashboard">Open dashboard</a>' : `<a class="btn quiet" href="/login"${accountPath==="/login"?' aria-current="page"':''}>Log in</a><a class="btn primary" href="/signup" data-entry-cta${accountPath==="/signup"?' aria-current="page"':''}>Start revising</a>`}
     </nav></div></header>
     <main id="main" tabindex="-1">${content}</main>
-    <footer id="cambridge" class="folio-width folio-footer"><span>paperward.</span><span>Independent tool for Cambridge International AS &amp; A Level. No institutional affiliation.</span><a href="/workspace">Local workspace</a></footer>
+    <footer id="cambridge" class="folio-width folio-footer"><span>${book} paperward.</span><span>Independent tool for Cambridge International AS &amp; A Level. No institutional affiliation.</span><a href="/workspace">Local workspace</a></footer>
   </div>`;
 }
 
@@ -41,8 +41,49 @@ export const demoQuestions = [
   {number:'1(a)',marks:2,max:2,topic:'Quadratics'},
   {number:'1(b)',marks:2,max:3,topic:'Quadratics'}
 ];
+const samples=[
+ ['1.4 · Scalars and vectors','9702-s24-12-q1','Physics · 9702/12/M/J/24 Q1',1,'MCQ',1],
+ ['2.1 · Motion','9702-s24-12-q5','Physics · 9702/12/M/J/24 Q5',1,'MCQ',2],
+ ['1.1 · Quadratics','9709-s24-11-q1','Mathematics · 9709/11/M/J/24 Q1',5,'FRQ',2]
+];
+const scan=i=>`<img src="/assets/${samples[i][1]}.webp" alt="${samples[i][2]}" loading="lazy">`;
+function preview(key,index=key==="papers"?1:0,expanded=false){
+ const [,,ref,marks,type,demand]=samples[index];
+ if(key==='bank')return `<label>Topic <select aria-label="Preview a topic">${samples.map(([t],i)=>`<option value="${i}" ${index===i?'selected':''}>${t}</option>`).join('')}</select></label><div class="pw-row">${ref} · ${type} · ${demand}/5 difficulty · ${marks} ${marks===1?'mark':'marks'}</div><div class="pw-crop">${scan(index)}</div>`;
+ if(key==='papers')return `<b>May / June 2024</b>${['9702/12','9709/11','9618/12'].map((id,i)=>`<div class="pw-row">${['Physics','Maths','Computing'][i]} · ${id}<button data-sheet="${i}" aria-pressed="${!expanded&&index===i}" aria-label="Show ${id} question">QP</button><button data-key="${i}" aria-pressed="${expanded&&index===i}" aria-label="Show ${id} scheme">MS</button></div>`).join('')}<div class="pw-result" role="status">${expanded?index===0?'Q1 · C — A scalar has magnitude only.':`<div class="pw-crop"><img src="/assets/${index===1?"9709-s24-11-q1":"9618-s24-12-q1"}-scheme.webp" alt="Mark scheme · question 1"></div>`:`<div class="pw-crop">${index===2?'<img src="/assets/9618-s24-12-q1.webp" alt="Computing question 1">':scan(index?2:0)}</div>`}</div>`;
+ if(key==='builder'){
+  const order=[0,1,2].map(i=>samples[(index+i)%3]);
+  return expanded?`<button data-close>← Edit order</button><div class="pw-print">${order.map(q=>scan(samples.indexOf(q))).join('')}</div>`:
+  `<b>Your paper · ${order.reduce((n,q)=>n+q[3],0)} marks</b>${order.map(q=>`<div class="pw-row" data-ref="${q[1]}">${q[2].split(' · ')[1]} <em>${q[4]} · ${q[3]}</em></div>`).join('')}<div class="pw-row"><button data-reorder>First to last</button><button data-print>Print preview</button></div>`;
+ }
+ return `<b>June 2026 · Example plan</b><div class="pw-month">${[...'MTWTFSS'].map(d=>'<i>'+d+'</i>').join('')}${Array.from({length:30},(_,i)=>`<i class="${i===17?'exam':expanded&&i===13?'session':''}">${i+1}</i>`).join('')}</div><div class="pw-row">18 · Physics exam <button data-schedule aria-pressed="${expanded}">${expanded?'14 · Retake added ✓':'+ Plan retake'}</button></div>`;
+}
 function featureScene(key){
- return '<div class="feature-stage pw-shot"><img loading="lazy" src="/assets/pw-'+key+'.webp" alt="Paperward '+key+' workspace"></div>';
+ return `<div class="feature-stage demo-stage"><section class="pw-demo" data-demo="${key}">${preview(key)}</section></div>`;
+}
+function mountExamples(landing,signal){
+ for(const box of landing.querySelectorAll('[data-demo]')){
+  let index=box.dataset.demo==="papers"?1:0,expanded=false;
+  function update(e){
+   const el=e.target.closest('button,select');
+   if(!el||el.matches('select')!==(e.type==='change'))return;
+   const before=Array.from(box.querySelectorAll('[data-ref]'),r=>r.dataset.ref);
+   const d=el.dataset;
+   if(d.reorder!==undefined)index=(index+1)%3;
+   else if(el.matches('select'))index=Number(el.value);
+   else if(d.schedule!==undefined)expanded=!expanded;
+   else if(d.key!==undefined||d.sheet!==undefined){expanded=d.key!==undefined;index=Number(d.key??d.sheet)}
+   else expanded=d.print!==undefined;
+   const next=el.matches('select')?'select':d.print!==undefined?'[data-close]':d.close!==undefined?'[data-print]':'[data-'+Object.keys(d)[0]+'="'+Object.values(d)[0]+'"]';
+   box.innerHTML=preview(box.dataset.demo,index,expanded);
+   box.querySelector(next)?.focus({preventScroll:true});
+   if(!landing.classList.contains('still')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(d.reorder!==undefined)box.querySelectorAll('[data-ref]').forEach((row,i)=>row.animate([{translate:'0 '+(before.indexOf(row.dataset.ref)-i)*100+'%'},{translate:'0 0'}],{duration:360,easing:'ease-out'}));
+    else (box.querySelector('.pw-result,.pw-crop,.session,.pw-print')||box).animate([{opacity:.45,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:300});
+   }
+  }
+  box.addEventListener('click',update,{signal});box.addEventListener('change',update,{signal});
+ }
 }
 
 const demoSteps = ['Simplify','Factorise','Correct','Check'];
@@ -146,6 +187,7 @@ export function initPaperWalkthrough(root) {
 
   }
   refresh();
+  mountExamples(landing,signal);
   const sample=landing.querySelector('.sample-lab');
   sample.addEventListener('submit',event=>{
     event.preventDefault();
