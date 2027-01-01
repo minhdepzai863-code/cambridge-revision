@@ -99,7 +99,7 @@ export async function examPDF(title,questions,fileBlob,onProgress=()=>{}){
   text(title||'Practice paper',left,140,'bold 46px Georgia',right-left);
   line(168);y=196;
   line(end+26);
-  text('Cambridge Revision    /    Practice paper',left,H-34,'22px Arial',820);
+  text('Paperward    /    Practice paper',left,H-34,'22px Arial',820);
   text('Page '+(pages.length+1),right-110,H-34,'22px Arial',110);
  }
  async function save(){

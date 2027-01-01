@@ -175,13 +175,13 @@ function render() {
  const path=location.pathname.replace(/\/$/,'')||'/';
  if(accountPaths.has(path)){
   $('#app').innerHTML=accountView(path,esc,accountMessage,hasRecoverySession());
-  document.title='Account · Cambridge Revision';
+  document.title='Account · Paperward';
   return;
  }
  if(path==='/'&&!routeNames.has(location.hash.slice(1).split(':')[0])){
   $('#app').innerHTML=renderLanding(Boolean(store.session));
   disposeLanding=initPaperWalkthrough($('#app'));
-  document.title='Cambridge Revision';
+  document.title='Paperward';
   return;
  }
  if(state.subject!=='all'&&!activeSubjects().includes(state.subject))state.subject='all';
@@ -190,7 +190,11 @@ function render() {
  trackWorkspaceTab();
  const tabsExpanded=state.menu&&$('.drawer-tabs')?.open;
  const railScroll=$('.drawer-pages')?.scrollTop||0;
- $('#app').innerHTML=shell((pages[state.route]||home)());
+ const root=$('#app'),key=[state.route,state.topical?.subject,state.topical?.format,state.builder?.subject,state.builder?.format,state.mcqSubject].join('/');
+ const before=root.dataset.view;
+ root.innerHTML=shell((pages[state.route]||home)());
+ if(key!==before)$('#main')?.classList.add(before?.split('/')[0]===state.route?'pw-changed':'pw-enter');
+ root.dataset.view=key;
  $('.drawer-pages').scrollTop=railScroll;
  mountWorking($('#app'));
  $('.topic-library')?.addEventListener('click',event=>{
@@ -211,7 +215,8 @@ function render() {
  const picker=$('.course-picker');
  if(picker){
   const source=$('#builder-filters [name=subject],#mcq-filters [name=subject],#topical-filters [name=subject]');
-  if(source){
+  if(source)source.setAttribute('aria-label','Switch course');
+  if(source?.form.id==='mcq-filters'){
    const formId=source.form.id;
    const label=source.closest('label');
    source.setAttribute('form',formId);
@@ -261,7 +266,7 @@ function render() {
  if(tabsExpanded&&$('.drawer-tabs'))$('.drawer-tabs').open=true;
  const shortcuts=$('[data-overview-shortcuts]');
  if(shortcuts)bindPreviewTabs(shortcuts,index=>{state.overviewShortcut=index;});
- document.title=`${titleFor()} · Cambridge Revision`;
+ document.title=`${titleFor()} · Paperward`;
  updateTimerDisplay();
 }
 // The workspace is replaced on render, including its nested scroll containers.
@@ -370,7 +375,7 @@ function home(){
  const source=resourceLinks(questionById(selected?.questionId)||attempt||{}).find(([name])=>name==='Question paper');
  let draft;
  try{draft=JSON.parse(localStorage.getItem(workspaceKey())||'null');}catch{}
- return todayView({...viewContext(),due,draft,full,canAdd:Object.keys(SUBJECTS).some(s=>!activeSubjects().includes(s)),
+ return todayView({...viewContext(),name:namedAccount(),saved:filteredBookmarks(),schedule:planned().filter(x=>!x.done&&(!x.subject||inScope(x))),due,draft,full,canAdd:Object.keys(SUBJECTS).some(s=>!activeSubjects().includes(s)),
   intro:!draft&&!state.practice&&!due.length&&!all('attempt').length&&!all('session').length&&showIntro(),
   subjectName:s=>SUBJECTS[s]?SUBJECTS[s].name+' '+s:s,
   topicLabel:m=>TOPICS.find(t=>t.id===m.topic)?.title||m.question||'Correction',
@@ -883,7 +888,7 @@ if(a==='today-papers'){
  go('papers');return;
 }
 if(a==='today-bank'){
- state.topical={subject:state.subject==='all'?state.topical?.subject:state.subject,stage:state.level==='all'?'':state.level};
+ state.topical={subject:state.subject==='all'?(el.dataset.course||state.topical?.subject):state.subject,stage:state.level==='all'?'':state.level};
  state.topicalId=null;state.topicalAnswer=false;go('bank');return;
 }
 if(a==='inspect-mistake'){
@@ -1051,6 +1056,7 @@ if(a==='calendar-month'){
 }
 if(a==='calendar-day'){
  state.calendarDate=el.dataset.date;state.calendarMonth=state.calendarDate.slice(0,7);
+ if(state.route==='home'){go('calendar');return;}
  renderInPlace(el);return;
 }
 if(a==='calendar-today'){state.calendarDate=localDate();state.calendarMonth=state.calendarDate.slice(0,7);renderInPlace(el);return;}
@@ -1457,10 +1463,11 @@ if(el.form?.id==='topical-filters'&&['chapters','years','year'].includes(el.name
  else form.querySelectorAll('[name=years]').forEach(node=>node.checked=false);
  return;
 }
-if(el.form?.id==='topical-filters'&&['subject','stage','paper','chapter','topic'].includes(el.name)){
+if(el.form?.id==='topical-filters'&&['format','subject','stage','paper','chapter','topic'].includes(el.name)){
  const values=bankFilters(el.form,el.name);
  if(['subject','stage','paper'].includes(el.name))delete values.chapters;
- if(el.name==='subject')delete values.years;
+ if(el.name==='subject'){delete values.years;delete values.format;}
+ if(el.name==='format'){topicReturn=null;delete values.chapters;Object.assign(values,{paper:'',chapter:'',topic:'',paperCode:'',stage:''});}
  if(el.name==='subject'||el.name==='stage')topicReturn=null;
  if(el.name==='subject')Object.assign(values,{chapter:'',topic:'',paper:'',year:'',series:'',variant:'',difficulty:'',paperCode:''});
  if(el.name==='stage'||el.name==='paper')Object.assign(values,{chapter:'',topic:'',paperCode:''});
@@ -1468,7 +1475,7 @@ if(el.form?.id==='topical-filters'&&['subject','stage','paper','chapter','topic'
  resetGallery();state.topical=values;state.topicalId=null;state.topicalAnswer=false;render();
  const fold=$('#topical-filters')?.closest('details.filter-fold');
  if(fold&&!['chapter','subject'].includes(el.name))fold.open=true;
- $('#topical-filters')?.elements.namedItem(el.name)?.focus();
+ if(el.name==='format')$('#topical-filters [name=format]:checked')?.focus();else $('#topical-filters')?.elements.namedItem(el.name)?.focus();
 }
 else if(el.form?.id==='mcq-test-answer'&&el.checked&&state.practice?.test&&!state.practice.test.submitting){state.practice.test.answers[state.practice.index]=el.value;savePracticeDraft();}
 else if(el.form?.id==='mcq-filters'){state.mcqSubject=el.form.elements.subject.value;state.mcqStage=el.form.elements.stage.value;render();$('#mcq-filters').elements.namedItem(el.name)?.focus();}
@@ -1484,7 +1491,7 @@ else if(el.id==='import-backup'&&el.files[0]){const file=el.files[0];if(file.siz
 else if(el.closest('#wizard-form')){captureWizard();if(['scope','subject'].includes(el.name))render();}
 else if(el.form?.dataset.form==='exam'&&['subject','level','paper'].includes(el.name)){const data=new FormData(el.form);const fields=Object.fromEntries(data);fields.topicIds=data.getAll('examTopics');$('#exam-topic-options').innerHTML=examTopicOptions(fields);if(el.name==='level')el.form.elements.target.innerHTML=(el.value==='AS'?['a','b','c','d','e']:['A*','A','B','C','D','E']).map(g=>'<option>'+g+'</option>').join('');}
 else if(el.closest('#modal-form')&&['subject','level'].includes(el.name)){const topic=el.form.querySelector('[name="topic"]'),route=el.form.querySelector('[name="route"]');if(topic)topic.innerHTML=topicOptions(el.form.subject.value,true,el.form.level?.value||'all').map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');const target=el.form.querySelector('[name="target"]');if(target&&el.name==='level')target.innerHTML=(el.value==='AS'?['a','b','c','d','e']:['A*','A','B','C','D','E']).map(g=>`<option>${g}</option>`).join('');if(route&&el.name==='subject')route.innerHTML='<option value="">Choose exact route</option>'+Object.keys(ROUTES[el.value]).map(r=>`<option>${esc(r)}</option>`).join('');}
-else if(el.form?.id==='builder-filters'&&el.name==='subject'){state.builderOffset=0;state.builder={...readBuilderFilters(el.form),topics:[]};render();$('.course-picker select')?.focus();}
+else if(el.form?.id==='builder-filters'&&['subject','format'].includes(el.name)){state.builderOffset=0;state.builder={...readBuilderFilters(el.form),topics:[],part:'',format:el.name==='subject'?'':el.value};render();$(el.name==='subject'?'#builder-filters [name=subject]':'#builder-filters [name=format]:checked')?.focus();}
 else if(el.closest('#calculator')&&el.name==='route'){state.calcRoute=el.value;state.gradeInputs=null;render();}
 else if(el.closest('#analytics-filters')&&el.name==='range'){state.range=el.value;render();}
 });});
@@ -1640,7 +1647,7 @@ try{
   location.replace('/login');
  }else{
   const cloudWorkspace=store.mode==='cloud'||location.pathname.startsWith('/dashboard');
-  document.title='Workspace unavailable · Cambridge Revision';
+  document.title='Workspace unavailable · Paperward';
   $('#app').innerHTML=publicShell(`<section class="account-form workspace-recovery" aria-labelledby="recovery-title">
    <h1 id="recovery-title">${cloudWorkspace?'Cloud workspace unavailable':'Local workspace unavailable'}</h1>
    <p role="alert">${cloudWorkspace?'We couldn’t load your revision records. Check your connection and try again.':'We couldn’t open your saved work. Check that this browser allows site storage and try again.'}</p>

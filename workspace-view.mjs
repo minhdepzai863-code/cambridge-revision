@@ -129,6 +129,18 @@ function subjectRegister(c, subjects) {
 }
 
 // Dashboard reads the existing scoped records. Actions stay with the app's handlers.
+function subjectComparison(c){
+ const completed=new Set(c.all('topic').filter(t=>t.status==='Complete').map(t=>t.topicId));
+ const values=c.activeSubjects().filter(s=>c.state.subject==='all'||s===c.state.subject).map(s=>{
+  const topics=TOPICS.filter(t=>t.subject===s&&(!c.state.level||c.state.level==='all'||t.level===c.state.level||t.level==='AS/A2'));
+  const n=topics.filter(t=>completed.has(t.id)).length;
+  return {s,n,total:topics.length,pct:Math.round(100*n/(topics.length||1))};
+ }).filter(t=>t.total);
+ if(!values.some(t=>t.n))return '';
+ return `<section class="pw-comparison"><h2>Syllabus progress</h2><div class="pw-bars">${values.map(({s,n,total,pct})=>
+  `<div><b>${c.esc(SUBJECTS[s].name)}</b><i><span style="--amount:${pct}%"></span></i><small>${pct}% · ${n}/${total} topics</small></div>`).join('')}</div></section>`;
+}
+
 export function overviewView(c) {
  const {state,esc,button,heading,filters,scoped,all,activeSubjects,localDate}=c;
  const attempts=scoped('attempt'),mistakes=scoped('mistake'),sessions=scoped('session');
@@ -157,6 +169,7 @@ export function overviewView(c) {
     ${activityCalendar(c.activity,c,28,{planner:true})}
    </details>
   </div>`}
+  ${subjectComparison(c)}
   ${subjectRegister(c,activeSubjects())}
   <section class="desk-shortcuts" aria-labelledby="desk-shortcuts-title"><h2 id="desk-shortcuts-title">Study tools</h2>${overviewShortcutView(c)}</section>
  </div>`;

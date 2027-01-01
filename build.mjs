@@ -4,7 +4,9 @@ import {build,transform} from 'esbuild';
 import {renderLanding} from './landing-content.mjs';
 import {accountView} from './public-view.mjs';
 
-const cssNames=['style','workspace','folder-library','academic-type','folio','revision-desk','dashboard','secondary','entry','tokens','workspace-v2','river','edition'];
+import previews from './question-previews.mjs';
+import computing from './cs-question-previews.mjs';
+const cssNames=['style','workspace','folder-library','academic-type','folio','revision-desk','dashboard','secondary','entry','tokens','workspace-v2','river','edition','paperward'];
 const accounts=['login','signup','forgot-password','reset-password'];
 const workspaces=['workspace','dashboard'];
 const outputDir=process.argv[2]||'dist';
@@ -21,19 +23,19 @@ const shell=template
  .replace('<script src="/theme.js"></script>',()=>'<script>'+appearance+'</script>\n  <link rel="stylesheet" href="/revision.css">');
 const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const accountMetadata={
- login:['Log in','Open your Cambridge Revision account and continue with your saved papers and corrections.'],
- signup:['Create an account','Create a Cambridge Revision account to keep papers, marks and corrections together.'],
- 'forgot-password':['Reset your password','Request a recovery link for your Cambridge Revision account.'],
- 'reset-password':['Choose a new password','Choose a new password for your Cambridge Revision account.']
+ login:['Log in','Open your Paperward account and continue with your saved papers and corrections.'],
+ signup:['Create an account','Create a Paperward account to keep papers, marks and corrections together.'],
+ 'forgot-password':['Reset your password','Request a recovery link for your Paperward account.'],
+ 'reset-password':['Choose a new password','Choose a new password for your Paperward account.']
 };
 const privatePage=(html,route,description)=>html
  .replace('content="Track Cambridge AS and A Level past papers, scores and corrections in one revision workspace."',
    `content="${description}"`)
  .replace('<link rel="canonical" href="https://cambridge-revision.vercel.app/">',
    `<link rel="canonical" href="https://cambridge-revision.vercel.app/${route}">\n  <meta name="robots" content="noindex">`);
-const page=(content,entry,title='Cambridge Revision')=>shell
+const page=(content,entry,title='Paperward')=>shell
  .replace(/<main id="main" class="loading">[\s\S]*?<\/main>/,()=>content)
- .replace('<title>Cambridge Revision</title>',()=>'<title>'+title+'</title>')
+ .replace('<title>Paperward</title>',()=>'<title>'+title+'</title>')
  .replace('src="/entry.mjs"',()=> 'src="/'+entry+'.mjs"');
 const {metafile}=await build({entryPoints:['entry.mjs','app.mjs','store.mjs'],bundle:true,splitting:true,format:'esm',target:'es2022',minify:true,
  outdir:outputDir,outExtension:{'.js':'.mjs'},chunkNames:'chunks/[name]-[hash]',metafile:true});
@@ -54,9 +56,14 @@ await Promise.all([
  writeFile(output('index.html'),page(renderLanding(false),'entry')),
  ...accounts.map(route=>{
    const [title,description]=accountMetadata[route];
-   return writeFile(output(route+'.html'),privatePage(page(accountView('/'+route,escape),'entry',title+' · Cambridge Revision'),route,description));
+   return writeFile(output(route+'.html'),privatePage(page(accountView('/'+route,escape),'entry',title+' · Paperward'),route,description));
  }),
  ...workspaces.map(route=>writeFile(output(route+'.html'),privatePage(workspaceShell,route,
-   'Open your Cambridge Revision workspace to track papers, topics and corrections.')))
+   'Open your Paperward workspace to track papers, topics and corrections.')))
 ]);
 console.log('Static production build ready in '+outputDir);
+
+for(const id of ['9702-s24-12-q2','9702-s24-12-q3','9702-s24-12-q5','9709-s24-11-q1','9709-s24-11-q2','9618-s24-12-q1']){
+ const [src]=previews[id]||computing[id].question;
+ await writeFile(output('assets/'+id+'.webp'),Buffer.from(src.split(',')[1],'base64'));
+}

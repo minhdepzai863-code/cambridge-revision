@@ -362,7 +362,7 @@ test('Past papers opens the catalogue, filters paired PDFs, and keeps saved atte
 test('timed MCQ tests keep choices through reload and reveal answers only after submission',async t=>{
  const page=await localPage(t);
  await page.goto(origin+'/workspace#mcq');
- await page.locator('.course-picker [name=subject]').selectOption('9702');
+ await page.locator('select[aria-label="Switch course"]').selectOption('9702');
  await page.locator('#mcq-filters [name=stage]').selectOption('AS');
  assert.match(await page.locator('#main').innerText(),/selectable MCQs in Physics AS/);
  await page.getByRole('button',{name:'Timed test',exact:true}).click();
@@ -403,7 +403,7 @@ test('catalogue opens Computer Science questions with subject-specific topics an
  await page.getByRole('button',{name:'Filter papers'}).click();
  await page.getByRole('button',{name:'Questions for 9618/12/M/J/24'}).click();
  await page.getByRole('heading',{name:'Topical questions'}).waitFor();
- assert.equal(await page.locator('.course-picker [name=subject]').inputValue(),'9618');
+ assert.equal(await page.locator('select[aria-label="Switch course"]').inputValue(),'9618');
  await page.locator('#topical-filters [name=search]').fill('');
  await page.locator('#topical-filters [name=chapter]').selectOption('8');
  await page.locator('.bank-card [data-action=topical-open]').first().click();
@@ -506,7 +506,7 @@ test('archive filenames open indexed practice with bounded lists and a direct PD
 test('builder draws only from the selected subject, component and year',async t=>{
  const page=await localPage(t);
  await page.goto(origin+'/workspace#builder');
- await page.locator('.course-picker [name=subject]').selectOption('9709');
+ await page.locator('select[aria-label="Switch course"]').selectOption('9709');
  await page.locator('#builder-filters [name=year]').selectOption('2025');
  await page.locator('#builder-filters [name=part]').selectOption('1');
  await page.locator('#builder-draw button').click();
@@ -586,7 +586,7 @@ test('landing tools and the subject register open real practice and syllabus vie
   await page.goto(origin+'/');
   await page.getByRole('navigation',{name:'Revision tools'}).waitFor();
   await page.evaluate(()=>document.fonts.ready);
-  assert.equal(await page.locator('.subject-row a').count(),6);
+  assert.equal(await page.locator('#landing-subjects option').count(),6);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
  await page.getByRole('navigation',{name:'Revision tools'}).getByRole('link',{name:/Exam builder/}).click();
@@ -607,7 +607,7 @@ test('subject shortcuts open filtered resources and mobile students can jump to 
  await page.goto(origin+'/workspace#home');
  await page.locator('[data-course="9702"][data-mode="builder"]').click();
  await page.locator('#builder-filters').waitFor();
- assert.equal(await page.locator('.course-picker [name=subject]').inputValue(),'9702');
+ assert.equal(await page.locator('select[aria-label="Switch course"]').inputValue(),'9702');
  const add=page.locator('[data-action=builder-add]').first();
  assert.ok((await add.boundingBox()).y<844);
  await add.click();
@@ -658,7 +658,7 @@ test('Phone users can jump from syllabus to practice and read enlarged paper pag
 test('small screens keep chapter choices and component marks accessible',async t=>{
  const page=await localPage(t,{viewport:{width:390,height:844}});
  await page.goto(origin+'/workspace#mcq');
- await page.locator('.course-picker [name=subject]').selectOption('9702');
+ await page.locator('select[aria-label="Switch course"]').selectOption('9702');
  const field=page.locator('.chapter-scroll input').first();
  await field.check();
  assert.equal(await page.locator('#mcq-start').evaluate(form=>new FormData(form).get('topics')),await field.inputValue());
@@ -671,7 +671,7 @@ test('small screens keep chapter choices and component marks accessible',async t
 test('builder searches multiple chapters and draws a preset without duplicate choices',async t=>{
  const page=await localPage(t);
  await page.goto(origin+'/workspace#builder');
- await page.locator('.course-picker [name=subject]').selectOption('9702');
+ await page.locator('select[aria-label="Switch course"]').selectOption('9702');
  await page.locator('.chapter-bank summary').click();
  assert.ok(await page.locator('.chapter-bank').evaluate(el=>el.open));
  const search=page.getByLabel('Search chapters');
@@ -692,8 +692,8 @@ test('builder searches multiple chapters and draws a preset without duplicate ch
 test('the subject fan opens the question bank, the interactive demo marks an answer and motion can be reduced',async t=>{
  const page=await localPage(t,{viewport:{width:898,height:900}});
  await page.goto(origin+'/');
- assert.equal(await page.locator('.paper-fan svg').count(),5);
- await page.getByRole('link',{name:'Browse Physics questions'}).click();
+ assert.equal(await page.locator('.paper-fan img').count(),5);
+ await page.getByRole('link',{name:'Browse Physics questions',exact:true}).click();
  await page.locator('.question-grid').waitFor();
  assert.equal(await page.getByLabel('Switch course').inputValue(),'9702');
  await page.goto(origin+'/');
@@ -702,11 +702,11 @@ test('the subject fan opens the question bank, the interactive demo marks an ans
  await page.locator('.question-grid').waitFor();
  assert.equal(await page.getByLabel('Switch course').inputValue(),'9709');
  await page.goto(origin+'/');
- await page.locator('.answers label').nth(1).click();
+ await page.locator('.answers label').nth(0).click();
  await page.locator('.sample-lab button').click();
  assert.match(await page.locator('.sample-lab output').innerText(),/Correct/);
  assert.equal(await page.locator('.study-tour .feature-stage').count(),4);
- assert.ok(await page.locator('.sample-lab .ink-page path').count()>30);
+ assert.match(await page.locator('.sample-lab img').getAttribute('src'),/9702-s24-12-q3/);
  await page.locator('.study-tour article').last().scrollIntoViewIfNeeded();
  await page.locator('.study-tour article.on-stage').last().waitFor();
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -800,20 +800,17 @@ test('account screens fit narrow phones and keep account links and theme control
  }
 });
 
-test('Soft Slate and dark mode use the curved artwork and matching dashboard previews',async t=>{
+test('Paperward themes use live study panels and matching dashboard previews',async t=>{
  const page=await localPage(t,{viewport:{width:1280,height:800}});
  await page.goto(origin+'/workspace#home');
  for(const [theme,bg,banner,preview] of [
- ['blue','rgb(232, 235, 240)','rgb(207, 218, 239)','preview-day'],
- ['white','rgb(232, 235, 240)','rgb(207, 218, 239)','preview-day'],
- ['black','rgb(25, 26, 29)','rgb(48, 63, 86)','preview-night']
+ ['blue','rgb(243, 241, 235)','rgb(255, 253, 247)','preview-day'],
+ ['white','rgb(243, 241, 235)','rgb(255, 253, 247)','preview-day'],
+ ['black','rgb(23, 25, 29)','rgb(34, 37, 43)','preview-night']
  ]){
   await page.evaluate(theme=>window.revisionAppearance.set(theme),theme);
-  await page.waitForFunction(values=>getComputedStyle(document.querySelector('#main')).backgroundColor===values[0]&&getComputedStyle(document.querySelector('.river-banner')).backgroundColor===values[1],[bg,banner]);
-  const art=page.locator('.river-banner img');
-  await page.waitForFunction(()=>document.querySelector('.river-banner img').naturalWidth>0);
-  assert.match(await art.getAttribute('src'),/river-cam\.svg$/);
-  assert.match(await art.evaluate(e=>getComputedStyle(e).clipPath),/ellipse/);
+  await page.waitForFunction(values=>getComputedStyle(document.querySelector('#main')).backgroundColor===values[0]&&getComputedStyle(document.querySelector('.pw-next')).backgroundColor===values[1],[bg,banner]);
+  assert.ok(await page.locator('.pw-ring').isVisible());
   await page.goto(origin+'/');
   const image=page.locator('.today-preview .'+preview);
   await image.scrollIntoViewIfNeeded();
@@ -931,4 +928,29 @@ test('grid combines chapters and years, pages, inspects and returns',async t=>{
  assert.equal(await card.locator('strong').innerText(),id);
  await bar.getByText('Answers').click();
  assert.equal(await page.locator('.bank-card .answer-block').count(),24);
+});
+
+test('question types follow subject availability and a mixed draft retains both formats',async t=>{
+ const page=await localPage(t);
+ await page.goto(origin+'/workspace#bank');
+ const subject=page.getByLabel('Switch course');
+ await subject.selectOption('9702');
+ for(const type of ['FRQ','MCQ']){
+  await page.locator('.pw-types label').filter({hasText:type}).click();
+  const labels=await page.locator('.bank-card header strong').allInnerTexts();
+  assert.ok(labels.length>0&&labels.every(label=>label.endsWith(type)));
+ }
+ await subject.selectOption('9231');
+ assert.equal(await page.locator('.pw-types').count(),0);
+ assert.match(await page.locator('.pw-single').innerText(),/FRQ/);
+ await page.goto(origin+'/workspace#builder');
+ await subject.selectOption('9702');
+ for(const type of ['MCQ','FRQ']){
+  await page.locator('.pw-types label').filter({hasText:type}).click();
+  await page.locator('[data-action=builder-add]').first().click();
+ }
+ assert.match(await page.locator('.paper-total').innerText(),/1 MCQs · 1 FRQs/);
+ await subject.selectOption('9709');
+ assert.equal(await page.locator('.pw-types').count(),0);
+ assert.match(await page.locator('.paper-total').innerText(),/2 questions/);
 });

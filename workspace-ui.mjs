@@ -1,5 +1,5 @@
 import {themeGlyph} from './theme-glyph.mjs';
-const crest='<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#a9c2ff" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#142346" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
+const crest='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#a4b6fc" d="M4 2h15v9h9v19H4zM21 2l7 7h-7z"/><path fill="none" stroke="#17191d" stroke-width="2.6" d="m9 24 10-10m-8 0h8v8"/></svg>';
 // The same destinations power the sidebar, keyboard search and open tabs.
 /** @typedef {[route: string, title: string, glyph: string]} Destination */
 /** @type {Array<[label: string, items: Destination[]]>} */
@@ -29,7 +29,7 @@ export function workspaceShell(c, content) {
  const tools='<nav class="course-links-bar" aria-label="Paper tools">'+links.map(route=>item(groups.flatMap(g=>g[1]).find(d=>d[0]===route))).join('')+'</nav>';
  return `<div class="cr-shell course-mode">
   <aside id="workspace-navigation" class="study-drawer" ${menu?'role="dialog" aria-modal="true" aria-label="Workspace navigation"':'hidden'}>
-   <header><a href="${path}#home" aria-label="Cambridge Revision">${crest}<span>Cambridge Revision</span></a>
+   <header><a href="${path}#home" aria-label="Paperward">${crest}<span>paperward.</span></a>
     <button data-action="menu" id="close-navigation" aria-label="Close navigation">${icon('close')}</button>
    </header>
    <div class="drawer-pages">
@@ -53,7 +53,7 @@ export function workspaceShell(c, content) {
   <div class="cr-content" ${menu?'inert':''}>
    <header class="topbar cr-bar">
     <button class="cr-menu" data-action="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="${menu}">${icon('menu')}</button>
-    <a class="course-brand" aria-label="Cambridge Revision" href="${path}#home">Cambridge Revision</a><div class="course-picker"></div>
+    <a class="course-brand" aria-label="Paperward" href="${path}#home">${crest}paperward.</a><div class="course-picker"></div>
     <span>${esc(title)}</span>
    <button type="button" class="cr-search" data-action="workspace-search" aria-label="Search workspace" aria-keyshortcuts="Control+k Meta+k">${icon('search')}<span>Search subjects and tools</span><kbd>Ctrl K</kbd></button>
     ${button('Guide','guide','cr-guide-trigger','aria-label="Open quick guide" aria-haspopup="dialog"')}

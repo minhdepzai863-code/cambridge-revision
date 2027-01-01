@@ -1,34 +1,26 @@
 import {themeGlyph} from './theme-glyph.mjs';
 import {notebook,animateWriting} from './handwriting.mjs';
-const courses=[
- ['9700','Biology','Cell structure','Identify the structures labelled A and B.','<ellipse cx="147" cy="65" rx="87" ry="48"/><ellipse cx="135" cy="64" rx="27" ry="23"/><circle cx="131" cy="59" r="7"/><path d="M130 60 50 15H30M220 90l40 18h18M170 45q15-20 30 0t-30 0M90 72q12-21 15 0t-15 0"/><text x="16" y="18">A</text><text x="280" y="112">B</text>'],
- ['9709','Mathematics','Pure Mathematics 1','Find the coordinates of the turning point.','<path d="M18 95H286m-5-4 5 4-5 4M80 132V8l-4 6m4-6 4 6M39 127Q150-79 261 127"/><text x="90" y="13">y</text><text x="287" y="108">x</text><text x="177" y="24">y = f(x)</text>'],
- ['9702','Physics','Kinematics','A ball is launched horizontally from a table.','<path d="M16 40H97V122H286M16 122H97M24 43V119m-4-6 4 6 4-6M20 49l4-6 4 6M108 30H178l-6-4m6 4-6 4"/><circle class="projectile" fill="#243353" cx="97" cy="30" r="9"/><path stroke-dasharray="4 4" d="M97 30Q177.5 30 258 122"/><text x="124" y="20">4 m/s</text><text x="32" y="85">1.8 m</text>'],
- ['9618','Computer Science','Logic gates','Complete the truth table for the circuit.','<path d="M37 30h50M37 60h50M87 14h22a32 32 0 0 1 0 64H87zM141 46h26v18h29M37 100h159M185 49Q208 82 185 115Q231 115 253 82Q231 49 185 49ZM253 82h25"/><text x="19" y="34">A</text><text x="19" y="64">B</text><text x="19" y="104">C</text><text x="281" y="86">X</text>'],
- ['9701','Chemistry','Energetics','Sketch the reaction pathway with a catalyst.','<path d="M32 9V118H281M43 68h40C137 68 121 12 158 12S188 96 232 96H271"/><text x="46" y="58">Reactants</text><text x="212" y="84">Products</text>']
-];
-const subjects=[...courses,['9231','Further Mathematics']];
+const courses=[['9702','Physics','12',2],['9709','Mathematics','11',1],['9702','Physics','12',5],['9618','Computer Science','12',1],['9709','Mathematics','11',2]];
+const subjects=[['9700','Biology'],...courses.slice(1,4),['9701','Chemistry'],['9231','Further Mathematics']];
 function frontPage(){
  return `<section class="cr-intro" aria-labelledby="landing-headline">
   <div class="cr-sky" aria-hidden="true"></div>
   <div class="intro-content">
    <span class="intro-kicker">${book} Cambridge International AS &amp; A Level</span>
-   <h1 id="landing-headline">Past papers, <span>by topic.<svg viewBox="0 0 300 20" aria-hidden="true"><path d="M4 16Q120 -1 294 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></span></h1>
-   <p>Choose a chapter, try a question and check the mark scheme.</p>
+   <h1 id="landing-headline">Make every <span>paper count.<svg viewBox="0 0 300 20" aria-hidden="true"><path d="M4 16Q120 -1 294 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></span></h1>
+   <p>Practise by topic, build a paper and track your marks.</p>
    <a class="intro-start" href="/workspace#bank">Browse questions <span aria-hidden="true">→</span></a>
    <div class="intro-stats">9,691 questions <i></i> 2,962 papers <i></i> 6 subjects</div>
   </div>
-  <div class="paper-fan" aria-label="Browse by subject">${courses.map(([code,name,title,prompt,diagram],i)=>`<a class="fan-item" href="/workspace?subject=${code}#bank" aria-label="Browse ${name} questions" style="--n:${i-2};--rise:${Math.abs(i-2)};--delay:${Math.abs(i-2)*85}ms">
-   <div class="fan-paper"><small>AS &amp; A LEVEL <b>${code}</b></small><strong>${name}</strong><span>${title}</span>
-   <svg viewBox="0 0 300 140" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${diagram}</svg>
-   <p>${prompt}</p><div class="paper-rules"></div></div></a>`).join('')}</div>
-  <nav class="subject-row" aria-label="All subjects">${subjects.map(([code,name])=>`<a href="/workspace?subject=${code}#bank">${name} <small>${code}</small></a>`).join('')}</nav>
+  <div class="paper-fan" aria-label="Browse by subject">${courses.map(([code,name,part,num],i)=>`<a class="fan-item" href="/workspace?subject=${code}#bank" aria-label="Browse ${name} questions${i===0||i===4?" · Q"+num:""}" style="--n:${i-2};--rise:${Math.abs(i-2)};--delay:${Math.abs(i-2)*85}ms">
+   <div class="fan-paper"><small>AS &amp; A LEVEL <b>${code}</b></small><strong>${name}</strong><span>${code}/${part}/M/J/24 · Q${num}</span><img src="/assets/${code}-s24-${part}-q${num}.webp" alt=""></div></a>`).join('')}</div>
+
  </section>`;
 }
 
-const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#a9c2ff" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#142346" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
+const book='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#a4b6fc" d="M4 2h15v9h9v19H4zM21 2l7 7h-7z"/><path fill="none" stroke="#17191d" stroke-width="2.6" d="m9 24 10-10m-8 0h8v8"/></svg>';
 const appearance = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
-const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>Cambridge Revision<small>Independent study workspace</small></span></a>`;
+const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>paperward.<small>Independent study workspace</small></span></a>`;
 
 const appearanceButton=()=>`<button type="button" class="btn quiet folio-theme" data-action="public-theme" aria-label="Switch light or dark appearance">${themeGlyph}</button>`;
 export function publicShell(content, signedIn = false, landing = false, accountPath = '') {
@@ -40,7 +32,7 @@ export function publicShell(content, signedIn = false, landing = false, accountP
     ${signedIn ? '<a class="btn primary" href="/dashboard">Open dashboard</a>' : `<a class="btn quiet" href="/login"${accountPath==="/login"?' aria-current="page"':''}>Log in</a><a class="btn primary" href="/signup" data-entry-cta${accountPath==="/signup"?' aria-current="page"':''}>Start revising</a>`}
     </nav></div></header>
     <main id="main" tabindex="-1">${content}</main>
-    <footer id="cambridge" class="folio-width folio-footer"><span>Cambridge Revision</span><span>Independent tool for Cambridge International AS &amp; A Level. No institutional affiliation.</span><a href="/workspace">Local workspace</a></footer>
+    <footer id="cambridge" class="folio-width folio-footer"><span>paperward.</span><span>Independent tool for Cambridge International AS &amp; A Level. No institutional affiliation.</span><a href="/workspace">Local workspace</a></footer>
   </div>`;
 }
 
@@ -50,13 +42,7 @@ export const demoQuestions = [
   {number:'1(b)',marks:2,max:3,topic:'Quadratics'}
 ];
 function featureScene(key){
- const visuals={
-  bank:'<b>AS Physics · 9702</b><span>1 &nbsp; Physical quantities and units</span><span>2 &nbsp; Kinematics</span><span>3 &nbsp; Dynamics</span><strong>2.1 &nbsp; Equations of motion →</strong>',
-  scheme:'<b>Mark scheme · Kinematics</b><span>Time of flight &nbsp; &nbsp; 0.60 s</span><span>Horizontal distance &nbsp; &nbsp; 2.4 m</span><strong>✓ &nbsp; 2 marks earned</strong>',
-  builder:'<b>Your paper</b><span>01 &nbsp; Kinematics</span><span>02 &nbsp; Forces and motion</span><span>03 &nbsp; Energy</span><strong>↓ &nbsp; Physics practice.pdf</strong>',
-  calendar:'<b>Revision calendar</b><div>'+Array.from({length:21},(_,i)=>'<i>'+ (i+1)+'</i>').join('')+'</div><strong>14 &nbsp; · &nbsp; Retake Physics</strong>'
- };
- return '<div class="feature-stage '+key+'" aria-hidden="true"><div>'+visuals[key]+'</div></div>';
+ return '<div class="feature-stage pw-shot"><img loading="lazy" src="/assets/pw-'+key+'.webp" alt="Paperward '+key+' workspace"></div>';
 }
 
 const demoSteps = ['Simplify','Factorise','Correct','Check'];
@@ -163,10 +149,10 @@ export function initPaperWalkthrough(root) {
   const sample=landing.querySelector('.sample-lab');
   sample.addEventListener('submit',event=>{
     event.preventDefault();
-    const correct=new FormData(sample).get('range')==='2.4';
-    sample.querySelector('output').textContent=correct?'Correct! 2.4 m':'The ball travels 2.4 m in 0.6 s.';
+    const correct=new FormData(sample).get('range')==='A';
+    sample.querySelector('output').textContent=(correct?'Correct! ':'Answer A. ')+'As the ball slows, drag decreases. Weight stays constant, so the total downward force also decreases.';
     sample.classList.add('solved');
-    animateWriting(sample.querySelector('.ink-page'),()=>motion&&!reduced.matches);
+
   },{signal});
   sample.addEventListener('change',()=>{
     sample.classList.remove('solved');
@@ -250,28 +236,21 @@ export function landingView(signedIn, dashboard, evidence) {
   const action = signedIn ? 'Open dashboard' : 'Start revising';
   const stories = [
     ['bank','01 / Topical questions','Choose a chapter.','Choose a Physics topic and paper to see the original exam questions.','Practise by topic'],
-    ['scheme','02 / Mark schemes','Check each mark.','Compare your working with the published scheme. See which steps earned marks before moving on.','Open topical questions'],
+    ['papers','02 / Past papers','Check each mark.','Find a paper by session and variant. Open the matching mark scheme to check your work.','Find a paper'],
     ['builder','03 / Exam builder','Set your own paper.','Pick individual questions or draw a set by difficulty. Change their order and download a single printable PDF.','Build an exam'],
     ['calendar','04 / Revision calendar','Plan the next attempt.','Put a retake on your calendar and see how it fits around your other subjects.','Open the calendar']
   ];
   return publicShell(`${frontPage()}
 <section class="lesson"><div>
- <div><small>PHYSICS &nbsp; / &nbsp; 9702</small><h2>Read the question.<br>Try the maths.<br><span>Check your work.</span></h2>
- <p>Try this short mechanics problem. Choose an answer to see the calculation, then practise with real past papers.</p>
+ <div><small>PHYSICS &nbsp; / &nbsp; 9702</small><h2>Read the question.<br>Choose an answer.<br><span>Check your work.</span></h2>
+ <p>Try a question from the May/June 2024 Physics paper. Check your answer to see why it works.</p>
  <a href="/workspace#mcq">Start practising →</a></div>
  <form class="sample-lab" id="sample-question">
- <header><strong>Physics · AS Level</strong><span>01 / 01</span></header>
- <div><small>Kinematics &nbsp; · &nbsp; 1 mark</small>
- <p>A ball rolls off a 1.8 m high ledge at 4 m/s. How far from the base does it land? Use g = 10 m/s² and ignore air resistance.</p>
- <div class="physics-notes"><svg viewBox="0 0 270 200" role="img" aria-label="Horizontal launch from a ledge. Find the horizontal range.">
- <path d="M8 49H83V169H254 M7 169H83 M69 49v120" stroke="#a5acb8" fill="none"/>
- <path d="M83 39h67l-8 -4m8 4-8 4" stroke="white" fill="none"/>
- <circle cx="83" cy="39" r="9" fill="#88aaff"/>
- <path d="M83 39Q242 39 242 169" fill="none" stroke="#abb9e2" stroke-width="2" stroke-dasharray="4 5"/>
- <g fill="#fff" font-size="16"><text x="103" y="27">4 m/s</text><text x="10" y="112">1.8 m</text><text x="145" y="191">x = ?</text></g>
- </svg><div class="physics-work">${notebook("physics")}</div></div>
- <div class="answers">${['1.2','2.4','3.6','7.2'].map((n,i)=>`<label><input type="radio" name="range" value="${n}" required>${'ABCD'[i]} &nbsp; ${n} m</label>`).join('')}</div>
- <footer><output></output><button type="submit">Check answer</button></footer></div></form>
+ <header><strong>Physics · AS Level</strong><span>9702/12/M/J/24 · Q3</span></header>
+ <div><small>Dynamics · 1 mark</small>
+ <img class="pw-original" src="/assets/9702-s24-12-q3.webp" alt="A football travels vertically upwards. How do air resistance and resultant force vary? A both decrease. B resistance decreases and resultant increases. C resistance increases and resultant decreases. D both increase.">
+ <div class="answers">${['A','B','C','D'].map(n=>`<label><input type="radio" name="range" value="${n}" required>${n}</label>`).join('')}</div>
+ <footer><output role="status"></output><button type="submit">Check answer</button></footer></div></form>
  </div></section>
   <section class="study-tour" aria-label="Workspace tour">
    ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div>${featureScene(key)}</article>`).join('')}
@@ -293,7 +272,7 @@ export function landingView(signedIn, dashboard, evidence) {
     <a href="/workspace#bank"><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
     <a href="/workspace#builder"><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
   </nav>
-    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><div class="today-preview"><img class="preview-day" loading="lazy" src="/assets/today-slate.jpg" alt="Today dashboard with subject progress and revision queue" width="1280" height="800"><img class="preview-night" loading="lazy" src="/assets/today-night.jpg" alt="Today dashboard with subject progress and revision queue" width="1280" height="800"></div></section>
+    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><div class="today-preview"><img class="preview-day" loading="lazy" src="/assets/pw-day.webp" alt="Today dashboard with subject progress and revision queue" width="1280" height="800"><img class="preview-night" loading="lazy" src="/assets/pw-night.webp" alt="Today dashboard with subject progress and revision queue" width="1280" height="800"></div></section>
   </div>`, signedIn, true);
 }
 

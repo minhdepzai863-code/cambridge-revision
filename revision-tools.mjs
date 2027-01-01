@@ -232,11 +232,20 @@ export function catalogueView(c){
   '<section class="panel resource-panel"><h2>Official Cambridge paper collections</h2><div class="button-row">'+subjects.map(code=>'<a class="btn quiet" href="'+officialPapers(code)+'" target="_blank" rel="noopener">'+esc(SUBJECTS[code].name)+'</a>').join('')+'</div></section>';
 }
 
+export const kindOfQuestion=q=>q.correctOption?'MCQ':'FRQ';
+export function formatPicker(pool,current=''){
+ const mcq=pool.filter(q=>q.correctOption).length,frq=pool.length-mcq;
+ if(!pool.length)return '';
+ if(!mcq||!frq)return '<small class="pw-single">'+(mcq?'MCQs · Multiple choice':'FRQs · Written responses')+'</small>';
+ return '<div class="pw-types" role="group" aria-label="Question type">'+
+ [['','All',pool.length],['MCQ','MCQs',mcq],['FRQ','FRQs',frq]].map(([value,label,n])=>
+ `<label><input type="radio" name="format" value="${value}" ${value===current?'checked':''}><span>${label}<small>${n}</small></span></label>`).join('')+'</div>';
+}
 export function matchingBuilderQuestions(c,questions){
  const {state,topicName}=c,filter=state.builder||{};
  const search=(filter.search||'').trim().toLowerCase();
  const attempted=new Set((c.all?.('session')||[]).map(s=>s.questionId));
- return questions.filter(q=>(!filter.year||q.reference?.split('/')[4]?.split(' ')[0]===filter.year.slice(-2))&&
+ return questions.filter(q=>(!filter.format||kindOfQuestion(q)===filter.format)&&(!filter.year||q.reference?.split('/')[4]?.split(' ')[0]===filter.year.slice(-2))&&
   (!filter.part||q.reference?.split('/')[1]?.startsWith(filter.part))&&
   (!filter.difficulty||String(q.difficulty)===filter.difficulty)&&
   (!filter.fresh||!attempted.has(q.id))&&(!filter.topics?.length||filter.topics.includes(q.topic))&&(!filter.subject||q.subject===filter.subject)&&
@@ -249,19 +258,19 @@ export function builderView(c,questions,draft){
  const matches=matchingBuilderQuestions(c,questions);
  const size=12,start=Math.min(state.builderOffset||0,Math.floor(Math.max(0,matches.length-1)/size)*size);
  const counts=new Map();
- for(const q of questions)counts.set(q.topic,(counts.get(q.topic)||0)+1);
+ for(const q of questions)if(!filter.format||kindOfQuestion(q)===filter.format)counts.set(q.topic,(counts.get(q.topic)||0)+1);
  const topics=TOPICS.filter(t=>counts.has(t.id)&&(!filter.subject||t.subject===filter.subject));
  const choices=topics.map(t=>'<label><input type="checkbox" name="topics" value="'+esc(t.id)+'" '+(filter.topics?.includes(t.id)?'checked':'')+'>'+esc((filter.subject?'':SUBJECTS[t.subject].name+' / ')+t.title)+'<small>'+counts.get(t.id)+'</small></label>').join('');
  const rows=matches.slice(start,start+size).map(q=>{
   const included=draft.ids.includes(q.id);
-  return '<li><div><strong>'+esc(/^Question \d+$/.test(q.title)?topicName(q.topic):q.title)+'</strong><small>'+esc(q.reference||SUBJECTS[q.subject].name)+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyBadge(q)+'</small></div>'+
+  return '<li><div><strong>'+esc(/^Question \d+$/.test(q.title)?topicName(q.topic):q.title)+'</strong><small>'+kindOfQuestion(q)+' · '+esc(q.reference||SUBJECTS[q.subject].name)+' · '+q.max+(q.max===1?' mark':' marks')+' · '+difficultyBadge(q)+'</small></div>'+
    '<details class="builder-preview"><summary>Preview question</summary><p class="preserve">'+esc(q.prompt)+'</p>'+c.sourcePreview(q,false,esc)+'<details><summary>Show mark scheme</summary>'+(c.sourcePreview(q,true,esc)||'<p>'+esc(q.answer||q.correctOption||'See the source mark scheme.')+'</p>')+'</details><div class="button-row">'+resourceLinks(q).map(([label,href])=>'<a class="btn quiet" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+'</a>').join('')+'</div></details>'+button(included?'Added':'Add question','builder-add','quiet','data-id="'+q.id+'" '+(included?'disabled':''))+'</li>';
  }).join('');
  const compact=globalThis.matchMedia?.('(max-width: 760px)').matches;
  return heading('Exam builder','Choose questions, arrange them in order and download a printable exam.')+
   '<div class="resource-split exam-layout"><section class="panel resource-panel"><div class="draft-jump"><h2>Choose questions</h2>'+button('Your paper ('+selected.length+') ↓','jump-draft','quiet')+'</div><form class="resource-filters" id="builder-filters">'+
-  input('Search questions','search',filter.search,'search')+
-  select('Subject','subject',[['','All subjects'],...Object.keys(SUBJECTS).map(code=>[code,SUBJECTS[code].name])],filter.subject)+
+
+  select('Subject','subject',[['','All subjects'],...Object.keys(SUBJECTS).map(code=>[code,SUBJECTS[code].name])],filter.subject)+formatPicker(questions.filter(q=>!filter.subject||filter.subject===q.subject),filter.format)+input('Search questions','search',filter.search,'search')+
   '<details class="chapter-bank"><summary>Chapters · <span>'+(filter.topics?.length?filter.topics.length+' selected':'All chapters')+'</span></summary><input type="search" aria-label="Search chapters" placeholder="Search chapters"><div>'+choices+'</div><p hidden>No matching chapters.</p></details>'+
   '<details class="builder-options" '+(!compact||filter.year||filter.part||filter.difficulty||filter.fresh?'open':'')+'><summary>Paper, year and difficulty</summary><div class="resource-filters">'+
   select('Year','year',[['','All years'],...Array.from(new Set(paperCatalogue.map(p=>String(p.year)))).sort().reverse()],filter.year)+
@@ -274,13 +283,13 @@ export function builderView(c,questions,draft){
   button('Next','builder-page','quiet','data-offset="'+(start+size)+'" '+(start+size>=matches.length?'disabled':''))+'</div></div><ul class="resource-list">'+rows+'</ul>'+(rows?'':'<p>No matching questions. Add questions to your bank or change the filters.</p>')+
   '</section><section class="panel resource-panel"><h2 id="draft-heading" tabindex="-1">Your paper</h2>'+(compact?'<details class="filter-fold"><summary>Draw a random set</summary>':'')+'<details class="refine"><summary>How difficulty is estimated</summary><p>1 is easiest and 5 is most demanding. We rank questions against other years and variants of the same subject and paper. Written estimates use marks and page count. MCQs use reading length, numerical information and comparison or calculation cues. These are workload estimates, not official ratings or student success rates. Your own questions keep your ratings.</p></details><div class="draw-sizes" role="group" aria-label="Set question count">'+[10,15,25].map((count,i)=>button(['Quick','Standard','Long'][i]+'<small>'+count+' questions</small>','draw-size','quiet','data-count="'+count+'"')).join('')+'</div><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+(compact?'</details>':'')+
 
-  (selected.length?'<p class="paper-total">'+selected.length+(selected.length===1?' question':' questions')+' · '+selected.reduce((n,q)=>n+Number(q.max),0)+' marks</p>':
+  (selected.length?'<p class="paper-total">'+selected.length+(selected.length===1?' question':' questions')+' · '+selected.reduce((n,q)=>n+Number(q.max),0)+' marks · '+selected.filter(q=>q.correctOption).length+' MCQs · '+selected.filter(q=>!q.correctOption).length+' FRQs</p>':
    '<div class="draft-hint"><p>Add a question or draw a set from your filters. Use the arrows to change the order before printing.</p></div>')+
   '<div class="draft-actions" '+(selected.length?'':'hidden')+'><form id="builder-save" class="resource-filters">'+input('Paper title','title',draft.title,'text','required maxlength="120"')+
   '<button class="btn" '+(selected.length?'':'disabled')+'>Save paper</button></form><div class="button-row">'+
   button('Download PDF','builder-pdf','primary',selected.length?'':'disabled')+button('Sit this paper','builder-sit','quiet',selected.length?'':'disabled')+
   '</div><p role="status" id="export-status" aria-live="polite"></p><ol class="resource-list">'+selected.map((q,index)=>
-   '<li><div><strong>'+(/^Question \d+$/.test(q.title)?'Question '+(index+1):esc(q.title))+'</strong><small>'+esc(q.reference||topicName(q.topic))+' · '+difficultyBadge(q)+'</small></div><div class="button-row">'+
+   '<li><div><strong>'+(/^Question \d+$/.test(q.title)?'Question '+(index+1):esc(q.title))+'</strong><small>'+kindOfQuestion(q)+' · '+esc(q.reference||topicName(q.topic))+' · '+difficultyBadge(q)+'</small></div><div class="button-row">'+
    button('↑','builder-move','quiet','data-id="'+q.id+'" data-step="-1" aria-label="Move question '+(index+1)+' up" '+(index?'':'disabled'))+
    button('↓','builder-move','quiet','data-id="'+q.id+'" data-step="1" aria-label="Move question '+(index+1)+' down" '+(index===selected.length-1?'disabled':''))+
    button('Remove','builder-remove','quiet','data-id="'+q.id+'" aria-label="Remove question '+(index+1)+'"')+'</div></li>').join('')+

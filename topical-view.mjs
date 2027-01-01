@@ -1,6 +1,6 @@
 import {SUBJECTS,COMPONENTS,SERIES} from './domain.mjs';
 import {TOPICS} from './syllabus.mjs';
-import {resourceLinks,difficultyNames,difficultyBadge} from './revision-tools.mjs';
+import {kindOfQuestion,formatPicker,resourceLinks,difficultyNames,difficultyBadge} from './revision-tools.mjs';
 import previews from './question-previews.mjs';
 import csPreviews from './cs-question-previews.mjs';
 
@@ -35,7 +35,8 @@ export function topicalView(c,questions,bookmarks,sessions,files){
   (!f.paper||t.components.includes(Number(f.paper))||(['9700','9701','9702'].includes(subject)&&f.paper==='1'&&t.components.includes(2))));
  const chapter=t=>String(t.group).split('.')[0];
  const chapters=[...new Set(topics.map(chapter))];
- const subjectPool=questions.filter(q=>q.subject===subject);
+ const pool=questions.filter(q=>q.subject===subject);
+ const subjectPool=pool.filter(q=>!f.format||kindOfQuestion(q)===f.format);
  const chapterCounts=new Map();
  const chapterByTopic=new Map(topics.map(t=>[t.id,chapter(t)]));
  for(const q of subjectPool){
@@ -74,7 +75,7 @@ export function topicalView(c,questions,bookmarks,sessions,files){
  const filters='<form id="topical-filters" class="resource-filters">'+
   '<small class="cr-course">Cambridge International · AS &amp; A Level</small>'+
   select('Subject','subject',Object.keys(SUBJECTS).map(id=>[id,SUBJECTS[id].name+' ('+id+')']),subject)+
-  select('Stage','stage',any('AS + A2',['AS','A2']),f.stage)+
+  formatPicker(pool,f.format)+select('Stage','stage',any('AS + A2',['AS','A2']),f.stage)+
   select('Paper','paper',any('All papers',Object.keys(COMPONENTS[subject]).map(p=>[p,'P'+p+' · '+COMPONENTS[subject][p][0]])),f.paper)+
   (!compact||browsing?chapterSelect:'')+
   choices('chapters','Multiple chapters',chapters.filter(id=>chapterCounts.has(id)).map(id=>[id,id+' · '+chapterTitle(id)]))+
@@ -141,7 +142,7 @@ export function topicalView(c,questions,bookmarks,sessions,files){
    const attrs='data-id="'+esc(q.id)+'"';
    const pdf=answers?q.schemeUrl:q.questionUrl;
    const body=sourcePreview(q,answers,esc)||'<p class="preserve">'+esc(answers?q.answer||q.correctOption||'No answer saved':q.prompt)+'</p>';
-   return '<article class="bank-card"><header><strong>'+esc(q.reference||q.title)+'</strong>'+difficultyBadge(q)+'</header>'+
+   return '<article class="bank-card"><header><strong>'+esc(q.reference||q.title)+' · '+kindOfQuestion(q)+'</strong>'+difficultyBadge(q)+'</header>'+
     '<div class="bank-sheet">'+body+'</div>'+
     '<footer><small>'+esc(q.max)+(q.max===1?' mark':' marks')+(done.has(q.id)?' · Completed':'')+(saved.has(q.id)?' · Saved':'')+'</small>'+
     (answers&&q.schemePage===1&&pdf&&!q.correctOption?'<a target="_blank" rel="noopener" href="'+esc(pdf)+'">Full scheme</a>':'')+

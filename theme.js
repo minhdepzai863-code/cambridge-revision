@@ -11,7 +11,7 @@
     document.documentElement.dataset.theme = theme === 'system' ? (dark.matches ? 'black' : 'white') : theme;
     document.documentElement.dataset.grid = grid ? 'on' : 'off';
     document.documentElement.dataset.appearance = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'black' ? '#191a1d' : '#f7f6f2');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'black' ? '#17191d' : '#f3f1eb');
   };
   window.revisionAppearance = {
     get theme() { return theme; },

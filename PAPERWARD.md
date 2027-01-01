@@ -1,0 +1,4 @@
+# Paperward interface
+Preserve the public and account routes, workspace hashes and workspace tabs. Keep domain, syllabus and catalogue IDs, original paper crops, scheme links and grade thresholds intact. Keep the existing profile, auth, local and cloud stores, backup identifiers and draft keys.
+Reuse workspace-ui navigation and delegated actions for logging papers, subjects, topical inspection, MCQ tests, building and exporting papers, attempt history, mistake review, calendar, bookmarks and planning. Today reads scoped records. Only public examples use demonstration scores.
+The shared palette and motion live in paperward.css. Newsreader is reserved for editorial headings and numbers. Use Geist for controls. Keep feedback under 300ms and bypass animation for reduced motion.
