@@ -3,7 +3,7 @@ import {submitAccount} from './account-actions.mjs';
 
 const root=document.getElementById('app');
 const accountPaths=new Set(['/login','/signup','/forgot-password','/reset-password']);
-const publicHashes=new Set(['','#main','#features','#method','#preview','#cambridge']);
+const publicHashes=new Set(['','#main','#features','#method','#preview','#cambridge','#sample-question']);
 const path=()=>location.pathname.replace(/\/$/,'')||'/';
 const needsWorkspace=()=>{
   const hash=new URLSearchParams(location.hash.slice(1));

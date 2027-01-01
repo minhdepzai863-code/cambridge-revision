@@ -1,6 +1,31 @@
 import {themeGlyph} from './theme-glyph.mjs';
 import {notebook,animateWriting} from './handwriting.mjs';
-import {mountFilm} from './study-film.mjs';
+const courses=[
+ ['9700','Biology','Cell structure','Identify the structures labelled A and B.','<ellipse cx="147" cy="65" rx="87" ry="48"/><ellipse cx="135" cy="64" rx="27" ry="23"/><circle cx="131" cy="59" r="7"/><path d="M130 60 50 15H30M220 90l40 18h18M170 45q15-20 30 0t-30 0M90 72q12-21 15 0t-15 0"/><text x="16" y="18">A</text><text x="280" y="112">B</text>'],
+ ['9709','Mathematics','Pure Mathematics 1','Find the coordinates of the turning point.','<path d="M18 95H286m-5-4 5 4-5 4M80 132V8l-4 6m4-6 4 6M39 127Q150-79 261 127"/><text x="90" y="13">y</text><text x="287" y="108">x</text><text x="177" y="24">y = f(x)</text>'],
+ ['9702','Physics','Kinematics','A ball is launched horizontally from a table.','<path d="M16 40H97V122H286M16 122H97M24 43V119m-4-6 4 6 4-6M20 49l4-6 4 6M108 30H178l-6-4m6 4-6 4"/><circle class="projectile" fill="#243353" cx="97" cy="30" r="9"/><path stroke-dasharray="4 4" d="M97 30Q177.5 30 258 122"/><text x="124" y="20">4 m/s</text><text x="32" y="85">1.8 m</text>'],
+ ['9618','Computer Science','Logic gates','Complete the truth table for the circuit.','<path d="M37 30h50M37 60h50M87 14h22a32 32 0 0 1 0 64H87zM141 46h26v18h29M37 100h159M185 49Q208 82 185 115Q231 115 253 82Q231 49 185 49ZM253 82h25"/><text x="19" y="34">A</text><text x="19" y="64">B</text><text x="19" y="104">C</text><text x="281" y="86">X</text>'],
+ ['9701','Chemistry','Energetics','Sketch the reaction pathway with a catalyst.','<path d="M32 9V118H281M43 68h40C137 68 121 12 158 12S188 96 232 96H271"/><text x="46" y="58">Reactants</text><text x="212" y="84">Products</text>']
+];
+const subjects=[...courses,['9231','Further Mathematics']];
+function frontPage(){
+ return `<section class="cr-intro" aria-labelledby="landing-headline">
+  <div class="cr-sky" aria-hidden="true"></div>
+  <div class="intro-content">
+   <span class="intro-kicker">${book} Cambridge International AS &amp; A Level</span>
+   <h1 id="landing-headline">Past papers, <span>by topic.<svg viewBox="0 0 300 20" aria-hidden="true"><path d="M4 16Q120 -1 294 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></span></h1>
+   <p>Choose a chapter, try a question and check the mark scheme.</p>
+   <a class="intro-start" href="/workspace#bank">Browse questions <span aria-hidden="true">→</span></a>
+   <div class="intro-stats">9,691 questions <i></i> 2,962 papers <i></i> 6 subjects</div>
+  </div>
+  <div class="paper-fan" aria-label="Browse by subject">${courses.map(([code,name,title,prompt,diagram],i)=>`<a class="fan-item" href="/workspace?subject=${code}#bank" aria-label="Browse ${name} questions" style="--n:${i-2};--rise:${Math.abs(i-2)};--delay:${Math.abs(i-2)*85}ms">
+   <div class="fan-paper"><small>AS &amp; A LEVEL <b>${code}</b></small><strong>${name}</strong><span>${title}</span>
+   <svg viewBox="0 0 300 140" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${diagram}</svg>
+   <p>${prompt}</p><div class="paper-rules"></div></div></a>`).join('')}</div>
+  <nav class="subject-row" aria-label="All subjects">${subjects.map(([code,name])=>`<a href="/workspace?subject=${code}#bank">${name} <small>${code}</small></a>`).join('')}</nav>
+ </section>`;
+}
+
 const book = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true"><path fill="#a9c2ff" d="M2 3h36v21q0 11-18 18Q2 35 2 24z"/><path stroke="#142346" stroke-width="2.5" d="M8 12q7 0 12 4 5-4 12-4v14q-7 0-12 4-5-4-12-4zm12 4v14" fill="none"/></svg>';
 const appearance = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const brand = `<a class="folio-brand" href="/"><span class="folio-mark">${book}</span><span>Cambridge Revision<small>Independent study workspace</small></span></a>`;
@@ -9,7 +34,7 @@ const appearanceButton=()=>`<button type="button" class="btn quiet folio-theme" 
 export function publicShell(content, signedIn = false, landing = false, accountPath = '') {
   return `<div class="public-folio${landing?' revision-landing':accountPath?' account-entry':''}"><header class="folio-top"><div class="folio-width">
     ${brand}<nav aria-label="Public navigation">
-    ${landing ? '<a class="folio-nav-detail" href="/workspace#bank">Topical questions</a><a class="folio-nav-detail" href="/workspace#papers">Past papers</a><a class="folio-nav-detail" href="/workspace#builder">Exam builder</a><a class="folio-nav-detail" href="#method">How it works</a>' : ''}
+    ${landing ? `<form class="subject-find" action="/workspace#bank" role="search"><input type="search" name="q" aria-label="Find a subject or paper" placeholder="Subject or paper code" list="landing-subjects" maxlength="80" required><datalist id="landing-subjects">${subjects.map(([code,name])=>`<option value="${name} (${code})"></option>`).join('')}</datalist><button aria-label="Search questions"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></form><a class="folio-nav-detail" href="/workspace#papers">Past papers</a>` : ''}
     ${appearanceButton()}
     ${landing?`<details class="folio-appearance"><summary class="folio-theme" aria-label="Landing page options">${appearance}</summary><div class="folio-appearance-options"><a class="folio-compact-link" href="#method">How it works</a><a class="folio-compact-link" href="#preview">Progress</a><a class="folio-compact-link" href="#cambridge">About</a><label><input type="checkbox" data-film-control> Enable animations</label></div></details>`:''}
     ${signedIn ? '<a class="btn primary" href="/dashboard">Open dashboard</a>' : `<a class="btn quiet" href="/login"${accountPath==="/login"?' aria-current="page"':''}>Log in</a><a class="btn primary" href="/signup" data-entry-cta${accountPath==="/signup"?' aria-current="page"':''}>Start revising</a>`}
@@ -117,10 +142,22 @@ export function initPaperWalkthrough(root) {
   let fromPlayback = false, automatic = true, visible = false;
 
 
-  const request = mountFilm(landing,signal,()=>motion&&!reduced.matches);
+  const intro=landing.querySelector('.cr-intro');
+  const observer=new IntersectionObserver(([entry])=>intro.classList.toggle('offscreen',!entry.isIntersecting));
+  observer.observe(intro);
+  const fan=intro.querySelector('.paper-fan');
+  const tilt=event=>{
+   if(reduced.matches||!motion||event.pointerType!=='mouse')return;
+   const offset=(event.clientX/innerWidth-.5)*16;
+   fan.style.transform='translate3d('+offset+'px,0,0)';
+  };
+  intro.addEventListener('pointermove',tilt,{signal});
+  intro.addEventListener('pointerleave',()=>fan.style.transform='',{signal});
+  signal.addEventListener('abort',()=>observer.disconnect());
   function refresh(){
     landing.classList.toggle('still',!motion||reduced.matches);
-    request?.();
+    if(!motion||reduced.matches)fan.style.transform='';
+
   }
   refresh();
   const sample=landing.querySelector('.sample-lab');
@@ -169,7 +206,7 @@ export function initPaperWalkthrough(root) {
     }
   },{threshold:.22});
 
-  landing.querySelectorAll('.study-tour article, .retake-chart').forEach(el=>appear.observe(el));
+  landing.querySelectorAll('.study-tour article, .retake-chart, .lesson>div, .tour-wrap, .cam-finish').forEach(el=>appear.observe(el));
   signal.addEventListener('abort',()=>{appear.disconnect();watch.disconnect();landing.querySelectorAll('.ink-page').forEach(page=>page.stopPen?.())});
   function startPlayback() {
     if (playing) return;
@@ -217,23 +254,7 @@ export function landingView(signedIn, dashboard, evidence) {
     ['builder','03 / Exam builder','Set your own paper.','Pick individual questions or draw a set by difficulty. Change their order and download a single printable PDF.','Build an exam'],
     ['calendar','04 / Revision calendar','Plan the next attempt.','Put a retake on your calendar and see how it fits around your other subjects.','Open the calendar']
   ];
-  return publicShell(`<section class="film-track" data-scene="0" aria-label="Cambridge past paper library">
- <div class="film-frame"><canvas aria-hidden="true"></canvas><div class="flakes" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${i*47%101}%;width:${i%4+1}px;height:${i%4+1}px;opacity:${.25+i%6*.11};animation-duration:${16+i%13}s;animation-delay:-${(i*73)%39}s"></i>`).join('')}</div>
- <div class="paper-labels" aria-hidden="true">
-   <span><small>A Level · 9702</small>Physics</span>
-   <span><small>A Level · 9709</small>Mathematics</span>
-   <span><small>A Level · 9618</small>Computer Science</span>
- </div>
- <div class="film-copy">
- <h1 id="landing-headline">Before the exam,<br><em>find the right paper.</em></h1>
- <h2>Thousands of questions.<br><em>One topic at a time.</em></h2>
- <h2>Your own paper,<br><em>ready to print.</em></h2>
- <p>Cambridge AS &amp; A Level past papers, sorted by chapter and paired with mark schemes.</p>
- <div class="film-count"><b>2,962</b> papers &nbsp; · &nbsp; <b>9,691</b> questions &nbsp; · &nbsp; <b>6</b> subjects</div>
- <div class="film-links"><a href="/workspace#papers">Open the library ↓</a><a href="#sample-question">Try a question</a></div>
- <small>Scroll to sort the papers ↓</small>
- </div></div>
-</section>
+  return publicShell(`${frontPage()}
 <section class="lesson"><div>
  <div><small>PHYSICS &nbsp; / &nbsp; 9702</small><h2>Read the question.<br>Try the maths.<br><span>Check your work.</span></h2>
  <p>Try this short mechanics problem. Choose an answer to see the calculation, then practise with real past papers.</p>

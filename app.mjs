@@ -1556,6 +1556,13 @@ async function boot(){
  }
  setWorkspacePreferences();
  const {route,id}=readRoute();
+ if(route==='bank'){
+  const params=new URLSearchParams(location.search);
+  const query=(params.get('q')||'').trim().slice(0,80);
+  const code=params.get('subject')||query.match(/\b\d{4}\b/)?.[0];
+  const exact=Object.keys(SUBJECTS).find(k=>[k,SUBJECTS[k].name,SUBJECTS[k].name+' ('+k+')'].some(label=>label.toLowerCase()===query.toLowerCase()));
+  if(query||code)state.topical={subject:exact||(Object.hasOwn(SUBJECTS,code)?code:'9702'),search:exact?'':query};
+ }
  state.route=route;
  state.detail=id||null;
  if(setupRequired()&&route==='home'){

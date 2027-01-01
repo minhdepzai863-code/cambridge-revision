@@ -586,7 +586,7 @@ test('landing tools and the subject register open real practice and syllabus vie
   await page.goto(origin+'/');
   await page.getByRole('navigation',{name:'Revision tools'}).waitFor();
   await page.evaluate(()=>document.fonts.ready);
-  assert.ok(await page.locator('.film-frame canvas').evaluate(c=>c.width>0&&c.height>0));
+  assert.equal(await page.locator('.subject-row a').count(),6);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
  await page.getByRole('navigation',{name:'Revision tools'}).getByRole('link',{name:/Exam builder/}).click();
@@ -689,23 +689,19 @@ test('builder searches multiple chapters and draws a preset without duplicate ch
  assert.equal(await page.locator('.chapter-bank :checked').count(),2);
 });
 
-test('scroll sorts the papers, the interactive demo marks an answer and motion can be reduced',async t=>{
+test('the subject fan opens the question bank, the interactive demo marks an answer and motion can be reduced',async t=>{
  const page=await localPage(t,{viewport:{width:898,height:900}});
  await page.goto(origin+'/');
- for(const [offset,scene] of [[0,'0'],[1,'1'],[1.95,'2']]){
-  await page.evaluate(y=>scrollTo({top:innerHeight*y,behavior:'instant'}),offset);
-  await page.locator('.film-track[data-scene="'+scene+'"]').waitFor();
- }
- const labels=page.locator('.paper-labels span');
- assert.equal(await labels.count(),3);
- for(const [i,subject] of ['Physics','Mathematics','Computer Science'].entries()){
-  assert.ok((await labels.nth(i).textContent()).includes(subject));
- }
- if(!await page.locator('.film-frame.no-model').count()){
-  await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.paper-labels')).opacity)>.9);
-  const rects=await labels.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
-  assert.ok(rects.every((r,i)=>r.left>=0&&r.right<=898&&(!i||r.left>rects[i-1].right)));
- }
+ assert.equal(await page.locator('.paper-fan svg').count(),5);
+ await page.getByRole('link',{name:'Browse Physics questions'}).click();
+ await page.locator('.question-grid').waitFor();
+ assert.equal(await page.getByLabel('Switch course').inputValue(),'9702');
+ await page.goto(origin+'/');
+ await page.getByLabel('Find a subject or paper').fill('Mathematics (9709)');
+ await page.getByLabel('Find a subject or paper').press('Enter');
+ await page.locator('.question-grid').waitFor();
+ assert.equal(await page.getByLabel('Switch course').inputValue(),'9709');
+ await page.goto(origin+'/');
  await page.locator('.answers label').nth(1).click();
  await page.locator('.sample-lab button').click();
  assert.match(await page.locator('.sample-lab output').innerText(),/Correct/);
@@ -714,7 +710,7 @@ test('scroll sorts the papers, the interactive demo marks an answer and motion c
  await page.locator('.study-tour article').last().scrollIntoViewIfNeeded();
  await page.locator('.study-tour article.on-stage').last().waitFor();
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.locator('.still .film-track').waitFor();
+ await page.locator('.still .cr-intro').waitFor();
  await page.setViewportSize({width:320,height:780});
  for(const tab of await page.locator('.demo-rail button').all()){
   await tab.click();
@@ -773,7 +769,7 @@ test('landing sections share margins and keep the dashboard inside the page',asy
  await page.goto(origin+'/');
  for(const width of [320,390,820,1440,1920]){
   await page.setViewportSize({width,height:900});
-  const edges=await page.evaluate(()=>['.folio-top .folio-width','.film-copy','.lesson>div','.study-tour article','.tour-wrap','.landing-dashboard-section','.study-paths','.cam-finish'].map(sel=>{
+  const edges=await page.evaluate(()=>['.folio-top .folio-width','.intro-content','.lesson>div','.study-tour article','.tour-wrap','.landing-dashboard-section','.study-paths','.cam-finish'].map(sel=>{
    const box=document.querySelector(sel).getBoundingClientRect();
    return [sel,box.left,box.right];
   }));
