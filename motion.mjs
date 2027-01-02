@@ -24,20 +24,19 @@ export function mountTracks(){
   bar.classList.add(nav?'pw-nav':'pw-segments');
   bar.append(line);
   const active=()=>bar.querySelector('[aria-current], [aria-pressed="true"],label:has(input:checked)');
-  let over=null;
+  
   function move(target,initial=false){
    if(!bar.isConnected)return;
    if(!target){line.hidden=true;return}
    line.hidden=false;
-   const label=target;
-   const rect=label.getBoundingClientRect(),parent=bar.getBoundingClientRect();
+   const rect=target.getBoundingClientRect(),parent=bar.getBoundingClientRect();
    const left=parent.left+bar.clientLeft-bar.scrollLeft;
    if(nav){
-    const x=rect.left-left,old=initial?t.before:line.getBoundingClientRect();
-    if(line.style.left===x+'px'&&line.style.width===rect.width+'px')return;
+    const x=rect.left-left,y=rect.top-parent.top-bar.clientTop,old=initial?t.before:line.getBoundingClientRect();
+    if(!initial&&line.style.top===y+'px'&&line.style.left===x+'px'&&line.style.width===rect.width+'px')return;
     line.getAnimations().forEach(a=>a.cancel());
-    line.style.left=x+'px';line.style.width=rect.width+'px';
-    if(old?.width&&!reduced.matches)line.animate([{left:old.left-left+'px',width:old.width+'px'},{left:x+'px',width:rect.width+'px'}],{duration:230,easing:'ease-out'});
+    line.style.top=y+'px';line.style.left=x+'px';line.style.width=rect.width+'px';
+    if(initial&&old?.width&&!reduced.matches&&Math.abs(old.height-rect.height)<1)line.animate([{top:old.top-parent.top+'px',left:old.left-left+'px',width:old.width+'px'},{top:y+'px',left:x+'px',width:rect.width+'px'}],{duration:230,easing:'ease-out'});
     return;
    }
    const transform=b=>'translateX('+(b.left-left)+'px) scaleX('+b.width+')';
@@ -49,16 +48,8 @@ export function mountTracks(){
    if(previous?.width&&!reduced.matches&&Math.abs(previous.top-line.getBoundingClientRect().top)<25)
     line.animate([{transform:transform(previous)},{transform:next}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});
   }
-  if(nav){
-   const current=active();
-   if(current)bar.scrollLeft=Math.max(0,current.offsetLeft-(bar.clientWidth-current.offsetWidth)/2);
-   bar.onpointerover=e=>{if(e.pointerType==='touch')return;const btn=e.target.closest('button');if(btn&&btn!==over){over=btn;move(btn)}};
-   bar.onpointerleave=()=>{over=null;move(active())};
-   bar.onfocusin=e=>{if(e.target.matches(':focus-visible'))move(e.target)};
-   bar.onfocusout=()=>move(over||active());
-  }
   move(active(),true);
-  t.observer=new ResizeObserver(()=>move(over||active()));
+  t.observer=new ResizeObserver(()=>move(active()));
   t.observer.observe(bar);
   for(const el of bar.querySelectorAll(':scope>button,:scope>label'))t.observer.observe(el);
  }

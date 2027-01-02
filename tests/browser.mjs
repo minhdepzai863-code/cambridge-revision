@@ -145,7 +145,7 @@ test('mobile menu closes with Escape, returns focus and navigates without page o
  assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);
  await toggle.click();
 
- await menu.getByRole('button',{name:'Past papers'}).click();
+ await menu.getByRole('button',{name:'Practice'}).click();
  await page.waitForURL('**/workspace#papers');
  assert.equal(await menu.count(),0);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -174,7 +174,7 @@ test('a custom paper survives refresh and MCQ feedback flows into the review que
  await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Exam builder',exact:true}).click();
  await page.getByRole('heading',{name:'Exam builder'}).waitFor();
  await page.locator('.cr-menu').click();
- await page.locator('.drawer-tabs summary').click();
+ assert.ok(await page.locator('.drawer-tabs').evaluate(el=>el.open));
  await page.getByRole('navigation',{name:'Open workspace tabs'}).getByRole('button',{name:'Close Exam builder tab'}).click();
  await page.getByText('You chose A. Correct answer C.').waitFor();
  await page.goto(origin+'/workspace#review');
@@ -349,7 +349,8 @@ test('Past papers opens the catalogue, filters paired PDFs, and keeps saved atte
  const row=page.getByRole('row').filter({hasText:'9709/12/F/M/25'});
  await row.getByRole('link',{name:'Question paper 9709/12/F/M/25'}).waitFor();
  assert.match(await row.getByRole('link',{name:'Mark scheme 9709/12/F/M/25'}).getAttribute('href'),/9709_m25_ms_12\.pdf$/);
- await page.getByRole('navigation',{name:'Paper tools'}).getByRole('button',{name:/Saved attempts/}).click();
+ await page.locator('.pw-nav [data-route=review]').click();
+ await page.locator('.hub-tabs [data-route=saved-papers]').click();
  await page.waitForURL('**/workspace#saved-papers');
  await page.locator('.cr-menu').click();
  await page.locator('.drawer-tabs summary').click();
@@ -1004,15 +1005,15 @@ test('tour previews work without opening the workspace',async t=>{
  await p.locator('[data-schedule]').click();
  assert.equal(await p.locator('.pw-month .session').innerText(),'14');
 });
-test('one navigation pill tracks hover and returns to the active tool',async t=>{
+test('navigation pill stays on the active tool while hovering',async t=>{
  const p=await localPage(t);
  await p.goto(origin+'/workspace#home');
  await p.emulateMedia({reducedMotion:'reduce'});
  const nav=p.locator('.pw-nav'),line=nav.locator('.pw-indicator');
- for(const route of ['bank','builder','calendar','review']){
+ for(const route of ['papers','builder','calendar','review']){
   const tab=nav.locator('[data-route="'+route+'"]');
   await tab.hover();
-  const a=await tab.boundingBox(),b=await line.boundingBox();
+  const a=await nav.locator('[aria-current]').boundingBox(),b=await line.boundingBox();
   assert.ok(Math.abs(a.x-b.x)<1&&Math.abs(a.width-b.width)<1);
  }
  await p.locator('#main h1').hover();
@@ -1045,5 +1046,52 @@ test('visible previews advance, respect a manual answer and freeze offscreen',as
  assert.equal(await p.locator('.retake-chart canvas').count(),4);
  assert.match(await bank.locator('output').innerText(),/Correct/);
  assert.deepEqual(errors,[]);
+});
+
+
+test('hub permalinks, stable toolbar and drawer survive navigation and history',async t=>{
+ for(const width of [1440,320]){
+  const p=await localPage(t,{viewport:{width,height:650},reducedMotion:'reduce'});
+  await p.goto(origin+'/workspace#home');
+  const nav=p.locator('.pw-nav'),drawer=p.locator('.drawer-pages');
+  await nav.waitFor();
+  await p.evaluate(()=>document.fonts.ready);
+  const bounds=await nav.boundingBox();
+  assert.deepEqual(await nav.locator('button span').allTextContents(),['Today','Practice','Exam builder','Review','Plan','Progress']);
+  async function visit(route,from='.pw-nav'){
+   await p.locator(from+' [data-route="'+route+'"]').click();
+   await p.waitForURL('**/workspace#'+route);
+   assert.deepEqual(await nav.boundingBox(),bounds);
+   assert.ok(await p.locator('.cr-log span').isVisible());
+   assert.ok(await nav.evaluate(n=>[...n.querySelectorAll('button')].every(b=>b.offsetLeft+b.offsetWidth<=n.clientWidth+1&&b.scrollWidth<=b.clientWidth+1)));
+  }
+  await visit('builder');
+  await visit('papers');
+  await visit('bank','.hub-tabs');
+  await visit('mcq','.hub-tabs');
+  await p.locator('.mcq-chapters select').waitFor();
+  await visit('builder','.hub-tabs');
+  for(const routes of [['review','mistakes','bookmarks','saved-papers'],['calendar','plan','exams'],['overview','analytics','history']]){
+   await visit(routes[0]);
+   assert.deepEqual(await p.locator('.hub-tabs a').evaluateAll(nodes=>nodes.map(n=>n.hash.slice(1))),routes);
+   for(const route of routes.slice(1))await visit(route,'.hub-tabs');
+   await p.goBack();
+   await p.locator('.hub-tabs [aria-current][data-route="'+routes.at(-2)+'"]').waitFor();
+   await p.goForward();
+   await p.locator('.hub-tabs [aria-current][data-route="'+routes.at(-1)+'"]').waitFor();
+  }
+  await p.locator('.cr-menu').click();
+  await drawer.locator('[data-group=Subjects] summary').click();
+  await drawer.locator('[data-group="Syllabus & grades"] summary').click();
+  const capture=()=>drawer.evaluate(el=>[el.clientWidth,el.scrollTop,...[...el.querySelectorAll('details[open]')].map(d=>d.dataset.group)]);
+  await drawer.evaluate(el=>el.scrollTop=32);
+  const old=await capture();
+  assert.ok(old[1]>0);
+  await drawer.locator('[data-route=calendar]').click();
+  await p.goBack();
+  await p.locator('.cr-menu').click();
+  assert.deepEqual(await capture(),old);
+  await p.close();
+ }
 });
 

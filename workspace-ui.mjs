@@ -10,23 +10,40 @@ export const groups = [
  ['Plan',[['calendar','Study calendar','calendar'],['plan','Study plan','calendar'],['syllabus','Subjects & syllabus','check'],['syllabus-plan','Syllabus plans','book'],['exams','Examination plan','calendar'],['boundaries','Grade thresholds','flag'],['calculator','Grade targets','chart']]]
 ];
 
+// Keep the existing route keys as permalink targets, including #plan for Sessions.
+/** @type {Destination[]} */
+const primary=[
+ ['home','Today','calendar'],['papers','Practice','file'],['builder','Exam builder','edit'],
+ ['review','Review','repeat'],['calendar','Plan','calendar'],['overview','Progress','chart']
+];
+/** @type {Record<string, string[][]>} */
+const hubs={
+ papers:[['papers','Past papers'],['bank','Topical questions'],['mcq','MCQ practice'],['practice','Focused study']],
+ review:[['review','Queue'],['mistakes','Mistakes'],['bookmarks','Bookmarks'],['saved-papers','Saved attempts']],
+ calendar:[['calendar','Calendar'],['plan','Sessions'],['exams','Exams']],
+ overview:[['overview','Overview'],['analytics','Trends'],['history','History']]
+};
 export function workspaceShell(c, content) {
  const {state,icon,esc,button,collapsed,subjects,account,cloud,due,title,path,tabs}=c;
  const current=({log:'papers',catalogue:'papers',detail:'saved-papers',onboarding:'home'})[state.route]||state.route;
- const item=([route,name,glyph],subject=false)=>{
-  const active=subject?current==='syllabus'&&state.subject===route:current===route;
+ const hub=Object.keys(hubs).find(key=>hubs[key].some(([route])=>route===current))||current;
+ const heading=primary.find(([key])=>key===hub)?.[1];
+ const links=hubs[hub]||[];
+ const hubNav=links.length?`<nav class="hub-tabs" aria-label="${heading}">
+  ${(hub==='papers'?[...links,['builder','Exam builder']]:links).map(([route,label])=>
+   `<a data-route="${route}" href="${path}#${route}" ${route===current?'aria-current="page"':''}>${label}${route==='builder'?icon('arrow'):''}</a>`).join('')}
+ </nav>`:'';
+ const item=([route,name,glyph],subject=false,main=false)=>{
+  const active=subject?current==='syllabus'&&state.subject===route:(main?hub:current)===route;
   const count=route==='review'?due:0;
   return `<button type="button" ${subject?'data-subject-go':'data-route'}="${route}" ${active?'aria-current="page"':''}
     title="${esc(name)}" aria-label="${esc(name)}${count?' · '+count+' due':''}">${icon(glyph)}<span>${esc(name)}</span>${count?'<small>'+count+'</small>':''}</button>`;
  };
- const group=(name,items,isSubject=false)=>`<details class="drawer-group" data-group="${name}" ${!collapsed.has(name)||items.some(([route])=>isSubject?current==='syllabus'&&state.subject===route:route===current)?'open':''}>
+ const group=(name,items,isSubject=false)=>`<details class="drawer-group" data-group="${name}" ${!collapsed.has(name)?'open':''}>
    <summary>${name}</summary>${items.map(entry=>item(entry,isSubject)).join('')}
    ${isSubject&&!items.length?button('Add subject','new-subject'):''}</details>`;
  const menu=state.menu;
- const links=['home','papers','bank','mcq','builder','overview','review','calendar'];
- if(current==='papers')links.push('saved-papers');
- if(!links.includes(current)&&groups.some(([,items])=>items.some(([route])=>route===current)))links.push(current);
- const tools='<nav class="course-links-bar" aria-label="Paper tools">'+links.map(route=>item(groups.flatMap(g=>g[1]).find(d=>d[0]===route))).join('')+'</nav>';
+ const tools='<nav class="course-links-bar" aria-label="Paper tools">'+primary.map(entry=>item(entry,false,true)).join('')+'</nav>';
  return `<div class="cr-shell course-mode">
   <aside id="workspace-navigation" class="study-drawer" ${menu?'role="dialog" aria-modal="true" aria-label="Workspace navigation"':'hidden'}>
    <header><a href="${path}#home" aria-label="Paperward">${crest}<span>paperward.</span></a>
@@ -34,11 +51,10 @@ export function workspaceShell(c, content) {
    </header>
    <div class="drawer-pages">
     <nav aria-label="Main navigation">
-     ${item(groups[0][1][0])}
-     ${state.tabs.length>1?tabs:''}
+     ${primary.map(entry=>item(entry,false,true)).join('')}
      ${group('Subjects',subjects,true)}
-     <div role="navigation" aria-label="Paper tools">${group(groups[1][0],groups[1][1])}</div>
-     ${groups.slice(2).map(([name,items])=>group(name,items)).join('')}
+     ${group('Syllabus & grades',groups[3][1].filter(([route])=>!hubs.calendar.some(([key])=>key===route)))}
+     ${state.tabs.length>1?tabs:''}
     </nav>
    </div>
    <footer>
@@ -53,14 +69,13 @@ export function workspaceShell(c, content) {
   <div class="cr-content" ${menu?'inert':''}>
    <header class="topbar cr-bar">
     <button class="cr-menu" data-action="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="${menu}">${icon('menu')}</button>
-    <a class="course-brand" aria-label="Paperward" href="${path}#home">${crest}paperward.</a><div class="course-picker"></div>
+    <a class="course-brand" aria-label="Paperward" href="${path}#home">${crest}paperward.</a>
     <span>${esc(title)}</span>${tools}
    <button type="button" class="cr-search" data-action="workspace-search" aria-label="Search workspace" aria-keyshortcuts="Control+k Meta+k">${icon('search')}<span>Search subjects and tools</span><kbd>Ctrl K</kbd></button>
     ${button('Guide','guide','cr-guide-trigger','aria-label="Open quick guide" aria-haspopup="dialog"')}
-    ${state.route==='log'?'':button(icon('plus')+'<span>Log paper</span>','log','cr-log','aria-label="Log paper" title="Log paper"')}
-    ${state.route==='home'?`<select aria-label="Qualification level" id="cr-level">${['all','AS','A2'].map(l=>`<option value="${l}" ${state.level===l?'selected':''}>${l==='all'?'AS + A2':l}</option>`).join('')}</select>`:''}
+    ${button('<span>+ Log paper</span>','log','cr-log','aria-label="Log paper" title="Log paper"')}
    </header>
-   <main id="main" tabindex="-1">${content}</main>
+   <main id="main" tabindex="-1">${hubNav}${state.route==='home'?`<select aria-label="Qualification level" id="cr-level">${['all','AS','A2'].map(l=>`<option value="${l}" ${state.level===l?'selected':''}>${l==='all'?'AS + A2':l}</option>`).join('')}</select>`:''}${content}</main>
   </div></div>`;
 }
 
@@ -72,7 +87,11 @@ export function openSearch({modal,subjects,icon,esc}){
  const query=/** @type {HTMLInputElement} */(document.querySelector('#cr-query'));
  const buttons=Array.from(document.querySelectorAll('.cr-results button'),el=>/** @type {HTMLButtonElement} */(el));
  query.oninput=()=>{
-  for(const b of buttons)b.hidden=!b.textContent.toLowerCase().includes(query.value.trim().toLowerCase());
+  for(const b of buttons){
+   const alias=primary.find(([key])=>key===b.dataset.route)?.[1]||'';
+   const label=hubs[Object.keys(hubs).find(key=>hubs[key].some(([route])=>route===b.dataset.route))]?.find(([route])=>route===b.dataset.route)?.[1]||'';
+   b.hidden=![b.textContent,alias,label].some(name=>name.toLowerCase().includes(query.value.trim().toLowerCase()));
+  }
   document.getElementById('cr-no-results').hidden=buttons.some(b=>!b.hidden);
  };
  query.onkeydown=e=>{

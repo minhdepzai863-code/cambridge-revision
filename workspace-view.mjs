@@ -4,20 +4,6 @@ import {lineChart} from './charts.mjs';
 import {activityCalendar} from './study-view.mjs';
 import {paperJourneyView} from './paper-journey.mjs';
 
-const overviewShortcuts = [
- ['Practice',[['Past papers','papers','folder'],['Focused study','practice','play'],['Syllabus','syllabus','book']]],
- ['Review',[['Review queue','review','repeat'],['Mistakes','mistakes','edit'],['Bookmarks','bookmarks','flag']]],
- ['Progress',[['Analytics','analytics','chart'],['Study plan','plan','calendar'],['History','history','clock']]]
-];
-
-function overviewShortcutView({link,icon,state}) {
- const active=state.overviewShortcut??0;
- return `<div class="overview-shortcuts" data-overview-shortcuts>
-  <div role="tablist" aria-label="Dashboard shortcuts">${overviewShortcuts.map(([name],i)=>`<button type="button" role="tab" id="shortcut-tab-${i}" aria-controls="shortcut-panel-${i}" aria-selected="${i===active}" tabindex="${i===active?0:-1}">${name}</button>`).join('')}</div>
-  <div class="overview-shortcut-panels">${overviewShortcuts.map(([,items],i)=>`<div role="tabpanel" id="shortcut-panel-${i}" aria-labelledby="shortcut-tab-${i}"${i!==active?' hidden':''}>${items.map(([name,route,glyph])=>link(icon(glyph)+name,route,'overview-shortcut')).join('')}</div>`).join('')}</div>
- </div>`;
-}
-
 const longDate = new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const examDate = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short'});
 const chartDate = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short'});
@@ -203,7 +189,7 @@ export function overviewView(c) {
    </details>
   </div>`}
   ${subjectRegister(c,activeSubjects())}
-  <section class="desk-shortcuts" aria-labelledby="desk-shortcuts-title"><h2 id="desk-shortcuts-title">Study tools</h2>${overviewShortcutView(c)}</section>
+
  </div>`;
 }
 

@@ -9,7 +9,7 @@ import {SUBJECTS,workspaceSubjects,SERIES,CATEGORIES,COMPONENTS,ROUTES,identifyF
 import {TOPICS,topicsFor,syllabusSource} from './syllabus.mjs';
 import {store,uid,loadRecords,all,get,save,saveMany,removeMany,upload,openFile,fileBlob,download,exportBackup,importBackup,exportCSV,signOut,switchMode,copyLocalToCloud,cloudConflicts,dismissConflict,exportConflict,applyRecoveredConflict,consumeAuthCallback,hasRecoverySession} from './store.mjs';
 import {lineChart,bars,scatter,gradeBars,boundaryChart} from './charts.mjs';
-import {initPaperWalkthrough,bindPreviewTabs,accountView,publicShell} from './public-view.mjs';
+import {initPaperWalkthrough,accountView,publicShell} from './public-view.mjs';
 import {activityCalendar,eventRows,nextStudyTask,studyEvents,studyStreak} from './study-view.mjs';
 import {difficultyBadge,catalogQuestions,paperCatalogue,catalogueView,builderView,matchingBuilderQuestions,topicQuestionIds,resourceLinks,gradeTarget,shiftMonth,distributeTopics,calendarView,syllabusPlansView} from './revision-tools.mjs';
 import {topicalView,sourcePreview,mountWorking} from './topical-view.mjs';
@@ -27,7 +27,8 @@ import {groups,workspaceShell,openSearch} from './workspace-ui.mjs';
 import {courseActions,todayView} from './today-view.mjs';
 const accountPaths = new Set(['/login','/signup','/forgot-password','/reset-password']);
 const routeNames = new Set([...groups.flatMap(([,items])=>items.map(([route])=>route)),'log','detail','settings','profile','onboarding']);
-const collapsedGroups = new Set(['Subjects','Review','Plan']);
+const collapsedGroups = new Set(['Subjects','Open tabs']);
+let drawerScroll=0;
 routeNames.add('catalogue');
 let accountMessage='';
 const profile=()=>all('settings')[0]||{};
@@ -106,19 +107,12 @@ const inScope=a=>activeSubjects().includes(a.subject)&&(state.subject==='all'||a
 const scoped=kind=>all(kind).filter(inScope);
 const dueMistakes=()=>scoped('mistake').filter(m=>!m.corrected&&(!m.retryDate||m.retryDate<=localDate()));
 function empty(title,body,cta='',action='',symbol='book'){return `<div class="empty">${icon(symbol)}<h3>${title}</h3><p>${body}</p>${cta?button(cta,action,'primary'):''}</div>`;}
-function planningNavigation(){
- const sections=[['calendar','Calendar'],['plan','Sessions'],['exams','Exams'],['syllabus-plan','Syllabus']];
- if(!sections.some(([route])=>state.route===route))return '';
- return '<nav class="plan-switch" aria-label="Planning">'+sections.map(([route,label])=>
-  '<button type="button" data-route="'+route+'" '+(state.route===route?'aria-current="page"':'')+'>'+label+'</button>'
- ).join('')+'</nav>';
-}
-function heading(title,desc,action=''){return `<div class="page-heading"><div><h1${state.route==='detail'?' class="paper-code-title"':''}>${title}</h1><p>${desc}</p></div>${action}</div>`+planningNavigation();}
+function heading(title,desc,action=''){return `<div class="page-heading"><div><h1${state.route==='detail'?' class="paper-code-title"':''}>${title}</h1><p>${desc}</p></div>${action}</div>`;}
 function filters(){return `<div class="subject-tabs" role="group" aria-label="Subject filter">${button(esc(state.subject==='all'?'All subjects':SUBJECTS[state.subject].name)+icon('arrow'),'choose-subject','subject-tab active','aria-haspopup="dialog" aria-label="Choose subject: '+esc(state.subject==='all'?'All subjects':SUBJECTS[state.subject].name)+'"')}<div class="level-tabs" role="group" aria-label="Level filter">${['all','AS','A2'].map(l=>`<button data-level="${l}" aria-pressed="${state.level===l}" class="${state.level===l?'active':''}">${l==='all'?'AS + A2':l}</button>`).join('')}</div></div>`;}
 function subjectPicker(){modal('Your subjects',`<p>Choose a subject to focus your workspace.</p><div class="subject-options">${[['all','All subjects'],...activeSubjects().map(s=>[s,SUBJECTS[s].name])].map(([s,n])=>`<div class="subject-option"><button type="button" data-subject="${s}" class="btn ${state.subject===s?'primary':''}" aria-pressed="${state.subject===s}">${s==='all'?icon('book'):subjectIcon(s)}<span>${esc(n)}${s==='all'?'':`<small>Cambridge ${s}</small>`}</span>${state.subject===s?icon('check'):''}</button>${s==='all'?'':button(icon('trash'),'remove-subject','icon-button',`data-code="${s}" aria-label="Remove ${esc(n)}" title="Remove subject"`)}</div>`).join('')}</div>${activeSubjects().length?'':'<p>No subjects yet. Add a STEM subject to get started.</p>'}<div class="dialog-actions">${button(icon('plus')+' Add subject','new-subject')}</div>`);$('#dialog').classList.add('subject-drawer');}
 function removeSubject(code){if(!activeSubjects().includes(code))return;confirmAction(`Remove ${SUBJECTS[code].name}?`,'Remove this subject from your workspace. Saved papers, files and progress are kept and will be available if you add it again.',async()=>{const settings=all('settings')[0]||{id:settingsId(),kind:'settings'};await save({...settings,subjects:activeSubjects().filter(s=>s!==code)});if(state.subject===code)state.subject='all';closeModal();render();notify(`${SUBJECTS[code].name} removed. Saved work retained.`);},'Remove subject');}
 
-function addSubjectModal(){const available=Object.keys(SUBJECTS).filter(s=>!activeSubjects().includes(s));if(!available.length){modal('All STEM subjects added.','<p>Every subject in the current STEM catalogue is already in your workspace.</p>');return;}modal('Add a STEM subject',`<p>Add a subject with its official syllabus checklist and paper components.</p>${select('Subject','subject',available.map(s=>[s,`${SUBJECTS[s].name} · ${s}`]),available[0],'required')}`,'add-subject','Add subject');}
+function addSubjectModal(){const available=Object.keys(SUBJECTS).filter(s=>!activeSubjects().includes(s));if(!available.length){modal('All STEM subjects added.','<p>Every subject in the current STEM catalogue is already in your workspace.</p>');return;}modal('Add a subject',`<p>Add a subject with its official syllabus checklist and paper components.</p>${select('Subject','subject',available.map(s=>[s,`${SUBJECTS[s].name} · ${s}`]),available[0],'required')}`,'add-subject','Add subject');}
 
 function metric(label,value,detail=''){return `<div class="metric"><span>${label}</span><strong>${value}</strong><small>${detail}</small></div>`;}
 function titleFor() {
@@ -136,7 +130,7 @@ function trackWorkspaceTab(){
  sessionStorage.setItem(tabKey(),JSON.stringify(state.tabs));
 }
 function workspaceTabs(){
- return '<details class="drawer-group drawer-tabs"><summary>Open tabs <small>'+state.tabs.length+'</small></summary><nav aria-label="Open workspace tabs">'+state.tabs.map((tab,index)=>{
+ return '<details class="drawer-group drawer-tabs" data-group="Open tabs" '+(collapsedGroups.has('Open tabs')?'':'open')+'><summary>Open tabs <small>'+state.tabs.length+'</small></summary><nav aria-label="Open workspace tabs">'+state.tabs.map((tab,index)=>{
   const active=tab.route===state.route&&(tab.id||null)===(state.detail||null);
   return '<div class="drawer-tab" '+(active?'data-current':'')+'>'+
    button(esc(tab.title),'switch-workspace-tab','quiet','data-index="'+index+'" '+(active?'aria-current="page"':''))+
@@ -190,15 +184,15 @@ function render() {
  if(state.route==='practice'&&state.practice?.timed!==false&&state.practice&&!state.practice.startedAt&&!state.practice.feedback)state.practice.startedAt=Date.now();
  const pages={home,overview,papers,'saved-papers':()=>libraryView(viewContext()),history:historyPage,log:wizard,detail:detailPage,mistakes:mistakesPage,review:reviewPage,analytics:analyticsPage,syllabus:syllabusPage,boundaries:boundariesPage,calculator:calculatorPage,exams:examsPage,bank:bankPage,catalogue:papers,builder:()=>builderView({...viewContext(),customPapers:customPapers(),sourcePreview},[...all('question'),...catalogQuestions],builderDraft()),mcq:mcqPage,practice:practicePage,settings:settingsPage,profile:profilePage,onboarding:onboardingPage,plan:planPage,bookmarks:bookmarksPage,calendar:()=>calendarView({...viewContext(),events:events(),planned:planned(),plans:syllabusPlans().filter(inScope)}),'syllabus-plan':()=>syllabusPlansView(viewContext(),syllabusPlans().filter(inScope))};
  trackWorkspaceTab();
- const tabsExpanded=state.menu&&$('.drawer-tabs')?.open;
- const railScroll=$('.drawer-pages')?.scrollTop||0;
+ const drawer=$('.drawer-pages');
+ if(drawer?.clientHeight)drawerScroll=drawer.scrollTop;
  const root=$('#app'),key=[state.route,state.topical?.subject,state.topical?.format,state.builder?.subject,state.builder?.format,state.mcqSubject].join('/');
  const before=root.dataset.view;
  measureTracks();
  root.innerHTML=shell((pages[state.route]||home)());
  if(key!==before)$('#main')?.classList.add(before?.split('/')[0]===state.route?'pw-changed':'pw-enter');
  root.dataset.view=key;
- $('.drawer-pages').scrollTop=railScroll;
+ if(state.menu)$('.drawer-pages').scrollTop=drawerScroll;
  mountWorking($('#app'));
  $('.topic-library')?.addEventListener('click',event=>{
   const topic=event.target.closest('[data-library-topic]')?.dataset.libraryTopic;
@@ -215,26 +209,18 @@ function render() {
  $('.question-grid')?.addEventListener('click',event=>{
   if(!event.target.closest('button,a')&&!window.getSelection()?.toString())event.target.closest('.bank-card')?.querySelector('[data-action=topical-open]')?.click();
  });
- const picker=$('.course-picker');
- if(picker){
-  const source=$('#builder-filters [name=subject],#mcq-filters [name=subject],#topical-filters [name=subject]');
-  if(source)source.setAttribute('aria-label','Switch course');
-  if(source?.form.id==='mcq-filters'){
-   const formId=source.form.id;
-   const label=source.closest('label');
-   source.setAttribute('form',formId);
-   source.setAttribute('aria-label','Switch course');
-   picker.innerHTML='<strong>A Level</strong><span>CAIE</span>';
-   picker.append(source);
-   label.remove();
-  }
-  mountTracks();
-  const subjectButton=$('#main .subject-tabs [data-action=choose-subject]');
-  if(subjectButton){
-   picker.append(subjectButton);
-   picker.classList.add('has-subject');
-  }
+ const source=$('#builder-filters [name=subject],#mcq-filters [name=subject],#topical-filters [name=subject]');
+ if(source)source.setAttribute('aria-label','Switch course');
+ const chapters=$('.mcq-chapters');
+ if(source?.form?.id==='mcq-filters'&&chapters){
+  source.setAttribute('form','mcq-filters');
+  const field=source.closest('label');
+  field.classList.add('chapter-course');
+  chapters.prepend(field);
  }
+ const level=$('#cr-level');
+ if(level) $('.cr-today>header>div')?.prepend(level);
+ mountTracks();
  if($('#mcq-start [name=count]')){
   const count=$('#mcq-start [name=count]');
   const presets=$('.set-size');
@@ -265,9 +251,6 @@ function render() {
   updatePool();
  }
 
- if(tabsExpanded&&$('.drawer-tabs'))$('.drawer-tabs').open=true;
- const shortcuts=$('[data-overview-shortcuts]');
- if(shortcuts)bindPreviewTabs(shortcuts,index=>{state.overviewShortcut=index;});
  document.title=`${titleFor()} · Paperward`;
  updateTimerDisplay();
 }
@@ -1047,7 +1030,7 @@ if(a==='switch-workspace-tab'||a==='close-workspace-tab'){
   go(next?.route||'home',next?.id);
  }else{
   render();
-  ($('.drawer-tab[data-current] button')||$('#close-navigation'))?.focus();
+  ($('.drawer-tab[data-current] button')||$('#close-navigation'))?.focus({preventScroll:true});
  }
  return;
 }
@@ -1147,7 +1130,7 @@ if(a==='discard-practice'){confirmAction('Clear this unfinished practice set?','
 if(a==='session-details'){const s=get(id);if(s?.kind==='session')modal(esc(s.title||'Practice result'),`<p>${date(s.date)} · ${s.marks}/${s.max} marks · ${mins(s.minutes)}</p><h3>Your working</h3><p class="preserve">${esc(s.working)||'No working recorded.'}</p>`);return;}
 if(a==='set-theme'){window.revisionAppearance.set(el.dataset.themeValue);const choice=el.dataset.themeValue;render();document.querySelector('[data-theme-value="'+choice+'"]')?.focus();}
 else if(a==='toggle-theme'){window.revisionAppearance.set(document.documentElement.dataset.theme==='black'?'blue':'black');}
-else if(a==='menu'){state.menu=!state.menu;render();(state.menu?$('#close-navigation'):$('.topbar [data-action="menu"]'))?.focus();}
+else if(a==='menu'){state.menu=!state.menu;render();(state.menu?$('#close-navigation'):$('.topbar [data-action="menu"]'))?.focus({preventScroll:true});}
 else if(a==='log'){if(localStorage.getItem(workspaceKey()))go('log');else newWizard();}
 else if(routeNames.has(a)&&a!=='detail'){closeModal();go(a);}
 else if(a==='detail')go('detail',id);
@@ -1596,7 +1579,7 @@ async function boot(){
 function syncRoute(event){
  if(accountPaths.has(location.pathname)||(location.pathname==='/'&&!routeNames.has(location.hash.slice(1).split(':')[0])))return;
  const {route,id}=readRoute();
- if(route===state.route&&id===state.detail)return;
+ if(route===state.route&&(id||null)===state.detail)return;
  if(state.route==='log'){captureWizard();pauseForVisibility();}
  if(state.route==='practice'&&route!=='practice')pausePractice();
  if(state.preview)URL.revokeObjectURL(state.preview);
@@ -1606,7 +1589,7 @@ function syncRoute(event){
  state.preview=null;
  render();
  if(history.state?.position)restorePosition(history.state.position);
- else if(event?.type!=='popstate')window.scrollTo({top:0,behavior:'instant'});
+ else window.scrollTo({top:0,behavior:'instant'});
  $('#main')?.focus({preventScroll:true});
 }
 document.addEventListener('click',event=>{
