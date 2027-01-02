@@ -69,3 +69,14 @@
  #app .revision-landing #main .demo-rail button{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){#app .revision-landing #main .pw-demo{transform:none!important}}
+/* Keep interactive controls in a stable hit-test plane; legacy decorative 3D
+   entrance/hover effects must not override the larger live previews. */
+#app .revision-landing #main .demo-stage{perspective:none;scroll-margin-top:100px}
+#app .revision-landing #main .demo-stage>.pw-demo,
+#app .revision-landing:not(.still) #main .on-stage .demo-stage>.pw-demo{
+ animation:none!important;rotate:none!important;translate:none!important;transform-style:flat;transform:none!important;
+ transition:box-shadow 180ms var(--pw-ease),border-color 180ms var(--pw-ease)
+}
+#app .revision-landing #main .demo-stage:is(:hover,:focus-within)>.pw-demo{box-shadow:0 8px 22px #0002;border-color:var(--pw-muted)}
+#app .revision-landing #main .demo-stage .pw-demo :is(span,strong){animation:none!important;rotate:none!important;translate:none!important;transform:none!important}
+#app .revision-landing #main .pw-demo :is(button,select){scroll-margin-top:100px;position:relative;z-index:1}

@@ -419,7 +419,8 @@ test('Today opens the original routes, searches by keyboard and never creates an
  await page.goto(origin+'/workspace');
  await page.getByRole('heading',{name:'Revision queue'}).waitFor();
  await page.getByLabel('Qualification level').selectOption('AS');
- await page.locator('.course-links-bar [data-route=papers]').click();
+ await page.locator('.cr-welcome-actions [data-action=guide-dismiss]').click();
+ await page.locator('.pw-next [data-action=today-papers]').click();
  assert.equal(await page.locator('#catalogue-filters [name=stage]').inputValue(),'AS');
  await page.keyboard.press('Control+k');
  await page.getByLabel('Find a subject or tool').fill('physics');
