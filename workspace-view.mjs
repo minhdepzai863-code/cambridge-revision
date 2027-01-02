@@ -1,5 +1,5 @@
 import {SUBJECTS,COMPONENTS,component,paperCode,full,percent,average,stats,gradeFor,SERIES,topicStats} from './domain.mjs';
-import {TOPICS} from './syllabus.mjs';
+import {TOPICS,topicsFor} from './syllabus.mjs';
 import {lineChart} from './charts.mjs';
 import {activityCalendar} from './study-view.mjs';
 import {paperJourneyView} from './paper-journey.mjs';
@@ -129,16 +129,48 @@ function subjectRegister(c, subjects) {
 }
 
 // Dashboard reads the existing scoped records. Actions stay with the app's handlers.
-function subjectComparison(c){
+
+export function subjectProgress(c){
  const completed=new Set(c.all('topic').filter(t=>t.status==='Complete').map(t=>t.topicId));
- const values=c.activeSubjects().filter(s=>c.state.subject==='all'||s===c.state.subject).map(s=>{
-  const topics=TOPICS.filter(t=>t.subject===s&&(!c.state.level||c.state.level==='all'||t.level===c.state.level||t.level==='AS/A2'));
+ return c.activeSubjects().filter(s=>c.state.subject==='all'||s===c.state.subject).map(s=>{
+  const topics=topicsFor(s,c.state.level||'all');
   const n=topics.filter(t=>completed.has(t.id)).length;
   return {s,n,total:topics.length,pct:Math.round(100*n/(topics.length||1))};
  }).filter(t=>t.total);
- if(!values.some(t=>t.n))return '';
- return `<section class="pw-comparison"><h2>Syllabus progress</h2><div class="pw-bars">${values.map(({s,n,total,pct})=>
-  `<div><b>${c.esc(SUBJECTS[s].name)}</b><i><span style="--amount:${pct}%"></span></i><small>${pct}% · ${n}/${total} topics</small></div>`).join('')}</div></section>`;
+}
+
+function subjectComparison(c){
+ const values=subjectProgress(c);
+ const labels={'9702':'Physics','9709':'Mathematics','9618':'Computer Science','9231':'Further Mathematics','9700':'Biology','9701':'Chemistry'};
+ return `<section class="pw-overview-panel pw-water-panel" aria-labelledby="pw-syllabus-heading">
+  <div class="pw-overview-heading"><h2 id="pw-syllabus-heading">Syllabus progress</h2>${c.link('Open syllabus <span aria-hidden="true">→</span>','syllabus','pw-overview-action')}</div>
+  ${values.length?`<div class="pw-water-grid" style="--subjects:${Math.min(values.length,6)}">${values.map(({s,n,total,pct})=>
+  `<button type="button" class="pw-water-subject" data-subject-go="${s}" data-code="${s}" aria-label="${c.esc(SUBJECTS[s].name)}: ${n} of ${total} topics complete (${pct} percent). Open syllabus.">
+   <span class="pw-water-name">${c.esc(labels[s]||SUBJECTS[s].name)}</span>
+   <span class="pw-water-cup" aria-hidden="true"><span class="pw-water-fill" style="--water-level:${100*n/total}%"></span></span>
+   <strong>${pct}%</strong><small>${n}/${total} complete</small>
+  </button>`).join('')}</div><p class="pw-water-note">Based on the topics you've marked Complete in ${c.state.level==='AS'?'AS':c.state.level==='A2'?'A2':'AS + A2'}. Select a subject to update its checklist.</p>`:`<p>Add a subject to see its syllabus and progress here.</p>${c.button('Add subject','new-subject','pw-overview-action')}`}
+ </section>`;
+}
+
+function overviewMonth(c){
+ const today=c.localDate();
+ const [year,month]=today.split('-').map(Number);
+ const first=new Date(year,month-1,1),offset=(first.getDay()+6)%7;
+ const length=new Date(year,month,0).getDate();
+ const dateKey=day=>`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+ const plans=(c.schedule||[]).filter(p=>!p.done), exams=c.scoped('exam').filter(e=>Number.isFinite(Date.parse(e.datetime)));
+ const planned=new Set(plans.map(p=>p.date));
+ const examDays=new Set(exams.map(e=>c.localDate(new Date(e.datetime))));
+ const weekdays=['M','T','W','T','F','S','S'];
+ return `<section class="pw-overview-panel pw-month-panel" aria-labelledby="pw-month-heading">
+  <div class="pw-overview-heading"><h2 id="pw-month-heading">${first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h2>${c.link('View calendar <span aria-hidden="true">→</span>','calendar','pw-overview-action')}</div>
+  <div class="pw-month-grid" aria-label="This month's calendar">${weekdays.map(d=>`<span class="pw-month-daylabel" aria-hidden="true">${d}</span>`).join('')}${Array.from({length:offset},()=>'<span aria-hidden="true"></span>').join('')}${Array.from({length},(_,i)=>{
+   const day=i+1,key=dateKey(day),isToday=key===today,hasPlan=planned.has(key),hasExam=examDays.has(key);
+   return `<button type="button" data-action="calendar-day" data-date="${key}" ${isToday?'aria-current="date"':''} class="${hasPlan?'has-plan ':''}${hasExam?'has-exam':''}" aria-label="${c.esc(c.date(key)+(isToday?', today':'')+(hasPlan?', revision scheduled':'')+(hasExam?', examination scheduled':''))}">${day}</button>`;
+  }).join('')}</div>
+  <div class="pw-month-key"><span><i class="pw-month-key-plan"></i>Revision</span><span><i class="pw-month-key-exam"></i>Exam</span></div>
+ </section>`;
 }
 
 export function overviewView(c) {
@@ -155,12 +187,13 @@ export function overviewView(c) {
  const weak=TOPICS.filter(t=>activeTopicIds.has(t.id)).map(t=>({...t,...topicStats(t.id,attempts,mistakes,sessions)}))
   .filter(t=>t.lost>0).sort((a,b)=>b.lost-a.lost||a.accuracy-b.accuracy).slice(0,3);
  return `<div class="study-desk">
-  <div class="desk-masthead">${heading('Study overview',longDate.format(new Date()))}${!firstPaper||all('exam').length?filters():''}</div>
+  <div class="desk-masthead">${heading('Study overview',longDate.format(new Date()))}${activeSubjects().length?filters():''}</div>
+  <div class="pw-overview-grid">${subjectComparison(c)}${overviewMonth(c)}</div>
   <div class="desk-next">
    <section class="desk-next-task" aria-labelledby="desk-task-title"><div><h2 id="desk-task-title">${firstPaper&&c.next.action==="log"&&!/resume/i.test(c.next.label)?'Start with one paper':esc(c.next.title)}</h2><p>${firstPaper&&c.next.action==="log"&&!/resume/i.test(c.next.label)?'Add a question paper and record your marks. You can tag any lost marks for your next review.':esc(c.next.copy)}</p></div>${button(esc(c.next.label),c.next.action,'primary')}</section>
    ${examDocket(c,exams[0],exams.length)}
   </div>
-  ${paperJourneyView(c,ordered,mistakes,{example:firstPaper})}
+  ${paperJourneyView(c,ordered,mistakes)}
   ${firstPaper?'':`<div class="desk-records">${recentPapers(c,ordered.slice(0,4),all('threshold'))}${revisionFocus(c,mistakes,due,weak)}</div>
   <div class="desk-evidence">
    ${performanceView(c,completed,components)}
@@ -169,7 +202,6 @@ export function overviewView(c) {
     ${activityCalendar(c.activity,c,28,{planner:true})}
    </details>
   </div>`}
-  ${subjectComparison(c)}
   ${subjectRegister(c,activeSubjects())}
   <section class="desk-shortcuts" aria-labelledby="desk-shortcuts-title"><h2 id="desk-shortcuts-title">Study tools</h2>${overviewShortcutView(c)}</section>
  </div>`;

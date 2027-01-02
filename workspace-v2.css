@@ -277,3 +277,98 @@
  .cr-shell .cr-bar:has(#cr-level) .cr-log .icon {display:block}
  #dialog .cr-guide nav button {font-size:12px}
 }
+/* Study overview: the first row is a real syllabus water-fill chart beside the current month. */
+#app .course-mode #main .pw-overview-grid{
+ display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:stretch;gap:20px;min-width:0
+}
+#app .course-mode #main .pw-overview-panel{
+ min-width:0;background:var(--pw-panel);color:var(--pw-ink);border:1px solid var(--pw-line);border-radius:14px;
+ padding:clamp(16px,2vw,26px);display:flex;flex-direction:column;gap:18px
+}
+#app .course-mode #main .pw-overview-heading{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
+}
+#app .course-mode #main .pw-overview-heading h2{
+ font:500 clamp(20px,2vw,26px)/1.15 var(--pw-serif);color:var(--pw-ink);margin:0
+}
+#app .course-mode #main .pw-overview-action{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:6px 12px;
+ background:var(--pw-bg);color:var(--pw-ink);border:1px solid var(--pw-line);border-radius:6px;font:550 13px/1.3 var(--cr-font);
+ white-space:nowrap;text-decoration:none
+}
+#app .course-mode #main .pw-overview-action:hover{background:var(--pw-high);border-color:var(--pw-muted);text-decoration:none}
+#app .course-mode #main .pw-overview-action span{display:inline-block;transition:transform .18s var(--pw-ease)}
+#app .course-mode #main .pw-overview-action:hover span{transform:translateX(3px)}
+#app .course-mode #main .pw-water-grid{
+ display:grid;grid-template-columns:repeat(var(--subjects),minmax(0,1fr));gap:clamp(7px,1.2vw,16px);align-items:end
+}
+#app .course-mode #main .pw-water-subject{
+ display:grid;grid-template-rows: minmax(38px,auto) 1fr auto auto;gap:6px;align-items:end;justify-items:start;min-width:0;
+ background:transparent;border:0;padding:3px;color:var(--pw-ink);text-align:left;border-radius:8px;
+ --liquid:#86b5a2;transform:none;translate:none;box-shadow:none;
+}
+#app .course-mode #main .pw-water-subject[data-code="9702"]{--liquid:#d8a468}
+#app .course-mode #main .pw-water-subject[data-code="9709"]{--liquid:#76b8ad}
+#app .course-mode #main .pw-water-subject[data-code="9618"]{--liquid:#a4b6fc}
+#app .course-mode #main .pw-water-subject[data-code="9231"]{--liquid:#bda5e6}
+#app .course-mode #main .pw-water-subject[data-code="9701"]{--liquid:#e4a893}
+#app .course-mode #main .pw-water-subject:hover{background:var(--pw-high)}
+#app .course-mode #main .pw-water-subject:focus-visible,
+#app .course-mode #main .pw-month-grid button:focus-visible,
+#app .course-mode #main .pw-overview-action:focus-visible{outline:2px solid var(--pw-blue);outline-offset:3px}
+#app .course-mode #main .pw-water-name{font:550 13px/1.28 var(--cr-font);overflow-wrap:anywhere;max-width:100%;color:var(--pw-muted)}
+#app .course-mode #main .pw-water-cup{
+ display:block;position:relative;width:100%;height:clamp(110px,13vw,180px);isolation:isolate;overflow:hidden;
+ border-radius:7px 7px 14px 14px;border:1px solid var(--pw-line);
+ background:repeating-linear-gradient(136deg,transparent 0 5px,var(--pw-line) 5px 7px,transparent 7px 10px)
+}
+#app .course-mode #main .pw-water-fill{
+ display:block;position:absolute;inset:auto 0 0;height:var(--water-level);width:100%;background:var(--liquid);border-radius:9px 9px 0 0;
+ transform-origin:center bottom;overflow:hidden
+}
+#app .course-mode #main .pw-water-fill::before{
+ content:"";position:absolute;top:0;left:0;right:0;height:9px;border-radius:70% 45% 55% 35%;background:color-mix(in srgb,var(--liquid) 74%,white)
+}
+#app .course-mode #main .pw-water-subject strong{font:650 clamp(17px,1.5vw,23px)/1.15 var(--cr-font);color:var(--pw-ink)}
+#app .course-mode #main .pw-water-subject small{font:450 11px/1.2 var(--cr-font);color:var(--pw-muted);max-width:100%;white-space:normal}
+#app .course-mode #main .pw-water-note{font-size:13px;color:var(--pw-muted);margin:auto 0 0}
+#app .course-mode #main .pw-month-panel{justify-content:start}
+#app .course-mode #main .pw-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;align-items:center}
+#app .course-mode #main .pw-month-daylabel{font:550 11px/1 var(--cr-font);color:var(--pw-muted);padding-block:6px}
+#app .course-mode #main .pw-month-grid button{
+ position:relative;display:grid;place-items:center;min-width:0;min-height:34px;aspect-ratio:1;border:1px solid transparent;
+ padding:4px;border-radius:8px;color:var(--pw-ink);background:var(--pw-bg);font:500 13px var(--cr-font);transform:none;translate:none
+}
+#app .course-mode #main .pw-month-grid button[aria-current=date]{background:var(--pw-blue);color:var(--pw-bg);font-weight:650}
+#app .course-mode #main .pw-month-grid button:not([aria-current]):hover{background:var(--pw-high);border-color:var(--pw-muted)}
+#app .course-mode #main .pw-month-grid button.has-plan::before,#app .course-mode #main .pw-month-grid button.has-exam::after{
+ content:"";position:absolute;width:5px;height:5px;border-radius:50%;bottom:3px;background:var(--pw-green)
+}
+#app .course-mode #main .pw-month-grid button.has-exam::after{background:#bd8455}
+#app .course-mode #main .pw-month-grid button.has-plan.has-exam::before{transform:translateX(-4px)}
+#app .course-mode #main .pw-month-grid button.has-plan.has-exam::after{transform:translateX(4px)}
+#app .course-mode #main .pw-month-key{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;color:var(--pw-muted);font-size:12px}
+#app .course-mode #main .pw-month-key span{display:flex;align-items:center;gap:5px}
+#app .course-mode #main .pw-month-key i{width:6px;height:6px;border-radius:50%;background:var(--pw-green)}
+#app .course-mode #main .pw-month-key i.pw-month-key-exam{background:#bd8455}
+@media (prefers-reduced-motion:no-preference){
+ #app .course-mode #main.workspace-view-enter .pw-water-fill,#app .course-mode #main.pw-enter .pw-water-fill{
+  animation:pw-water-rise 450ms cubic-bezier(.22,1,.36,1) both
+ }
+ @keyframes pw-water-rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+}
+@media (max-width:1100px){
+ #app .course-mode #main .pw-overview-grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+ #app .course-mode #main .pw-water-grid{grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}
+}
+@media (max-width:840px){
+ #app .course-mode #main .pw-overview-grid{grid-template-columns:minmax(0,1fr)}
+ #app .course-mode #main .pw-month-grid button{aspect-ratio:auto;min-height:40px}
+ #app .course-mode #main .pw-water-cup{height:130px}
+}
+@media (max-width:480px){
+ #app .course-mode #main .pw-water-grid{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:7px}
+ #app .course-mode #main .pw-water-name{font-size:12px}
+ #app .course-mode #main .pw-water-cup{height:106px}
+ #app .course-mode #main .pw-overview-panel{gap:12px;padding:14px}
+}

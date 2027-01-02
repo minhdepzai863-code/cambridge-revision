@@ -23,7 +23,7 @@ export function workspaceShell(c, content) {
    <summary>${name}</summary>${items.map(entry=>item(entry,isSubject)).join('')}
    ${isSubject&&!items.length?button('Add subject','new-subject'):''}</details>`;
  const menu=state.menu;
- const links=['home','papers','bank','mcq','builder','review','calendar'];
+ const links=['home','papers','bank','mcq','builder','overview','review','calendar'];
  if(current==='papers')links.push('saved-papers');
  if(!links.includes(current)&&groups.some(([,items])=>items.some(([route])=>route===current)))links.push(current);
  const tools='<nav class="course-links-bar" aria-label="Paper tools">'+links.map(route=>item(groups.flatMap(g=>g[1]).find(d=>d[0]===route))).join('')+'</nav>';

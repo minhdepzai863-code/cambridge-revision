@@ -419,7 +419,7 @@ test('Today opens the original routes, searches by keyboard and never creates an
  await page.goto(origin+'/workspace');
  await page.getByRole('heading',{name:'Revision queue'}).waitFor();
  await page.getByLabel('Qualification level').selectOption('AS');
- await page.locator('.cr-queue [data-action="today-papers"]').click();
+ await page.locator('.course-links-bar [data-route=papers]').click();
  assert.equal(await page.locator('#catalogue-filters [name=stage]').inputValue(),'AS');
  await page.keyboard.press('Control+k');
  await page.getByLabel('Find a subject or tool').fill('physics');
@@ -429,7 +429,7 @@ test('Today opens the original routes, searches by keyboard and never creates an
  await page.waitForURL('**/workspace#log');
  await page.locator('.course-links-bar [data-route=home]').click();
  await page.waitForURL('**/workspace#home');
- assert.doesNotMatch(await page.locator('.cr-queue').innerText(),/Paper draft/);
+ assert.doesNotMatch(await page.locator('.pw-desk').innerText(),/Paper draft/);
  assert.equal(await page.evaluate(()=>localStorage.getItem('ct-draft-local-local')),null);
 });
 
@@ -462,8 +462,8 @@ test('new practice cannot silently replace a running set',async t=>{
  await dialog.getByText('Unfinished practice').waitFor();
  await dialog.getByRole('button',{name:'Cancel'}).click();
  await page.goto(origin+'/workspace#home');
- await page.getByText('0/2 answered',{exact:true}).waitFor();
- await page.locator('.cr-queue').getByText('Resume').click();
+ await page.locator('.pw-task-info').getByText(/0 of 2 answered/).waitFor();
+ await page.locator('.pw-desk').getByText('Resume',{exact:false}).click();
  await page.getByRole('radio',{name:'A',exact:true}).waitFor();
 });
 
@@ -707,7 +707,12 @@ test('the subject fan opens the question bank, the interactive demo marks an ans
  await page.locator('.sample-lab button').click();
  assert.match(await page.locator('.sample-lab output').innerText(),/Correct/);
  assert.equal(await page.locator('.study-tour .feature-stage').count(),4);
- assert.match(await page.locator('.sample-lab img').getAttribute('src'),/9702-s24-12-q3/);
+ assert.match(await page.locator('.sample-lab .projectile-diagram').getAttribute('aria-label'),/horizontal distance/);
+ assert.match(await page.locator('.sample-lab .projectile-work').innerText(),/2\.4 m/);
+ await page.locator('.answers label').nth(1).click();
+ assert.equal(await page.locator('.projectile-work').isVisible(),false);
+ await page.locator('.sample-lab button').click();
+ assert.match(await page.locator('.sample-lab output').innerText(),/correct answer is A/);
  await page.locator('.study-tour article').last().scrollIntoViewIfNeeded();
  await page.locator('.study-tour article.on-stage').last().waitFor();
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -755,14 +760,20 @@ test('theme toggle and automatic worked example respect manual step selection',a
  await toggle.click();
  await page.locator('html[data-theme=black]').waitFor();
  await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
- assert.equal(await page.locator('[data-demo-play]').count(),0);
+ assert.equal(await page.locator('[data-demo-play]').count(),1);
  await page.locator('#demo-panel-1').waitFor({timeout:9000});
+ await page.getByRole('button',{name:'Pause walkthrough'}).click();
+ assert.equal(await page.getByRole('button',{name:'Play walkthrough'}).isVisible(),true);
  await page.getByRole('tab',{name:'Check',exact:true}).click();
  await page.locator('#demo-panel-3').waitFor();
+ assert.match(await page.locator('#demo-panel-3 .ink-page').getAttribute('aria-label'),/3x⁴.*x = ±√5/);
+ await page.getByRole('button',{name:'Replay walkthrough'}).click();
+ await page.locator('#demo-panel-0').waitFor();
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.reload();
  await page.locator('.paper-walkthrough').scrollIntoViewIfNeeded();
  await page.locator('#demo-panel-0').waitFor();
+ assert.equal(await page.locator('[data-demo-play]').isDisabled(),true);
 });
 
 test('landing sections share margins and keep the dashboard inside the page',async t=>{

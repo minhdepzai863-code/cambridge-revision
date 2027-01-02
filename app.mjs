@@ -377,7 +377,7 @@ function home(){
  const source=resourceLinks(questionById(selected?.questionId)||attempt||{}).find(([name])=>name==='Question paper');
  let draft;
  try{draft=JSON.parse(localStorage.getItem(workspaceKey())||'null');}catch{}
- return todayView({...viewContext(),name:namedAccount(),saved:filteredBookmarks(),schedule:planned().filter(x=>!x.done&&(!x.subject||inScope(x))),due,draft,full,canAdd:Object.keys(SUBJECTS).some(s=>!activeSubjects().includes(s)),
+ return todayView({...viewContext(),name:namedAccount(),saved:filteredBookmarks(),path:workspacePath(),schedule:planned().filter(x=>!x.done&&(!x.subject||inScope(x))),due,draft,full,canAdd:Object.keys(SUBJECTS).some(s=>!activeSubjects().includes(s)),
   intro:!draft&&!state.practice&&!due.length&&!all('attempt').length&&!all('session').length&&showIntro(),
   subjectName:s=>SUBJECTS[s]?SUBJECTS[s].name+' '+s:s,
   topicLabel:m=>TOPICS.find(t=>t.id===m.topic)?.title||m.question||'Correction',
@@ -394,7 +394,7 @@ function overview(){
  const dueBookmarks=filteredBookmarks().filter(b=>b.reviewOn&&b.reviewOn<=localDate()).length;
  const next=nextStudyTask({draft:Boolean(localStorage.getItem(workspaceKey())),due,
   planned:planned().filter(p=>!p.done).sort((a,b)=>a.date.localeCompare(b.date)),attempts,questions:scoped('question'),dueBookmarks});
- return overviewView({...c,next,activity,dueBookmarks,streak:studyStreak(activity)});
+ return overviewView({...c,next,activity,dueBookmarks,schedule:planned().filter(p=>!p.done&&(!p.subject||inScope(p))),streak:studyStreak(activity)});
 }
 function papers(){
  return heading('Past papers','')+catalogueView(viewContext());
@@ -845,7 +845,7 @@ if(type==='bookmark'){
 }
 if(type==='topic'){await save({...record,status:d.status,confidence:+d.confidence});closeModal();render();notify('Topic progress saved. Measured accuracy is unchanged.');}}
 
-document.addEventListener('click',e=>{if(e.target.closest('.skip')){e.preventDefault();$('#main')?.focus();return;}const route=e.target.closest('[data-route]'),subject=e.target.closest('[data-subject]'),level=e.target.closest('[data-level]'),sg=e.target.closest('[data-subject-go]');if(route){closeModal();go(route.dataset.route);return;}if(subject){closeModal();state.subject=subject.dataset.subject;state.component='all';state.dashboardComponent='';state.selected=[];render();return;}if(level){state.level=level.dataset.level;state.dashboardComponent='';render();return;}if(sg){closeModal();state.component='all';state.dashboardComponent='';state.selected=[];state.subject=sg.dataset.subjectGo;go('syllabus');return;}const el=e.target.closest('[data-action]');if(!el)return;const a=el.dataset.action,id=el.dataset.id;if(a==='close-dialog'){closeModal();return;}run(async()=>{
+document.addEventListener('click',e=>{if(e.target.closest('.skip')){e.preventDefault();$('#main')?.focus();return;}const route=e.target.closest('[data-route]'),subject=e.target.closest('[data-subject]'),level=e.target.closest('[data-level]'),sg=e.target.closest('[data-subject-go]');if(route){if(route.tagName==='A'){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();}closeModal();go(route.dataset.route);return;}if(subject){closeModal();state.subject=subject.dataset.subject;state.component='all';state.dashboardComponent='';state.selected=[];render();return;}if(level){state.level=level.dataset.level;state.dashboardComponent='';render();return;}if(sg){closeModal();state.component='all';state.dashboardComponent='';state.selected=[];state.subject=sg.dataset.subjectGo;go('syllabus');return;}const el=e.target.closest('[data-action]');if(!el)return;const a=el.dataset.action,id=el.dataset.id;if(a==='close-dialog'){closeModal();return;}run(async()=>{
 if(!activeSubjects().length&&['log','new-mistake','new-exam','new-question','new-threshold','practice-selected'].includes(a)){addSubjectModal();return;}
 if(a==='guide'){openGuide(Number(id||0));return;}
 if(a==='guide-dismiss'){
@@ -1058,7 +1058,7 @@ if(a==='calendar-month'){
 }
 if(a==='calendar-day'){
  state.calendarDate=el.dataset.date;state.calendarMonth=state.calendarDate.slice(0,7);
- if(state.route==='home'){go('calendar');return;}
+ if(['home','overview'].includes(state.route)){go('calendar');return;}
  renderInPlace(el);return;
 }
 if(a==='calendar-today'){state.calendarDate=localDate();state.calendarMonth=state.calendarDate.slice(0,7);renderInPlace(el);return;}
@@ -1131,7 +1131,17 @@ if(a==='skip-onboarding'){await saveProfile({onboarded:true});go('home');return;
 if(a==='plan-session'){planSessionModal(id);return;}
 if(a==='toggle-plan'){await saveProfile({studyPlan:planned().map(p=>p.id===id?{...p,done:!p.done}:p)});render();return;}
 if(a==='bookmark'){bookmarkModal(id);return;}
-if(a==='remove-bookmark'){await saveProfile({bookmarks:bookmarks().filter(b=>b.id!==id)});render();notify('Bookmark removed.');return;}
+if(a==='remove-bookmark'){
+ const removed=bookmarks().find(b=>b.id===id);if(!removed)return;
+ const position=capturePosition(),oldRows=new Map([...document.querySelectorAll('.pw-bookmark')].map(n=>[n.dataset.bookmarkId,n.getBoundingClientRect().top]));
+ await saveProfile({bookmarks:bookmarks().filter(b=>b.id!==id)});
+ render();restorePosition(position);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const n of document.querySelectorAll('.pw-bookmark')){
+  const previous=oldRows.get(n.dataset.bookmarkId);if(previous!==undefined)n.animate([{transform:'translateY('+(previous-n.getBoundingClientRect().top)+'px)'},{transform:'none'}],{duration:300,easing:'cubic-bezier(.22,1,.36,1)'});
+ }
+ notify('Bookmark removed.');const undo=document.createElement('button');undo.type='button';undo.className='pw-undo';undo.textContent='Undo';
+ undo.onclick=()=>run(async()=>{await saveProfile({bookmarks:[...bookmarks().filter(b=>b.id!==removed.id),removed]});const p=capturePosition();render();restorePosition(p);notify('Bookmark restored.');});
+ $('#toast').append(undo);return;}
 if(a==='review-bookmark'){await saveProfile({bookmarks:bookmarks().map(b=>b.id===id?{...b,reviewOn:''}:b)});render();notify('Bookmark review cleared.');return;}
 if(a==='discard-practice'){confirmAction('Clear this unfinished practice set?','Saved practice results remain in History.',async()=>{state.practice=null;savePracticeDraft();closeModal();render();},'Clear draft');return;}
 if(a==='session-details'){const s=get(id);if(s?.kind==='session')modal(esc(s.title||'Practice result'),`<p>${date(s.date)} · ${s.marks}/${s.max} marks · ${mins(s.minutes)}</p><h3>Your working</h3><p class="preserve">${esc(s.working)||'No working recorded.'}</p>`);return;}

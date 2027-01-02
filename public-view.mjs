@@ -1,5 +1,5 @@
 import {themeGlyph} from './theme-glyph.mjs';
-import {notebook,animateWriting} from './handwriting.mjs';
+import {workedNotebook,animateWriting} from './handwriting.mjs';
 const courses=[['9702','Physics','12',2],['9709','Mathematics','11',1],['9702','Physics','12',5],['9618','Computer Science','12',1],['9709','Mathematics','11',2]];
 const subjects=[['9700','Biology'],...courses.slice(1,4),['9701','Chemistry'],['9231','Further Mathematics']];
 function frontPage(){
@@ -89,21 +89,22 @@ function mountExamples(landing,signal){
 const demoSteps = ['Simplify','Factorise','Correct','Check'];
 function paperWalkthrough() {
   const scenes = [
-    ['Make the coefficient 1','Divide every term by 3. The roots stay the same.',notebook('start')],
-    ['Find the two factors','A real number squared cannot equal −1.',notebook('factor')],
-    ['Recover the missing root','Both signs give 5 when squared. Writing only the positive root loses a mark.',notebook('fix')],
-    ['Substitute both answers','Both roots satisfy the original equation.',notebook('review')]
+    ['Make the coefficient 1','Divide every term by 3. The roots stay the same.'],
+    ['Find the two factors','Set each factor equal to zero.'],
+    ['Recover the missing root','A real square cannot equal −1. Both signs of √5 are solutions.'],
+    ['Substitute both answers','Both roots satisfy the original equation.']
   ];
   return `<section class="landing-walkthrough paper-walkthrough" id="features" aria-label="Past-paper walkthrough">
     <header class="demo-mast">
-      <strong>Mathematics · Paper 11</strong><span>May/June 2024</span>
+      <strong>Mathematics · Paper 11 Q1(b)</strong><span>May/June 2024</span>
     </header>
     <div class="demo-rail" role="tablist" aria-label="Paper walkthrough steps">${demoSteps.map((label,i)=>`<button type="button" role="tab" id="demo-step-${i}" aria-controls="demo-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span aria-hidden="true">0${i+1}</span>${label}</button>`).join('')}</div>
     <div class="demo-scenes">
-      ${scenes.map(([title, description, scene], index)=>`<section class="demo-scene" role="tabpanel" id="demo-panel-${index}" aria-labelledby="demo-step-${index}" tabindex="0"${index?' hidden':''}>
-        <h3>${title}</h3><p>${description}</p><div class="demo-evidence">${scene}</div>
+      ${scenes.map(([title, description], index)=>`<section class="demo-scene" role="tabpanel" id="demo-panel-${index}" aria-labelledby="demo-step-${index}" tabindex="0"${index?' hidden':''}>
+        <h3>${title}</h3><p>${description}</p><div class="demo-evidence">${workedNotebook(index)}</div>
       </section>`).join('')}
     </div>
+    <footer class="demo-controls"><span data-demo-position>Step 1 of 4</span><button type="button" data-demo-play aria-label="Play walkthrough">▶ Play</button></footer>
   </section>`;
 }
 
@@ -153,6 +154,8 @@ export function initPaperWalkthrough(root) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const tour = landing.querySelector('.paper-walkthrough');
   const control = landing.querySelector('[data-film-control]');
+  const playback = tour.querySelector('[data-demo-play]');
+  const position = tour.querySelector('[data-demo-position]');
   const dashboard = landing.querySelector('.landing-progress-detail');
   dashboard?.querySelector('summary').addEventListener('click',event=>{
     if(!event.detail||dashboard.open)return;
@@ -192,38 +195,54 @@ export function initPaperWalkthrough(root) {
   sample.addEventListener('submit',event=>{
     event.preventDefault();
     const correct=new FormData(sample).get('range')==='A';
-    sample.querySelector('output').textContent=(correct?'Correct! ':'Answer A. ')+'As the ball slows, drag decreases. Weight stays constant, so the total downward force also decreases.';
+    sample.querySelector('output').textContent=correct?'Correct — the range is 2.4 m.':'The correct answer is A — 2.4 m.';
     sample.classList.add('solved');
+    sample.querySelector('.projectile-work').hidden=false;
+    sample.querySelector('[value="A"]').closest('label').classList.add('is-correct');
+    if(!correct)sample.querySelector('input:checked')?.closest('label').classList.add('is-incorrect');
 
   },{signal});
   sample.addEventListener('change',()=>{
     sample.classList.remove('solved');
     sample.querySelector('output').textContent='';
+    sample.querySelector('.projectile-work').hidden=true;
+    sample.querySelectorAll('.answers label').forEach(label=>label.classList.remove('is-correct','is-incorrect'));
   },{signal});
   const select = bindPreviewTabs(tour, index => {
+    tour.querySelectorAll('.ink-page').forEach(page=>page.stopPen?.());
     active = index;
-    animateWriting(tour.querySelector('#demo-panel-'+index+' .ink-page'),()=>motion&&!reduced.matches);
+    position.textContent=`Step ${active+1} of ${demoSteps.length}`;
     if (!fromPlayback) { automatic = false; stop(); }
+    if (fromPlayback) animateWriting(tour.querySelector('#demo-panel-'+index+' .ink-page'),()=>motion&&!reduced.matches);
+    refreshPlayback();
   }, () => motion);
 
+  function refreshPlayback(){
+    playback.disabled=!motion||reduced.matches;
+    const label=playing?'Pause':active===demoSteps.length-1?'Replay':'Play';
+    playback.textContent=(playing?'Ⅱ ':'▶ ')+label;
+    playback.setAttribute('aria-label',label+' walkthrough');
+  }
 
   function stop() {
     clearTimeout(timer);
     playing = false;
+    tour.querySelector('.demo-scene:not([hidden]) .ink-page')?.stopPen?.();
+    refreshPlayback();
   }
 
   function advance() {
-    if (active === demoSteps.length - 1) {
-      automatic = false;
-      stop();
-      return;
-    }
     timer = setTimeout(() => {
+      if (active === demoSteps.length - 1) {
+        automatic = false;
+        stop();
+        return;
+      }
       fromPlayback = true;
       select(active + 1, {motion:true});
       fromPlayback = false;
       advance();
-    }, active === 0 ? 5100 : 6500);
+    }, 4900);
   }
 
   const appear=new IntersectionObserver(entries=>{
@@ -238,18 +257,20 @@ export function initPaperWalkthrough(root) {
   signal.addEventListener('abort',()=>{appear.disconnect();watch.disconnect();landing.querySelectorAll('.ink-page').forEach(page=>page.stopPen?.())});
   function startPlayback() {
     if (playing) return;
-    if (active === demoSteps.length - 1) select(0, {motion:true});
-    else animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
+    if (active === demoSteps.length - 1){
+      fromPlayback=true;
+      select(0, {motion:true});
+      fromPlayback=false;
+    }else animateWriting(tour.querySelector('.demo-scene:not([hidden]) .ink-page'),()=>motion&&!reduced.matches);
     playing = true;
+    refreshPlayback();
     advance();
   }
   function syncPlayback() {
     if (!visible || document.hidden || !motion || reduced.matches) {
-      if (playing) {
-        stop();
-        tour.querySelector('.demo-scene:not([hidden]) .ink-page')?.stopPen?.();
-      }
+      if (playing) stop();
     } else if (automatic) startPlayback();
+    refreshPlayback();
   }
   const watch = new IntersectionObserver(([entry])=>{
     visible = entry.intersectionRatio >= .3;
@@ -261,7 +282,13 @@ export function initPaperWalkthrough(root) {
   control.addEventListener('change', () => { motion = control.checked; refresh(); syncPlayback(); }, {signal});
   reduced.addEventListener('change', () => { motion = control.checked = !reduced.matches; refresh(); syncPlayback(); }, {signal});
   document.addEventListener('visibilitychange', syncPlayback, {signal});
-  tour.addEventListener('focusin', () => { automatic = false; stop(); }, {signal});
+  tour.addEventListener('focusin', event => { if(event.target!==playback){automatic = false; stop();} }, {signal});
+  playback.addEventListener('click',()=>{
+    automatic=!playing;
+    if(playing)stop();
+    else if(motion&&!reduced.matches)startPlayback();
+  },{signal});
+  refreshPlayback();
   landing.querySelectorAll('.folio-compact-link').forEach(link=>link.addEventListener('click',()=>{
     link.closest('details').open = false;
   },{signal}));
@@ -284,21 +311,31 @@ export function landingView(signedIn, dashboard, evidence) {
   ];
   return publicShell(`${frontPage()}
 <section class="lesson"><div>
- <div><small>PHYSICS &nbsp; / &nbsp; 9702</small><h2>Read the question.<br>Choose an answer.<br><span>Check your work.</span></h2>
- <p>Try a question from the May/June 2024 Physics paper. Check your answer to see why it works.</p>
+ <div><small>PHYSICS &nbsp; / &nbsp; 9702</small><h2>Read the question.<br>Try the maths.<br><span>Check your work.</span></h2>
+ <p>Try a short projectile-motion problem, then compare your answer with the worked solution.</p>
  <a href="/workspace#mcq">Start practising →</a></div>
  <form class="sample-lab" id="sample-question">
- <header><strong>Physics · AS Level</strong><span>9702/12/M/J/24 · Q3</span></header>
- <div><small>Dynamics · 1 mark</small>
- <img class="pw-original" src="/assets/9702-s24-12-q3.webp" alt="A football travels vertically upwards. How do air resistance and resultant force vary? A both decrease. B resistance decreases and resultant increases. C resistance increases and resultant decreases. D both increase.">
- <div class="answers">${['A','B','C','D'].map(n=>`<label><input type="radio" name="range" value="${n}" required>${n}</label>`).join('')}</div>
- <footer><output role="status"></output><button type="submit">Check answer</button></footer></div></form>
+ <header><strong>Physics · AS Level</strong><span>Original practice example</span></header>
+ <div><small>Kinematics · Projectile motion</small>
+ <p class="projectile-question">A ball rolls horizontally off a platform 1.8 m above the ground at 4.0 m s<sup>−1</sup>. Find its horizontal range. Ignore air resistance and take <i>g</i> = 10 m s<sup>−2</sup>.</p>
+ <svg class="projectile-diagram" viewBox="0 0 480 204" role="img" aria-label="Ball leaves a platform horizontally at 4.0 metres per second, drops 1.8 metres to the ground along a curved path, and travels an unknown horizontal distance R.">
+   <defs><marker id="velocity-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path fill="currentColor" d="M0 0L6 3L0 6Z"/></marker></defs>
+   <path class="projectile-platform" d="M48 45H112V162H48Z"/><path class="projectile-ground" d="M28 162H455"/>
+   <path class="projectile-dimension" d="M66 48V159M61 48H71M61 159H71M113 182H411M113 177V187M411 177V187"/>
+   <path class="projectile-flight" d="M112 38Q262 38 411 162"/>
+   <circle class="projectile-ball" cx="112" cy="38" r="7"/><path class="projectile-vector" d="M123 38H218" marker-end="url(#velocity-arrow)"/>
+   <text x="150" y="26" class="projectile-label">4.0 m s⁻¹</text><text x="58" y="108" text-anchor="end" class="projectile-label">1.8 m</text>
+   <circle class="projectile-landing" cx="411" cy="162" r="4"/><text x="262" y="198" text-anchor="middle" class="projectile-label">R = ?</text>
+ </svg>
+ <div class="answers">${['2.4 m','1.2 m','3.6 m','7.2 m'].map((value,i)=>`<label><input type="radio" name="range" value="${'ABCD'[i]}" required><span>${'ABCD'[i]}</span> ${value}</label>`).join('')}</div>
+ <footer><output role="status"></output><button type="submit">Check answer</button></footer>
+ <section class="projectile-work" hidden aria-label="Worked solution"><h3>Worked solution</h3><ol><li><span>Vertical motion</span><strong>1.8 = ½ × 10 × t²</strong><small>Initial vertical velocity is zero.</small></li><li><span>Time of flight</span><strong>t = √(1.8 ÷ 5) = 0.60 s</strong></li><li><span>Horizontal range</span><strong>R = 4.0 × 0.60 = 2.4 m</strong><small>Horizontal velocity remains constant.</small></li></ol></section></div></form>
  </div></section>
   <section class="study-tour" aria-label="Workspace tour">
    ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div>${featureScene(key)}</article>`).join('')}
   </section>
   <div class="folio-width landing-content">
-    <section class="tour-wrap" id="method"><div><p class="course-label">05 / Worked example</p><h2>Find the <em>missing root.</em></h2><p>If x² = 5, writing only √5 costs a mark. Follow the working to see why both signs matter.</p></div>${paperWalkthrough()}</section>
+    <section class="tour-wrap" id="method"><div><p class="course-label">Worked example</p><h2>Find the <em>missing root.</em></h2><p>Follow the complete solution to a genuine Pure Mathematics question. The working builds line by line until both roots are checked.</p></div>${paperWalkthrough()}</section>
     <section class="landing-dashboard-section" id="preview" aria-labelledby="progress-story">
       <header><p class="course-label">06 / Progress</p><h2 id="progress-story">See your marks <em>climb.</em></h2><p>In this example, four attempts took the score from 52 to 68 out of 75. Review the corrections before you try the paper again.</p></header>
       <div class="landing-trail">

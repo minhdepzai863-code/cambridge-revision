@@ -31,25 +31,26 @@ export function todayView(c){
  const subjects=activeSubjects().filter(s=>state.subject==='all'||s===state.subject);
  const subject=s=>s&&s!=='all'?esc(subjectName(s)):'All subjects';
  const papers=scoped('attempt').filter(full),sessions=scoped('session');
- const exam=scoped('exam').filter(x=>Date.parse(x.datetime)>Date.now()).sort((a,b)=>Date.parse(a.datetime)-Date.parse(b.datetime))[0];
+ const exam=scoped('exam').filter(x=>Date.parse(x.datetime)>=Date.now()).sort((a,b)=>Date.parse(a.datetime)-Date.parse(b.datetime))[0];
  const p=state.practice,session=p?practiceProgress(p):null;
  const practice=p?.mode==='mcq'?'MCQ practice':'Focused study';
  const selected=due.find(m=>m.id===state.focusMistake)||due[0];
- const row=(title,code,status,action,active=false)=>`<tr ${active?'class="is-selected"':''}>
-  <th scope="row">${title}</th><td>${subject(code)}</td><td>${status}</td><td>${action}</td></tr>`;
- const group=(label,rows)=>rows.length?`<tbody><tr><th colspan="4" scope="rowgroup">${label}</th></tr>${rows.join('')}</tbody>`:'';
- const review=due.slice(0,4).map(m=>row(
-  button(esc(topicLabel(m)),'inspect-mistake','cr-item',`data-id="${esc(m.id)}" aria-pressed="${selected===m}"`),
-  m.subject,'1 correction due',button('Review','retry','cr-link',`data-id="${esc(m.id)}"`),selected===m));
- if(due.length>4)review.push(row('More corrections',state.subject,count(due.length-4,'correction'),link('View all','review')));
- if(bookmarks)review.push(row('Bookmarks',state.subject,count(bookmarks,'review')+' due',link('Review','review')));
+ const action=(label,route)=>`<a class="pw-secondary" href="${esc(c.path||'/workspace')}#${route}" data-route="${route}">${label} <span aria-hidden="true">→</span></a>`;
+ const act=(label,key,extra='')=>button(label+' <span aria-hidden="true">→</span>',key,'pw-secondary',extra);
+ const meter=(value,max)=>max>0?`<progress class="pw-task-meter" aria-label="Task progress" value="${value}" max="${max}"></progress>`:'';
+ const glyph=(code)=>`<span class="pw-task-symbol" data-code="${esc(code||'')}" aria-hidden="true">${code&&code!=='all'?c.subjectIcon(code):c.icon('file')}</span>`;
+ const task=(title,code,meta,cta,progress='')=>`<article class="pw-task">${glyph(code)}<div class="pw-task-info"><strong>${title}</strong><small>${subject(code)} · ${meta}</small></div>${progress}${cta}</article>`;
+ const group=(label,rows)=>rows.length?`<div class="pw-task-group"><h3>${label}</h3>${rows.join('')}</div>`:'';
+ const review=due.slice(0,4).map(m=>task(esc(topicLabel(m)),m.subject,m.retryDate&&m.retryDate<localDate()?'Overdue correction':'1 correction due',act('Review','retry',`data-id="${esc(m.id)}"`)));
+ if(due.length>4)review.push(task('More corrections',state.subject,count(due.length-4,'correction'),action('View all','review')));
+ if(bookmarks)review.push(task('Saved questions',state.subject,count(bookmarks,'review')+' due',action('Review','review')));
  const ongoing=[];
- if(p)ongoing.push(row(practice,question?.subject,session.answered+'/'+session.total+' answered',link('Resume','practice')));
- if(draft)ongoing.push(row('Paper draft',draft.subject,'Step '+(draft.step+1)+' of 5',button('Resume','log','cr-link')));
+ if(p)ongoing.push(task(practice,question?.subject,session.answered+' of '+session.total+' answered',action('Resume','practice'),meter(session.answered,session.total)));
+ if(draft)ongoing.push(task('Paper draft',draft.subject,'Step '+(draft.step+1)+' of 5',act('Continue','log'),meter(draft.step+1,5)));
  const ready=[];
- if(upcoming)ready.push(row(esc(upcoming.title),upcoming.subject,date(upcoming.date),link('View plan','plan')));
- ready.push(row('Past paper bank',state.subject,c.intro?'Full exam':'—',button('Browse','today-papers','cr-link')));
- if(!c.intro)ready.push(row('Topical questions',state.subject,'—',button('Choose topic','today-bank','cr-link')));
+ if(upcoming)ready.push(task(esc(upcoming.title),upcoming.subject,date(upcoming.date),action('View plan','plan')));
+ const sectionHead=(title,cta)=>`<div class="pw-section-head"><h2>${title}</h2>${cta}</div>`;
+ const empty=(symbol,title,copy,cta)=>`<div class="pw-empty"><span aria-hidden="true">${c.icon(symbol)}</span><strong>${title}</strong><p>${copy}</p>${cta}</div>`;
  const focus=selected?.subject||question?.subject||upcoming?.subject||subjects[0];
  const welcome=c.intro&&subjects.length;
  const inspector=welcome?`<h2>Start with one question.</h2>
@@ -62,11 +63,10 @@ export function todayView(c){
   <p>Return to the original question, then retry without the mark scheme.</p>
   ${link('Open review queue','review','cr-primary')}
   ${source}`:
-  `<h2>${p?'Continue studying':subjects.length?'Ready for another paper?':'Choose your subjects'}</h2>
-  <p>${p?esc(question?.title):subjects.length?'Open a past paper or choose a syllabus topic. Your corrections will appear here when they’re due.':'Add a syllabus to see your progress and plan revision.'}</p>
+  `<h2>${p?esc(question?.title||'Continue studying'):subjects.length?'Ready for another paper?':'Choose your subjects'}</h2>
+  <p>${p?practice+' · '+session.answered+' of '+session.total+' answered':subjects.length?'Open a past paper or choose a syllabus topic. Your corrections will appear here when they’re due.':'Add a syllabus to see your progress and plan revision.'}</p>
   ${p?link('Resume session','practice','cr-primary'):subjects.length?button('Find a paper','today-papers','cr-primary'):button('Add subject','new-subject','cr-primary')}
   ${link('Open review queue','review')}`;
- const glyphs={'9702':'⚛','9709':'∫','9618':'&lt;/&gt;','9701':'H₂','9700':'⌬','9231':'Σ'};
  const now=new Date(),hour=now.getHours();
  const greeting='Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+(c.name?', '+esc(c.name):'');
  const dayKey=d=>Date.parse(localDate(d)+'T00:00:00Z');
@@ -79,49 +79,48 @@ export function todayView(c){
  const peak=Math.max(1,...week.map(d=>d.n));
  const ids=new Set(subjects.flatMap(s=>[...topicIds(s)]));
  const complete=all('topic').filter(t=>ids.has(t.topicId)&&t.status==='Complete').length;
- const pct=Math.round(100*(session?session.answered/session.total:complete/(ids.size||1)))||0;
+ const pct=Math.round(100*(session&&!selected?session.answered/session.total:complete/(ids.size||1)))||0;
 
  const calendar=Array.from({length:7},(_,i)=>{
    const d=new Date(now);d.setDate(now.getDate()+i);
    const iso=localDate(d);
-   const labels=[...(c.schedule||[]).filter(t=>t.date===iso).map(t=>t.title),...scoped('exam').filter(e=>localDate(new Date(e.datetime))===iso).map(e=>subjectName(e.subject))];
-   return `<button data-action="calendar-day" data-date="${iso}" class="${labels.length?'planned':''}" title="${esc([iso,...labels].join(' · '))}"><small>${d.toLocaleDateString('en-GB',{weekday:'short'})}</small>${d.getDate()}</button>`;
+   const sessions=(c.schedule||[]).filter(t=>t.date===iso),exams=scoped('exam').filter(e=>localDate(new Date(e.datetime))===iso); const labels=[...sessions.map(t=>t.title),...exams.map(e=>subjectName(e.subject))];
+   return `<button data-action="calendar-day" data-date="${iso}" class="${sessions.length?'planned':''} ${exams.length?'exam-day':''}" aria-current="${i===0?'date':'false'}" title="${esc([iso,...labels].join(' · '))}"><small>${d.toLocaleDateString('en-GB',{weekday:'short'})}</small>${d.getDate()}</button>`;
  }).join('');
  const activity=week.some(d=>d.n)?`<div class="pw-bars">${week.map(({day,iso,n})=>`<div title="${iso} · ${n}"><b>${n}</b><i><span style="--amount:${100*n/peak}%"></span></i><small>${day.toLocaleDateString('en-GB',{weekday:'short'})}</small></div>`).join('')}</div>`:'<p>Your last seven days will appear here once you log a paper or answer a question.</p>';
  return `<div class="cr-today">
-  <header><h1>${greeting}</h1><div><time datetime="${localDate()}">${dayFormat.format(new Date())}</time>${link('View study plan','plan')}
+  <header><h1>${greeting}</h1><div><time datetime="${localDate()}">${dayFormat.format(new Date())}</time>${action('Open planner','plan')}
   ${state.subject==='all'?'':button(subject(state.subject)+' ×','clear-scope','cr-link','aria-label="Show all subjects"')}</div></header>
   <div class="pw-grid"><aside class="cr-inspector pw-next" aria-label="Revision details" tabindex="-1">
-    <div><small class="pw-label">${p?"In progress":selected?"Review due":"Next up"} · ${subject(focus)}</small><section>${inspector}</section>
-    ${session?`<section><strong>${practice} · ${session.answered} of ${session.total} answered</strong>
+    <div><small class="pw-label">${selected?"Review due":p?"In progress":"Next up"} · ${subject(focus)}</small><section>${inspector}</section>
+    ${session&&!selected?`<section><strong>${practice} · ${session.answered} of ${session.total} answered</strong>
     <progress aria-label="Questions answered" value="${session.answered}" max="${session.total}"></progress></section>`:''}</div>
-    <div class="pw-ring" style="--amount:${pct}%"><div><b>${session||complete?pct+"%":ids.size||"↗"}</b><small>${session?"Session":complete?"Syllabus":"Topics"}</small></div></div>
+    <div class="pw-ring" style="--amount:${pct}%"><div><b>${session||complete?pct+"%":ids.size||"↗"}</b><small>${session&&!selected?"Session":"Syllabus"}</small></div></div>
   </aside>   <section class="next-exam"><h2>Next examination</h2>${exam?`<div class="pw-days">${days} <small>${days===1?"day":"days"}</small></div>`:""}
     ${exam?`<strong>${subject(exam.subject)}</strong><p>${date(localDate(new Date(exam.datetime)))}</p>`: '<p>Add an exam date to keep your next deadline in sight.</p>'}
-    ${exam?link('View plan','exams'):button('Set exam date','new-exam','cr-link')}
+    ${exam?action('View plan','exams'):act('Set exam date','new-exam')}
    </section>
 </div>
   <section class="course-shelf" aria-labelledby="progress-title">
-   <div><h2 id="progress-title">Subject progress</h2><div class="course-links">${button('Manage subjects','choose-subject','cr-link')}${c.canAdd?button('+ Add subject','new-subject','add-course'):''}</div></div>
+   <div><h2 id="progress-title">Subject progress</h2><div class="course-links">${act('Manage','choose-subject')}${c.canAdd?button('+ Add subject','new-subject','add-course'):''}</div></div>
    ${subjects.length?`<div class="course-grid">${subjects.map(s=>{
      const ids=topicIds(s);
      const done=all('topic').filter(t=>t.status==='Complete'&&ids.has(t.topicId)).length;
      const progress=progressText(papers.filter(a=>a.subject===s).length,sessions.filter(a=>a.subject===s),done);
      return `<div class="course-entry" data-code="${s}"><button type="button" data-subject-go="${s}" aria-label="${subject(s)}, ${done} of ${ids.size} topics complete">
-      <span class="course-symbol" aria-hidden="true">${glyphs[s]||'+'}</span>
+      <span class="course-symbol" aria-hidden="true">${c.subjectIcon(s)}</span>
       <span><strong>${esc(subjectName(s).replace(' '+s,''))}</strong><small>${s} · ${done} of ${ids.size} topics · ${Math.round(100*done/(ids.size||1))}%</small></span><span aria-hidden="true">↗</span>
       <span class="course-meter"><i style="width:${ids.size?100*done/ids.size:0}%"></i></span>
       ${progress==='Not assessed'?'':`<small>${progress}</small>`}</button>${courseActions(s,subject(s))}</div>`;
    }).join('')}</div>`:button('Choose subjects','choose-subject','cr-link')}
   </section>
-  <div class="pw-grid pw-lower"><section><h2>Study calendar</h2><div class="pw-week">${calendar}</div><p>${upcoming?date(upcoming.date)+" · "+esc(upcoming.title):"Schedule your next revision session."}</p>${link("Full calendar ↗","calendar")}</section><section><h2>Last 7 days</h2>${week.some(d=>d.n)?"<small>Completed papers and question attempts</small>":""}${activity}${link("Study overview ↗","overview")}</section></div>
-  <div class="study-desk">
-   <section><h2 id="queue-title">Revision queue</h2>
-    <table aria-labelledby="queue-title" class="cr-queue"><thead><tr><th>Item</th><th>Subject</th><th>Progress</th><th>Action</th></tr></thead>
-    ${group('Needs review',review)}${group('In progress',ongoing)}${group('Ready to study',ready)}</table>
-   </section><section><h2>Bookmarks</h2>${(c.saved||[]).slice(0,4).map(b=>button(esc(b.title),b.kind==="attempt"?"detail":"open-question","cr-link",`data-id="${esc(b.recordId)}"`)).join("")||"<p>Save questions and paper sections here for your next session.</p>"}${link("All bookmarks ↗","bookmarks")}</section>
-
+  <div class="pw-grid pw-lower"><section>${sectionHead('Study calendar',action('View calendar','calendar'))}<div class="pw-week">${calendar}</div>${(() => {const today=[...(c.schedule||[]).filter(t=>t.date===localDate()).map(t=>t.title),...scoped('exam').filter(e=>localDate(new Date(e.datetime))===localDate()).map(e=>subjectName(e.subject)+' exam')]; return today.length?today.map(t=>`<p>${esc(t)}</p>`).join(''):`<p>Nothing scheduled for today.</p>${act('+ Plan a session','plan-session')}`;})()}</section><section>${sectionHead('Weekly activity',action('View insights','overview'))}${week.some(d=>d.n)?"<small>Completed papers and question attempts</small>":""}${activity}</section></div>
+  <div class="study-desk pw-desk">
+   <section>${sectionHead('Revision queue',action('View all','review'))}
+    ${review.length||ongoing.length||ready.length?group('Needs review',review)+group('In progress',ongoing)+group('Upcoming',ready):empty('check',"You're all caught up.",'No corrections or unfinished sessions are waiting.',act('Start practising','today-bank'))}
+   </section><section>${sectionHead('Bookmarks'+(c.saved?.length?' · '+c.saved.length:''),action('View all','bookmarks'))}
+    ${(c.saved||[]).slice(0,4).map(b=>`<article class="pw-bookmark" data-bookmark-id="${esc(b.id)}">${glyph(b.subject)}<button type="button" class="pw-bookmark-open" data-action="${b.kind==="attempt"?"detail":"open-question"}" data-id="${esc(b.recordId)}"><strong>${esc(b.title)}</strong><small>${subject(b.subject)}${b.section?' · '+esc(b.section):''}${b.savedAt?' · '+esc(date(localDate(new Date(b.savedAt)))):''}</small><span aria-hidden="true">›</span></button>${button(c.icon('close'),'remove-bookmark','pw-remove',`data-id="${esc(b.id)}" aria-label="Remove bookmark: ${esc(b.title)}"`)}</article>`).join('')||empty('flag','No bookmarks yet','Save questions and papers to revisit them later.',act('Browse questions','today-bank'))}
+   </section>
   </div>
-
  </div>`;
 }

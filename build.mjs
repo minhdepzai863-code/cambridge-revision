@@ -6,7 +6,7 @@ import {accountView} from './public-view.mjs';
 
 import previews from './question-previews.mjs';
 import computing from './cs-question-previews.mjs';
-const cssNames=['style','workspace','folder-library','academic-type','folio','revision-desk','dashboard','secondary','entry','tokens','workspace-v2','river','edition','paperward'];
+const cssNames=['style','workspace','folder-library','academic-type','folio','revision-desk','dashboard','secondary','entry','tokens','workspace-v2','river','edition','paperward','homepage'];
 const accounts=['login','signup','forgot-password','reset-password'];
 const workspaces=['workspace','dashboard'];
 const outputDir=process.argv[2]||'dist';
