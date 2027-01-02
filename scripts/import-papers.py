@@ -19,7 +19,7 @@ def suggest(p,text):
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
-def read_pages(path):
+def read_pages(path,legacy=False):
     doc=pdf.PdfDocument(path)
     out=[]
     for p in doc:
@@ -53,7 +53,7 @@ def read_pages(path):
         for m in re.finditer(r'\[\s*(\d{1,2})\s*\]',raw):
             try:
                 x,y,_,y2=box(m.start())
-                if abs(box(m.end()-1)[2]-(p.get_width()-50))<7:
+                if abs(box(m.end()-1)[2]-(p.get_width()-50))<7 or legacy and abs(box(m.end()-1)[2]-(p.get_width()-77))<7:
                     brackets.append((int(m[1]),round(1000*(1-y2/p.get_height()))))
             except ValueError: pass
         out.append(dict(raw=raw,nums=nums,labels=labels,marks=marks,brackets=brackets))
@@ -93,8 +93,31 @@ def scheme_tables(path):
                         totals[current]+=sum(nums);pages.setdefault(current,page_number)
     return totals,pages
 
+def legacy_science_scheme(path):
+    # Older science schemes place B1/C1/A1/M1 marks in a fixed right-hand column.
+    totals=collections.Counter(); pages={}; current=None
+    doc=pdf.PdfDocument(path)
+    for page_number,page in enumerate(doc,1):
+        if page_number==1:page.close();continue
+        t=page.get_textpage()
+        raw=''.join(chr(pdf.raw.FPDFText_GetUnicode(t.raw,j)) for j in range(t.count_chars()))
+        labels=[]
+        for m in re.finditer(r'(?m)^[ \t]*(\d{1,2})(?=[ \t(])',raw):
+            x,y,_,_=t.get_charbox(m.start(1))
+            if 40<x<62:labels.append((int(m[1]),y))
+        for m in re.finditer(r'(?<![\w(])([ABCM]\s?(\d{1,2}))(?![\w)])',raw):
+            x,y,_,_=t.get_charbox(m.start())
+            if 495<x<515:
+                n=next((q for q,yy in sorted(labels,key=lambda r:r[1]) if yy+5>=y),current)
+                if n:
+                    totals[n]+=int(m[2]);pages.setdefault(n,page_number)
+        if labels:current=min(labels,key=lambda r:r[1])[0]
+        t.close();page.close()
+    doc.close()
+    return totals,pages
+
 def scan(p):
-    qp,ms=read_pages(p['qp']),read_pages(p['ms'])
+    qp,ms=read_pages(p['qp'],p['year']<2013),read_pages(p['ms'])
     mc=p['subject'] in ('9700','9701','9702') and p['paper'][0]=='1'
     key={}; ms_pages={}; ms_marks=collections.Counter()
     for page,data in enumerate(ms,1):
@@ -120,6 +143,8 @@ def scan(p):
     else:
         if not ms_marks or sum(ms_marks.values())!=p['max'] or set(ms_marks)!=set(range(1,max(ms_marks)+1)):
             ms_marks,ms_pages=scheme_tables(p['ms'])
+        if p['subject'] in ('9700','9701','9702') and p['year']<2017 and sum(ms_marks.values())!=p['max']:
+            ms_marks,ms_pages=legacy_science_scheme(p['ms'])
         if not ms_marks or sum(ms_marks.values())!=p['max'] or set(ms_marks)!=set(range(1,max(ms_marks)+1)): raise ValueError('scheme marks do not reconcile')
         expected=max(ms_marks)
     start=[]
@@ -179,6 +204,7 @@ def main():
     for k,v in reasons.items():print(k,v)
     if args.strict and rejected:raise SystemExit(1)
 if __name__=='__main__':main()
+
 
 
 

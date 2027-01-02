@@ -28,4 +28,5 @@ Use paired, legitimately obtained PDFs named by their Cambridge references (for 
 
    Strict mode fails while any paper in scope lacks a complete index. The regular unit tests also reject corrupt records and coverage regressions even while the archive is incomplete. Record any additional source catalogue gaps before declaring completeness.
 
-The first recovery pass adds 75 previously unindexed local paper pairs (1,772 questions). Three available local pairs were rejected because their mark schemes or per-question marks could not be reconciled. Many remaining pairs were absent from the local archive; this report does not claim they are unavailable elsewhere. Suggested and missing topic tags still require classification review.
+The first recovery pass adds 77 previously unindexed local paper pairs (1,789 questions). One available local pair (9702_s09_2) was rejected because its question-paper marks could not be reconciled with the mark scheme. Many remaining pairs were absent from the local archive; this report does not claim they are unavailable elsewhere. Suggested and missing topic tags still require classification review.
+
