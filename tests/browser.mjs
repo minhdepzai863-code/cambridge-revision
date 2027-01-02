@@ -826,9 +826,11 @@ test('Paperward themes use live study panels and matching dashboard previews',as
   await page.waitForFunction(values=>getComputedStyle(document.querySelector('#main')).backgroundColor===values[0]&&getComputedStyle(document.querySelector('.pw-next')).backgroundColor===values[1],[bg,banner]);
   assert.ok(await page.locator('.pw-ring').isVisible());
   await page.goto(origin+'/');
+  assert.equal(await page.locator('.landing-progress-detail,.landing-dashboard-body').count(),0);
   const image=page.locator('.today-preview .'+preview);
   await image.scrollIntoViewIfNeeded();
   await page.waitForFunction(cls=>document.querySelector('.'+cls).naturalWidth>0,preview);
+  assert.equal(await image.evaluate(img=>img.naturalWidth),1920);
   assert.ok(await image.isVisible());
   assert.equal(await page.locator('.today-preview img:visible').count(),1);
   await page.goto(origin+'/workspace#home');

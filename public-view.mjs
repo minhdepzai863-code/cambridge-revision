@@ -37,11 +37,6 @@ export function publicShell(content, signedIn = false, landing = false, accountP
   </div>`;
 }
 
-// Source: Cambridge International 9709/11, May/June 2024, Q1 and its published mark scheme.
-export const demoQuestions = [
-  {number:'1(a)',marks:2,max:2,topic:'Quadratics'},
-  {number:'1(b)',marks:2,max:3,topic:'Quadratics'}
-];
 const samples=[
  ['1.4 · Scalars and vectors','9702-s24-12-q1','Physics · 9702/12/M/J/24 Q1',1,'MCQ',1],
  ['2.1 · Motion','9702-s24-12-q5','Physics · 9702/12/M/J/24 Q5',1,'MCQ',2],
@@ -158,15 +153,6 @@ export function initPaperWalkthrough(root) {
   const control = landing.querySelector('[data-film-control]');
   const playback = tour.querySelector('[data-demo-play]');
   const position = tour.querySelector('[data-demo-position]');
-  const dashboard = landing.querySelector('.landing-progress-detail');
-  dashboard?.querySelector('summary').addEventListener('click',event=>{
-    if(!event.detail||dashboard.open)return;
-    requestAnimationFrame(()=>{
-      if(!dashboard.open||dashboard.getBoundingClientRect().bottom<=innerHeight)return;
-      dashboard.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
-    });
-  },{signal});
-
   let motion = !reduced.matches;
   const intro=landing.querySelector('.cr-intro');
   const observer=new IntersectionObserver(([entry])=>intro.classList.toggle('offscreen',!entry.isIntersecting));
@@ -229,14 +215,14 @@ export function initPaperWalkthrough(root) {
   };
 }
 
-export function landingView(signedIn, dashboard, evidence) {
+export function landingView(signedIn, trail) {
   const start = signedIn ? '/dashboard' : '/signup';
   const action = signedIn ? 'Open dashboard' : 'Start revising';
   const stories = [
-    ['bank','01 / Topical questions','Choose a chapter.','Choose a topic, try a question and check your answer.','Practise by topic'],
-    ['papers','02 / Past papers','Check each mark.','Find a paper by session and variant. Open the matching mark scheme to check your work.','Find a paper'],
-    ['builder','03 / Exam builder','Set your own paper.','Combine questions, adjust the order and print your own practice paper.','Build an exam'],
-    ['calendar','04 / Revision calendar','Plan the next attempt.','Schedule a practice run before exam day.','Open the calendar']
+    ['bank','Topical questions','Choose a chapter.','Choose a topic, try a question and check your answer.','Practise by topic'],
+    ['papers','Past papers','Check each mark.','Find a paper by session and variant. Open the matching mark scheme to check your work.','Find a paper'],
+    ['builder','Exam builder','Set your own paper.','Combine questions, adjust the order and print your own practice paper.','Build an exam'],
+    ['calendar','Study calendar','Plan the next attempt.','Schedule a practice run before exam day.','Open the calendar']
   ];
   return publicShell(`${frontPage()}
 <section class="lesson"><div>
@@ -261,26 +247,22 @@ export function landingView(signedIn, dashboard, evidence) {
  <section class="projectile-work" hidden aria-label="Worked solution"><h3>Worked solution</h3><ol><li><span>Vertical motion</span><strong>1.8 = ½ × 10 × t²</strong><small>Initial vertical velocity is zero.</small></li><li><span>Time of flight</span><strong>t = √(1.8 ÷ 5) = 0.60 s</strong></li><li><span>Horizontal range</span><strong>R = 4.0 × 0.60 = 2.4 m</strong><small>Horizontal velocity remains constant.</small></li></ol></section></div></form>
  </div></section>
   <section class="study-tour" aria-label="Workspace tour">
-   ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label.split(" / ").pop()}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div>${featureScene(key)}</article>`).join('')}
+   ${stories.map(([key,label,title,body,cta])=>`<article id="tour-${key}"><div><small>${label}</small><h2>${title}</h2><p>${body}</p><a href="/workspace#${key==='scheme'?'bank':key}">${cta} &rarr;</a></div>${featureScene(key)}</article>`).join('')}
   </section>
   <div class="folio-width landing-content">
     <section class="tour-wrap" id="method"><div><p class="course-label">Worked example</p><h2>Find the <em>missing root.</em></h2><p>Follow the complete solution to a genuine Pure Mathematics question. The working builds line by line until both roots are checked.</p></div>${paperWalkthrough()}</section>
     <section class="landing-dashboard-section" id="preview" aria-labelledby="progress-story">
       <header><p class="course-label">Progress</p><h2 id="progress-story">See your marks <em>climb.</em></h2><p>In this example, four attempts took the score from 52 to 68 out of 75. Review the corrections before you try the paper again.</p></header>
       <div class="landing-trail">
-        ${evidence.trail}
-        <details class="landing-progress-detail">
-          <summary>Explore the sample dashboard</summary>
-          <figure class="folio-preview landing-dashboard" aria-label="Example marks, score trend and study activity"><figcaption>Example results</figcaption><div class="landing-dashboard-body" inert>${dashboard}</div></figure>
-        </details>
+        ${trail}
       </div>
     </section>
   <nav aria-label="Revision tools" class="study-paths">
-    <a href="/workspace#papers"><span><strong>Past papers ↗</strong><small>Find a paper and its mark scheme</small></span></a>
-    <a href="/workspace#bank"><span><strong>Topical questions ↗</strong><small>Focus on one syllabus topic</small></span></a>
-    <a href="/workspace#builder"><span><strong>Exam builder ↗</strong><small>Choose questions for a printable test</small></span></a>
+    <a href="/workspace#papers"><span><strong>Past papers &rarr;</strong><small>Find a paper and its mark scheme</small></span></a>
+    <a href="/workspace#bank"><span><strong>Topical questions &rarr;</strong><small>Focus on one syllabus topic</small></span></a>
+    <a href="/workspace#builder"><span><strong>Exam builder &rarr;</strong><small>Choose questions for a printable test</small></span></a>
   </nav>
-    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><div class="today-preview"><img class="preview-day" loading="lazy" src="/assets/pw-day.webp" alt="Today dashboard with subject progress and revision queue" width="1280" height="800"><img class="preview-night" loading="lazy" src="/assets/pw-night.webp" alt="Today dashboard with subject progress and revision queue" width="1280" height="800"></div></section>
+    <section class="cam-finish"><div><h2>Ready for your <em>next paper?</em></h2><a class="btn primary" href="${start}" data-entry-cta>${action} &rarr;</a></div><div class="today-preview"><img class="preview-day" loading="lazy" src="/assets/pw-day.webp?v=hubs" alt="Today workspace with navigation, next study task and subject progress" width="1920" height="1200"><img class="preview-night" loading="lazy" src="/assets/pw-night.webp?v=hubs" alt="Today workspace with navigation, next study task and subject progress" width="1920" height="1200"></div></section>
   </div>`, signedIn, true);
 }
 

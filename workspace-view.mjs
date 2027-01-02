@@ -1,4 +1,4 @@
-import {SUBJECTS,COMPONENTS,component,paperCode,full,percent,average,stats,gradeFor,SERIES,topicStats} from './domain.mjs';
+import {SUBJECTS,COMPONENTS,component,paperCode,full,percent,average,gradeFor,SERIES,topicStats} from './domain.mjs';
 import {TOPICS,topicsFor} from './syllabus.mjs';
 import {lineChart} from './charts.mjs';
 import {activityCalendar} from './study-view.mjs';
@@ -11,20 +11,6 @@ const shortPaperDate = date => chartDate.format(new Date(date+'T12:00'));
 const completedOrder = (a,b) => b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt));
 const amount = (count,label) => `${count} ${label}${count===1?'':'s'}`;
 const paperSeries = paper => `${paper.subject}/${String(paper.paper)[0]}`;
-
-function overviewPreview(c, attempts, mistakes, sessions) {
- const {pct,mins}=c;
- const summary=stats(attempts,mistakes,sessions);
- const chart=lineChart(attempts,true,{width:900,height:340,left:96,right:44,top:28,bottom:56,axisLabelX:76,adaptiveTicks:true});
- return `<section class="preparation-summary dashboard-summary" aria-label="Study summary">
-  <div class="primary-measure"><span>Average paper score</span><strong>${pct(summary.avg)}</strong><small>Completed papers only</small></div>
-  <div><span>Papers completed</span><strong>${summary.count}</strong><small>Full-paper attempts</small></div>
-  <div><span>Focused study time</span><strong>${mins(summary.totalTime)}</strong><small>Papers and practice</small></div>
- </section><div class="overview-composition"><section class="performance-module">
-  <div class="section-heading"><h2>Performance over time</h2></div>
-  <div class="performance-plot">${chart}</div><p class="chart-caption">${amount(summary.count,'completed paper')}</p>
- </section><div class="activity-module">${activityCalendar(c.activity,c,28)}</div></div>`;
-}
 
 function recentPapers(c, recent, thresholds) {
  const {esc,icon,link,date,pct}=c;
@@ -162,7 +148,6 @@ function overviewMonth(c){
 export function overviewView(c) {
  const {state,esc,button,heading,filters,scoped,all,activeSubjects,localDate}=c;
  const attempts=scoped('attempt'),mistakes=scoped('mistake'),sessions=scoped('session');
- if(c.preview)return overviewPreview(c,attempts,mistakes,sessions);
  const ordered=[...attempts].sort(completedOrder);
  const firstPaper=!all('attempt').length&&!all('mistake').length&&!all('session').length;
  const components=[...new Set(attempts.map(paper=>String(paper.paper)[0]))].filter(Boolean).sort();
