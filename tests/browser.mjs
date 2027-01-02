@@ -1004,7 +1004,7 @@ test('tour previews work without opening the workspace',async t=>{
  await p.locator('[data-schedule]').click();
  assert.equal(await p.locator('.pw-month .session').innerText(),'14');
 });
-test('one navigation underline tracks hover and returns to the active tool',async t=>{
+test('one navigation pill tracks hover and returns to the active tool',async t=>{
  const p=await localPage(t);
  await p.goto(origin+'/workspace#home');
  await p.emulateMedia({reducedMotion:'reduce'});
@@ -1012,9 +1012,38 @@ test('one navigation underline tracks hover and returns to the active tool',asyn
  for(const route of ['bank','builder','calendar','review']){
   const tab=nav.locator('[data-route="'+route+'"]');
   await tab.hover();
-  const a=await tab.locator('span').boundingBox(),b=await line.boundingBox();
+  const a=await tab.boundingBox(),b=await line.boundingBox();
   assert.ok(Math.abs(a.x-b.x)<1&&Math.abs(a.width-b.width)<1);
  }
  await p.locator('#main h1').hover();
- assert.ok(Math.abs((await line.boundingBox()).x-(await nav.locator('[aria-current] span').boundingBox()).x)<1);
+ assert.ok(Math.abs((await line.boundingBox()).x-(await nav.locator('[aria-current]').boundingBox()).x)<1);
 });
+
+test('visible previews advance, respect a manual answer and freeze offscreen',async t=>{
+ const p=await localPage(t,{viewport:{width:1366,height:900}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(origin+'/');
+ await p.addStyleTag({content:'*{scroll-behavior:auto!important}'});
+ const bank=p.locator('[data-demo=bank]');
+ await bank.scrollIntoViewIfNeeded();
+ await p.waitForSelector('[data-demo=bank][data-frame="1"]');
+ await bank.locator('[data-answer="1"]').click();
+ assert.match(await bank.locator('output').innerText(),/Correct/);
+ await p.locator('.projectile-diagram').scrollIntoViewIfNeeded();
+ await p.waitForFunction(()=>document.querySelector('.moving-ball').transform.baseVal[0]?.matrix.e>116);
+ const [x,y]=await p.locator('.moving-ball').evaluate(n=>{const m=n.transform.baseVal[0].matrix;return [m.e,m.f]});
+ assert.ok(Math.abs(y-38-126*((x-112)/168)**2)<.01);
+ await p.locator('.retake-chart').scrollIntoViewIfNeeded();
+ await p.waitForTimeout(200);
+ const before=await p.locator('.moving-ball').getAttribute('transform');
+ await p.waitForTimeout(300);
+ assert.equal(await p.locator('.moving-ball').getAttribute('transform'),before);
+ await p.emulateMedia({reducedMotion:'reduce'});
+ await p.locator('.still').waitFor();
+ assert.deepEqual(await p.locator('.retake-chart .pw-bars b').allTextContents(),['52 / 75','57 / 75','60 / 75','68 / 75']);
+ assert.equal(await p.locator('.retake-chart canvas').count(),4);
+ assert.match(await bank.locator('output').innerText(),/Correct/);
+ assert.deepEqual(errors,[]);
+});
+

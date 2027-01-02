@@ -77,7 +77,9 @@ export function workedNotebook(stage){
    }
    if(section===3&&i===1)lines+=`<path stroke="#3560bc" stroke-width="2" d="M26 ${y+26}q${Math.floor(x/2)} -3 ${x-24} -1"/>`;
   });
-  drawing+=`<g ${section===stage?'data-ink-new':''}>${lines}</g>`;
+  if(section===0)lines+='<path stroke="#325eae" stroke-width="1.6" d="M320 28q15 15 0 32l-2 -8m2 8l8 -4M338 44h16m-9 -6h1m-1 12h1M360 37q15 -4 5 7q11 7 -5 8"/>';
+  if(section===3)lines+='<path stroke="#325eae" stroke-width="1.7" d="M19 286l137 -2 1 38 -139 1Z"/>';
+  drawing+=`<g data-stage="${section}">${lines}</g>`;
  }
  const grid=Array.from({length:21},(_,i)=>`M${i*23+4} 0v340 M0 ${i*23+1}h440`).join(' ');
  const label=chapters.slice(0,stage+1).flat().join('. ').replaceAll('~','');

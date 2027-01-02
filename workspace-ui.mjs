@@ -54,13 +54,12 @@ export function workspaceShell(c, content) {
    <header class="topbar cr-bar">
     <button class="cr-menu" data-action="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="${menu}">${icon('menu')}</button>
     <a class="course-brand" aria-label="Paperward" href="${path}#home">${crest}paperward.</a><div class="course-picker"></div>
-    <span>${esc(title)}</span>
+    <span>${esc(title)}</span>${tools}
    <button type="button" class="cr-search" data-action="workspace-search" aria-label="Search workspace" aria-keyshortcuts="Control+k Meta+k">${icon('search')}<span>Search subjects and tools</span><kbd>Ctrl K</kbd></button>
     ${button('Guide','guide','cr-guide-trigger','aria-label="Open quick guide" aria-haspopup="dialog"')}
     ${state.route==='log'?'':button(icon('plus')+'<span>Log paper</span>','log','cr-log','aria-label="Log paper" title="Log paper"')}
     ${state.route==='home'?`<select aria-label="Qualification level" id="cr-level">${['all','AS','A2'].map(l=>`<option value="${l}" ${state.level===l?'selected':''}>${l==='all'?'AS + A2':l}</option>`).join('')}</select>`:''}
    </header>
-   ${tools}
    <main id="main" tabindex="-1">${content}</main>
   </div></div>`;
 }

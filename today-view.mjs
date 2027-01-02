@@ -95,7 +95,7 @@ export function todayView(c){
     <div><small class="pw-label">${selected?"Review due":p?"In progress":"Next up"} · ${subject(focus)}</small><section>${inspector}</section>
     ${session&&!selected?`<section><strong>${practice} · ${session.answered} of ${session.total} answered</strong>
     <progress aria-label="Questions answered" value="${session.answered}" max="${session.total}"></progress></section>`:''}</div>
-    <div class="pw-ring" style="--amount:${pct}%"><div><b>${session||complete?pct+"%":ids.size||"↗"}</b><small>${session&&!selected?"Session":"Syllabus"}</small></div></div>
+    <div class="pw-ring" style="--amount:${pct}%"><div><b>${ids.size||session?pct+"%":"–"}</b><small>${session&&!selected?"Session":"Syllabus"}</small></div></div>
   </aside>   <section class="next-exam"><h2>Next examination</h2>${exam?`<div class="pw-days">${days} <small>${days===1?"day":"days"}</small></div>`:""}
     ${exam?`<strong>${subject(exam.subject)}</strong><p>${date(localDate(new Date(exam.datetime)))}</p>`: '<p>Add an exam date to keep your next deadline in sight.</p>'}
     ${exam?action('View plan','exams'):act('Set exam date','new-exam')}
