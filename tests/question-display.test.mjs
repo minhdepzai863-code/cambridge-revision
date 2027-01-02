@@ -4,7 +4,7 @@ import {catalogQuestions} from '../revision-tools.mjs';
 import {sourcePreview} from '../topical-view.mjs';
 
 test('each indexed question has a standalone image, MCQ crop or distinct written page range',()=>{
- const pages=new Set();
+ const pages=new Map();
  for(const q of catalogQuestions){
   const preview=sourcePreview(q,false,String);
   if(preview.includes('class="source-question"')) continue;
@@ -21,8 +21,12 @@ test('each indexed question has a standalone image, MCQ crop or distinct written
   }else{
    for(let p=q.page;p<q.page+q.pages;p++){
     const key=q.paper+'#'+p;
-    assert.ok(!pages.has(key),q.id+' shares '+key);
-    pages.add(key);
+    const [top,bottom]=q.pageCrops?.[p-q.page]||[0,1000];
+    assert.ok(top>=0&&bottom<=1000&&bottom>top,q.id);
+    if(q.pageCrops)assert.ok(preview.includes('data-page-crops=')&&q.pageCrops.length===q.pages,q.id);
+    const previous=pages.get(key)||[];
+    assert.ok(previous.every(([a,b])=>bottom<=a||top>=b),q.id+' overlaps '+key);
+    pages.set(key,[...previous,[top,bottom]]);
    }
   }
  }

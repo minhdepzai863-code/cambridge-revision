@@ -1,51 +1,68 @@
-// Run with node scripts/question-coverage.mjs. Output is Markdown.
 import {SUBJECTS} from '../domain.mjs';
 import {TOPICS} from '../syllabus.mjs';
-import {catalogQuestions, paperCatalogue} from '../revision-tools.mjs';
+import {catalogQuestions,paperCatalogue} from '../revision-tools.mjs';
+import {importedPapers} from '../question-imports.mjs';
+import {pathToFileURL} from 'node:url';
 
-const url = q => q.questionUrl.split('#')[0];
-const indexed = new Set(catalogQuestions.map(url));
-const tagged = new Set(catalogQuestions.map(q => q.topic).filter(Boolean));
-const missing = TOPICS.filter(t => !tagged.has(t.id));
-const values = items => [...new Set(items)].sort((a,b) => Number(a)-Number(b)).join(', ') || 'None';
-const component = p => p.paper[0];
-const totals = (questions, papers, topics) => [
-  questions.length,
-  questions.filter(q => q.correctOption).length,
-  papers.filter(p => indexed.has(url(p))).length + '/' + papers.length,
-  topics.filter(t => !tagged.has(t.id)).length + '/' + topics.length,
-  questions.filter(q => !q.topic).length,
-  questions.filter(q => !q.correctOption && !(q.schemePage > 1)).length
-];
-
-console.log('# Topical question coverage\n');
-console.log('Run `node scripts/question-coverage.mjs` from the repository root to refresh this report.\n');
-console.log('| Subject | Questions | MCQs | Indexed papers / catalogue | Missing topics / syllabus | Untagged | Written questions without a scheme page |');
-console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
-const subjects = Object.keys(SUBJECTS).sort();
-const label = id => SUBJECTS[id].name + ' (' + id + ')';
-for (const id of subjects) {
-  const match = row => row.subject === id;
-  console.log('| ' + [label(id), ...totals(catalogQuestions.filter(match), paperCatalogue.filter(match), TOPICS.filter(match))].join(' | ') + ' |');
+export const inScope=p=>!['9700','9701','9702'].includes(p.subject)||'124'.includes(p.paper[0]);
+const paperKey=p=>p.questionUrl.split('#')[0];
+const importKey=p=>p.subject+'_'+p.series+String(p.year).slice(-2)+'_'+p.paper;
+export function auditCoverage(papers=paperCatalogue,questions=catalogQuestions,imports=importedPapers){
+ const errors=[],seenIds=new Set(),seenReferences=new Set(),groups=new Map(),topics=new Map(TOPICS.map(t=>[t.id,t]));
+ const known=new Map(papers.map(p=>[paperKey(p),p]));
+ if(known.size!==papers.length)errors.push('Duplicate paper catalogue entries');
+ for(const q of questions){
+  if(seenIds.has(q.id))errors.push('Duplicate ID '+q.id);
+  seenIds.add(q.id);
+  if(seenReferences.has(q.reference))errors.push('Duplicate reference '+q.reference);
+  seenReferences.add(q.reference);
+  const key=paperKey(q),p=known.get(key);
+  if(!p){errors.push('Unknown source '+q.id);continue;}
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(q);
+  if(q.schemeUrl.split('#')[0]!==p.schemeUrl||q.subject!==p.subject||q.level!==p.level)errors.push('Source or stage mismatch '+q.id);
+  if(q.topic&&!topics.has(q.topic))errors.push('Unknown topic '+q.id);
+  if(q.topic&&topics.has(q.topic)){const t=topics.get(q.topic);if(t.subject!==q.subject||q.level!=='AS/A2'&&t.level!=='AS/A2'&&q.level!==t.level)errors.push('Topic/stage mismatch '+q.id);}
+  if(!Number.isInteger(q.difficulty)||q.difficulty<1||q.difficulty>5)errors.push('Missing difficulty '+q.id);
+ }
+ const results=[];
+ for(const p of papers.filter(inScope)){
+  const qs=groups.get(paperKey(p))||[],evidence=imports[importKey(p)];
+  let status='missing';
+  if(qs.length){
+   const numbers=qs.map(q=>Number(q.reference.split(' Q').at(-1))).sort((a,b)=>a-b);
+   const mcq=['9700','9701','9702'].includes(p.subject)&&p.paper[0]==='1';
+   const valid=numbers.every((number,i)=>number===i+1)&&qs.reduce((n,q)=>n+q.max,0)===p.max&&(!mcq||qs.length===40&&qs.every(q=>/^[ABCD]$/.test(q.correctOption)));
+   status=valid?'indexed':'invalid';
+   if(!valid)errors.push('Incomplete question numbers or marks '+importKey(p));
+  }
+  if(evidence){
+   if(!/^[a-f0-9]{64}$/.test(evidence.questionSha256)||!/^[a-f0-9]{64}$/.test(evidence.schemeSha256)||evidence.questions.length!==qs.length)errors.push('Invalid import evidence '+importKey(p));
+   for(const q of qs){
+    if(q.page<1||q.page+q.pages-1>evidence.questionPages||q.schemePage<1||q.schemePage>evidence.schemePages)errors.push('Out-of-range original page '+q.id);
+    if(q.pageCrops&&(q.pageCrops.length!==q.pages||q.pageCrops.some(([a,b])=>a<0||b>1000||a>=b)))errors.push('Invalid question crop '+q.id);
+   }
+  }
+  results.push({subject:p.subject,year:p.year,series:p.series,paper:p.paper,status,questions:qs.length,unassigned:qs.filter(q=>!q.topic).length,verifiedImport:Boolean(evidence),questionUrl:p.questionUrl,schemeUrl:p.schemeUrl});
+ }
+ return {errors,papers:results,subjects:Object.keys(SUBJECTS).sort().map(subject=>{
+  const ps=results.filter(p=>p.subject===subject);
+  return {subject,total:ps.length,indexed:ps.filter(p=>p.status==='indexed').length,missing:ps.filter(p=>p.status==='missing').length,invalid:ps.filter(p=>p.status==='invalid').length,questions:ps.reduce((n,p)=>n+p.questions,0),unassigned:ps.reduce((n,p)=>n+p.unassigned,0),sourceChecked:ps.filter(p=>p.verifiedImport).length};
+ })};
 }
-console.log('| ' + ['**Total**', ...totals(catalogQuestions, paperCatalogue, TOPICS)].join(' | ') + ' |');
-
-for (const id of subjects) {
-  const catalogue = paperCatalogue.filter(p => p.subject === id);
-  const papers = catalogue.filter(p => indexed.has(url(p)));
-  const components = new Set(papers.map(component));
-  const absent = missing.filter(t => t.subject === id);
-  console.log('\n## ' + label(id) + '\n');
-  console.log('- Indexed years — ' + values(papers.map(p => p.year)));
-  console.log('- Indexed components — ' + values(papers.map(component)));
-  console.log('- Indexed paper codes including variants — ' + values(papers.map(p => p.paper)));
-  console.log('- Catalogue components without indexed questions — ' + values(catalogue.map(component).filter(c => !components.has(c))));
-  console.log('- Syllabus codes without tagged questions — ' + (absent.map(t => t.code).join(', ') || 'None'));
+function report(a){
+ const rows=[...a.subjects,{subject:'Total',...Object.fromEntries(['total','indexed','missing','invalid','questions','unassigned','sourceChecked'].map(k=>[k,a.subjects.reduce((n,s)=>n+s[k],0)]))}];
+ console.log('# Individual-question coverage\n');
+ console.log('Scope: all catalogue components for Mathematics, Further Mathematics and Computer Science. Papers 1, 2 and 4 for Physics, Chemistry and Biology. Practical science Papers 3 and 5 remain available as original papers.\n');
+ console.log('| Subject | Catalogue | Indexed | Missing | Invalid | Questions | Untagged | New source-checked imports |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+ for(const s of rows)console.log('| '+[SUBJECTS[s.subject]?.name||s.subject,s.total,s.indexed,s.missing,s.invalid,s.questions,s.unassigned,s.sourceChecked].join(' | ')+' |');
+ console.log('\nIndexed means sequential question numbers and total marks reconcile with catalogue metadata; science MCQs need all 40 keys. New source-checked imports also carry SHA-256 fingerprints and checked page ranges from the local paired originals. Existing metadata is not independently re-certified by this audit. Topic suggestions require review. Difficulty is an estimated workload ranking, not an official grade.\n');
+ console.log('Run node scripts/question-coverage.mjs --json for the full paper-by-paper missing list, or --strict to fail when any in-scope paper is missing or invalid. No actual question text or local paths are included.\n');
+ console.log('Integrity errors: '+a.errors.length);
+ for(const error of a.errors)console.log('- '+error);
 }
-
-console.log('\n## Limitations\n');
-console.log('- A paper counts when at least one indexed question links to it. Listed years and components may have gaps in sessions or variants.');
-console.log('- ' + catalogQuestions.filter(q => q.suggested).length + ' questions have suggested tags. Missing topics have no matching tag, but may appear in untagged or multi-topic questions.');
-console.log('- Page 1 is the full-scheme fallback. Other page references are starting points and may omit later pages.');
-console.log('- This offline report checks metadata only. It does not test live PDFs, crop accuracy, answers or syllabus alignment.');
-console.log('- Question paper and mark scheme hosts — ' + [...new Set(paperCatalogue.flatMap(p => [p.questionUrl,p.schemeUrl]).map(link => new URL(link).hostname))].sort().join(', '));
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const a=auditCoverage();
+ if(process.argv.includes('--json'))console.log(JSON.stringify(a,null,2));else report(a);
+ if(a.errors.length||process.argv.includes('--strict')&&a.papers.some(p=>p.status!=='indexed'))process.exitCode=1;
+}

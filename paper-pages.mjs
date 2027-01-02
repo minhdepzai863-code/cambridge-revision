@@ -44,15 +44,16 @@ export async function questionBounds(doc,page,number){
 async function paint(el){
  if(!el.isConnected||el.dataset.started)return;
  el.dataset.started='true';
- const {file,page,count,crop}=el.dataset;
+ const {file,page,count,crop,pageCrops}=el.dataset;
  const status=el.ownerDocument.createElement('small');
  el.append(status);
  status.textContent=' · Loading preview…';
  try{
   const doc=await getPaper(file);
+  const bounds=pageCrops?JSON.parse(pageCrops):[];
   for(let i=0;i<Number(count);i++){
    if(!el.isConnected){el.querySelectorAll('canvas').forEach(node=>node.remove());delete el.dataset.started;status.remove();return;}
-   const [top,bottom]=el.dataset.number?await questionBounds(doc,Number(page)+i,Number(el.dataset.number)):crop?crop.split(',').map(Number):[0,1000];
+   const [top,bottom]=el.dataset.number?await questionBounds(doc,Number(page)+i,Number(el.dataset.number)):bounds[i]||(crop?crop.split(',').map(Number):[0,1000]);
    const canvas=await paperCanvas(doc,Number(page)+i,top,bottom,el.closest('.bank-card')?1.15:1.75);
    canvas.style.cssText='width:100%;display:block;background:white;break-inside:avoid';
    canvas.setAttribute('role','img');

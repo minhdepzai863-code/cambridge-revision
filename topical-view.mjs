@@ -9,8 +9,8 @@ const physics=['Physical quantities and units','Kinematics','Dynamics','Forces, 
 const physicsA2=['Motion in a circle','Gravitational fields','Temperature','Ideal gases','Thermodynamics','Oscillations','Electric fields','Capacitance','Magnetic fields','Alternating currents','Quantum physics','Nuclear physics','Medical physics','Astronomy and cosmology'];
 const computing=['Information representation','Communication','Hardware','Processor fundamentals','System software','Security, privacy and data integrity','Ethics and ownership','Databases','Algorithm design','Data types and structures','Programming','Software development','Data representation','Communication and internet technologies','Hardware and virtual machines','System software','Security','Artificial intelligence','Computational thinking and problem-solving','Further programming'];
 function details(q){
- const match=q.reference?.match(/^(\d+)\/(\d{2})\/(F\/M|M\/J|O\/N)\/(\d{2})\b/);
- return match?{paper:match[2][0],variant:match[2][1],series:match[3],year:'20'+match[4]}:{};
+ const match=q.reference?.match(/^(\d+)\/(\d{1,2})\/(F\/M|M\/J|O\/N)\/(\d{2})\b/);
+ return match?{paper:match[2][0],variant:match[2][1]||'',series:match[3],year:'20'+match[4]}:{};
 }
 export function sourcePreview(q,answer,esc,topical=false){
  const pages=previews[q.id],cs=csPreviews[q.id];
@@ -21,10 +21,10 @@ export function sourcePreview(q,answer,esc,topical=false){
   const page=Number(answer?q.schemePage:q.page);
   if(answer&&q.correctOption)return '<p class="answer-block">Correct answer <strong>'+esc(q.correctOption)+'</strong></p>';
   if(answer&&page===1)return '<p>Open the full mark scheme and find '+esc(q.title)+'.</p>';
-  if(/^\d{4}_[msw]\d{2}_(qp|ms)_\d{2}\.pdf$/.test(file)){
+  if(/^\d{4}_[msw]\d{2}_(qp|ms)_\d{1,2}\.pdf$/.test(file)){
    const label=(answer?'Mark scheme starts on page ':'Original paper · page ')+page;
    const caption=topical&&!answer?'':'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+label+'</a>';
-   return '<div class="source-pdf" data-file="'+esc(file)+'" data-page="'+page+'" data-count="'+(answer?1:Number(q.pages))+'" data-number="'+(answer?'':Number(q.autoCrop)||'')+'" data-crop="'+(answer?'':esc(q.crop?.join(',')||''))+'">'+caption+'</div>';
+   return '<div class="source-pdf" data-file="'+esc(file)+'" data-page="'+page+'" data-count="'+(answer?1:Number(q.pages))+'" data-number="'+(answer?'':Number(q.autoCrop)||'')+'" data-page-crops="'+(answer?'':esc(q.pageCrops?JSON.stringify(q.pageCrops):""))+'" data-crop="'+(answer?'':esc(q.crop?.join(',')||''))+'">'+caption+'</div>';
   }
  }
  return selected.map((src,index)=>'<img class="source-question" src="'+src+'" alt="'+esc((answer?'Mark scheme':'Original question')+' for '+(q.reference||q.title)+(selected.length>1?' · page '+(index+1):''))+'">').join('');
@@ -214,3 +214,4 @@ export function mountWorking(root){
  svg.onlostpointercapture=()=>{pointer=null};
  paint();
 }
+

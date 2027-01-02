@@ -9,6 +9,7 @@ export const officialPapers=subject=>official+slugs[subject]+'-'+subject+'/past-
 import {paperIndex} from './paper-index.mjs';
 import {mcqDemand} from './mcq-demand.mjs';
 import {questionIndex} from './question-index.mjs';
+import {importedPapers} from './question-imports.mjs';
 function componentInfo(subject,year,part){
  if(subject==='9709'&&year<2020){
   const legacy={4:['Mechanics 1',50,75,'AS/A2'],5:['Mechanics 2',50,75,'A2'],6:['Probability & Statistics 1',50,75,'AS/A2'],7:['Probability & Statistics 2',50,75,'A2']};
@@ -68,7 +69,15 @@ for(const item of paperCatalogue){
  const session=series+String(year).slice(-2), ref=paperCode(item);
  const key=subject+'_'+session+'_'+paper;
  const data=questionIndex[key]||additionalQuestions[key];
- if(!data)continue;
+ if(!data){
+  const imported=importedPapers[key];
+  if(imported)imported.questions.forEach((q,i)=>{
+   const n=i+1,id=[subject,session,paper,'q'+n].join('-');
+   const topic=q.topic?subject+':'+q.topic:'';
+   indexed.push({...q,id,subject,level,kind:'question',source:'cambridge',reference:ref+' Q'+n,title:'Question '+n,topic,suggested:Boolean(topic),paper:ref,prompt:'Complete question '+n+' on page '+q.page+' of the original paper.',answer:q.correctOption?undefined:'Check question '+n+' against the published mark scheme.',questionUrl:item.questionUrl+'#page='+q.page,schemeUrl:item.schemeUrl+'#page='+q.schemePage});
+  });
+  continue;
+ }
  data.split(';').forEach((line,i)=>{
   const [page,scheme,value,span,bottom,tag]=line.split(',');
   const n=i+1,id=[subject,session,paper,'q'+n].join('-');
@@ -104,7 +113,7 @@ function rateCatalogue(){
  for(const q of catalogQuestions){
   const [subject,session,part,number]=q.id.split('-');
   const cohort=subject+'-'+part[0];
-  const score=q.correctOption?(subject==='9700'?bioDemand:mcqDemand)[[subject,session,part].join('_')][Number(number.slice(1))-1]:
+  const score=q.correctOption?(q.demand??(subject==='9700'?bioDemand:mcqDemand)[[subject,session,part].join('_')][Number(number.slice(1))-1]):
    Number(q.max)+Math.min(4,q.pages-1)*0.5;
   if(!groups.has(cohort))groups.set(cohort,[]);
   groups.get(cohort).push({q,score});

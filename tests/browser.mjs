@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {catalogQuestions} from '../revision-tools.mjs';
+import {TOPICS} from '../syllabus.mjs';
 import test, {after,before} from 'node:test';
 import {createRequire} from 'node:module';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -910,7 +912,8 @@ test('extended banks restore the chapter and expose all three MCQ courses',async
   assert.ok(Math.abs(await page.locator('.topic-library').evaluate(node=>node.scrollTop)-before)<2);
  }
  await page.goto(origin+'/workspace#mcq');
- for(const [subject,count] of [['9700',1120],['9701',1960],['9702',3840]]){
+ for(const subject of ['9700','9701','9702']){
+  const count=catalogQuestions.filter(q=>q.subject===subject&&q.correctOption).length;
   await course.selectOption(subject);
   assert.ok((await page.locator('#main').innerText()).includes(count+' selectable MCQs'));
  }
@@ -932,7 +935,9 @@ test('grid combines chapters and years, pages, inspects and returns',async t=>{
  }
  await form.getByText('Apply filters').click();
  const bar=page.locator('.bank-bar');
- assert.match(await bar.innerText(),/421 questions/);
+ const chapters=new Set(TOPICS.filter(t=>t.subject==='9702'&&['4','5','6'].includes(String(t.group).split('.')[0])).map(t=>t.id));
+ const expected=catalogQuestions.filter(q=>q.subject==='9702'&&q.reference.split('/')[1].startsWith('1')&&chapters.has(q.topic)&&Number(q.reference.split('/').at(-1).split(' ')[0])>=18&&Number(q.reference.split('/').at(-1).split(' ')[0])<=25).length;
+ assert.ok((await bar.innerText()).includes(expected+' questions'));
  await bar.getByLabel('Next page').click();
  assert.match(await bar.innerText(),/25–48/);
  const card=page.locator('.bank-card').first();
