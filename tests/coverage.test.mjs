@@ -22,3 +22,21 @@ test('source-checked imports preserve question pages, marks and usable difficult
  assert.ok(catalogQuestions.every(q=>q.difficulty>=1&&q.difficulty<=5));
 });
 
+import {questionAnalysis} from '../question-analysis.mjs';
+test('source-text ratings and suggested tags reference valid existing questions',()=>{
+ const byId=new Map(catalogQuestions.map(q=>[q.id,q]));
+ assert.ok(Object.keys(questionAnalysis).length>=9800);
+ for(const [id,[adjustment,topic,evidence]] of Object.entries(questionAnalysis)){
+  const q=byId.get(id);
+  assert.ok(q,id);
+  assert.ok(Number.isFinite(adjustment)&&Math.abs(adjustment)<=25,id);
+  assert.ok([1,2].includes(evidence),id);
+  assert.match(q.difficultyBasis,/question text/);
+  if(topic){
+   assert.equal(q.topic,topic);
+   assert.ok(q.suggested&&q.topicFromAnalysis,id);
+  }
+ }
+ assert.ok(catalogQuestions.filter(q=>q.topicFromAnalysis).length>=850);
+ assert.deepEqual(auditCoverage().errors,[]);
+});

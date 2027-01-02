@@ -10,6 +10,7 @@ import {paperIndex} from './paper-index.mjs';
 import {mcqDemand} from './mcq-demand.mjs';
 import {questionIndex} from './question-index.mjs';
 import {importedPapers} from './question-imports.mjs';
+import {questionAnalysis} from './question-analysis.mjs';
 function componentInfo(subject,year,part){
  if(subject==='9709'&&year<2020){
   const legacy={4:['Mechanics 1',50,75,'AS/A2'],5:['Mechanics 2',50,75,'A2'],6:['Probability & Statistics 1',50,75,'AS/A2'],7:['Probability & Statistics 2',50,75,'A2']};
@@ -104,7 +105,8 @@ export function difficultyText(q){
 }
 export function difficultyBadge(q){
  const tone=['','easy','easy','medium','hard','hard'][q.difficulty];
- return tone?'<span class="difficulty-band '+tone+'">'+difficultyText(q)+'</span>':'Unrated';
+ const title=q.difficultyBasis?' title="'+q.difficultyBasis+'"':'';
+ return tone?'<span class="difficulty-band '+tone+'"'+title+'>'+difficultyText(q)+'</span>':'Unrated';
 }
 // Rank against the same syllabus and component, across variants and sessions.
 // Use the middle rank of a tie so identical inputs always get the same band.
@@ -113,10 +115,14 @@ function rateCatalogue(){
  for(const q of catalogQuestions){
   const [subject,session,part,number]=q.id.split('-');
   const cohort=subject+'-'+part[0];
+  const analysis=questionAnalysis[q.id];
+  if(analysis?.[1]&&!q.topic){q.topic=analysis[1];q.suggested=true;q.topicFromAnalysis=true;}
+  q.difficultyBasis=analysis?'Estimated from question text, marks and reasoning demands':q.correctOption?'Estimated from existing MCQ workload metadata':'Estimated from marks and page count';
   const score=q.correctOption?(q.demand??(subject==='9700'?bioDemand:mcqDemand)[[subject,session,part].join('_')][Number(number.slice(1))-1]):
    Number(q.max)+Math.min(4,q.pages-1)*0.5;
+  const adjusted=score+(analysis?.[0]||0);
   if(!groups.has(cohort))groups.set(cohort,[]);
-  groups.get(cohort).push({q,score});
+  groups.get(cohort).push({q,score:adjusted});
  }
  for(const items of groups.values()){
   items.sort((a,b)=>a.score-b.score);
@@ -290,7 +296,7 @@ export function builderView(c,questions,draft){
   '<div class="section-heading"><small role="status">'+(matches.length?start+1+'–'+Math.min(start+size,matches.length)+' of ':'')+matches.length+' results</small><div class="button-row">'+
   button('Previous','builder-page','quiet','data-offset="'+(start-size)+'" '+(!start?'disabled':''))+
   button('Next','builder-page','quiet','data-offset="'+(start+size)+'" '+(start+size>=matches.length?'disabled':''))+'</div></div><ul class="resource-list">'+rows+'</ul>'+(rows?'':'<p>No matching questions. Add questions to your bank or change the filters.</p>')+
-  '</section><section class="panel resource-panel"><h2 id="draft-heading" tabindex="-1">Your paper</h2>'+(compact?'<details class="filter-fold"><summary>Draw a random set</summary>':'')+'<details class="refine"><summary>How difficulty is estimated</summary><p>1 is easiest and 5 is most demanding. We rank questions against other years and variants of the same subject and paper. Written estimates use marks and page count. MCQs use reading length, numerical information and comparison or calculation cues. These are workload estimates, not official ratings or student success rates. Your own questions keep your ratings.</p></details><div class="draw-sizes" role="group" aria-label="Set question count">'+[10,15,25].map((count,i)=>button(['Quick','Standard','Long'][i]+'<small>'+count+' questions</small>','draw-size','quiet','data-count="'+count+'"')).join('')+'</div><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+(compact?'</details>':'')+
+  '</section><section class="panel resource-panel"><h2 id="draft-heading" tabindex="-1">Your paper</h2>'+(compact?'<details class="filter-fold"><summary>Draw a random set</summary>':'')+'<details class="refine"><summary>How difficulty is estimated</summary><p>1 is easiest and 5 is most demanding. We rank questions against other years and variants of the same subject and paper. Written estimates use marks and page count. Where local source text is available, the rating also accounts for command verbs, multi-step calculation, data interpretation, programming demands and multiple relevant topics. When source text is unavailable, the original marks, page count and MCQ demand estimates are retained. These are relative workload estimates, not official ratings or student success rates. Your own questions keep your ratings.</p></details><div class="draw-sizes" role="group" aria-label="Set question count">'+[10,15,25].map((count,i)=>button(['Quick','Standard','Long'][i]+'<small>'+count+' questions</small>','draw-size','quiet','data-count="'+count+'"')).join('')+'</div><form id="builder-draw" class="resource-filters">'+input('Number of questions','count',5,'number','min="1" max="100" required')+'<button class="btn" '+(matches.length?'':'disabled')+'>Draw from matching questions</button></form>'+(compact?'</details>':'')+
 
   (selected.length?'<p class="paper-total">'+selected.length+(selected.length===1?' question':' questions')+' · '+selected.reduce((n,q)=>n+Number(q.max),0)+' marks · ~'+Math.ceil(selected.reduce((n,q)=>n+(q.correctOption?1.875:1.5*q.max),0))+' min (estimate) · '+selected.filter(q=>q.correctOption).length+' MCQs · '+selected.filter(q=>!q.correctOption).length+' FRQs</p>':
    '<div class="draft-hint"><p>Choose a question on the left or draw a set to start your paper.</p></div>')+

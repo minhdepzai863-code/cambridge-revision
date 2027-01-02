@@ -30,3 +30,19 @@ Use paired, legitimately obtained PDFs named by their Cambridge references (for 
 
 The first recovery pass adds 77 previously unindexed local paper pairs (1,789 questions). One available local pair (9702_s09_2) was rejected because its question-paper marks could not be reconciled with the mark scheme. Many remaining pairs were absent from the local archive; this report does not claim they are unavailable elsewhere. Suggested and missing topic tags still require classification review.
 
+## Source-text annotations
+
+After extracting question boundaries, generate the manifest from a directory of original PDFs or a previously saved filename-to-path registry. Keep the manifest in ignored outputs, because it contains local file paths.
+
+    node scripts/prepare-question-analysis.mjs outputs/analysis-manifest.json PATH_TO_PDFS
+
+    python scripts/extract-question-text.py outputs/analysis-manifest.json outputs/analysis-text.json
+    node scripts/annotate-question-text.mjs outputs/analysis-text.json
+
+The optional legacy extraction JSON inputs contain previously extracted source slices, when available. Both stages process source text locally; only numeric difficulty adjustments, suggested syllabus IDs and evidence flags are committed in question-analysis.mjs. The rubric considers cognitive command verbs, quantitative multi-step work, data interpretation, programming demands and corroborating topic cues. Existing topic tags are preserved. A suggested topic is not a human-reviewed classification; ambiguous questions stay unassigned.
+
+    node scripts/question-coverage.mjs --missing
+    node scripts/question-coverage.mjs --strict-topics
+
+The first command outputs the missing paper pairs; the second returns a failing exit status while any indexed question lacks a topic.
+

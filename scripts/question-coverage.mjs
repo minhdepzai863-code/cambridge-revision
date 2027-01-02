@@ -43,11 +43,11 @@ export function auditCoverage(papers=paperCatalogue,questions=catalogQuestions,i
     if(q.pageCrops&&(q.pageCrops.length!==q.pages||q.pageCrops.some(([a,b])=>a<0||b>1000||a>=b)))errors.push('Invalid question crop '+q.id);
    }
   }
-  results.push({subject:p.subject,year:p.year,series:p.series,paper:p.paper,status,questions:qs.length,unassigned:qs.filter(q=>!q.topic).length,verifiedImport:Boolean(evidence),questionUrl:p.questionUrl,schemeUrl:p.schemeUrl});
+  results.push({subject:p.subject,year:p.year,series:p.series,paper:p.paper,status,questions:qs.length,unassigned:qs.filter(q=>!q.topic).length,verifiedImport:Boolean(evidence),textAnalyzed:qs.filter(q=>q.difficultyBasis?.startsWith('Estimated from question text')).length,topicSuggested:qs.filter(q=>q.topicFromAnalysis).length,questionUrl:p.questionUrl,schemeUrl:p.schemeUrl});
  }
  return {errors,papers:results,subjects:Object.keys(SUBJECTS).sort().map(subject=>{
   const ps=results.filter(p=>p.subject===subject);
-  return {subject,total:ps.length,indexed:ps.filter(p=>p.status==='indexed').length,missing:ps.filter(p=>p.status==='missing').length,invalid:ps.filter(p=>p.status==='invalid').length,questions:ps.reduce((n,p)=>n+p.questions,0),unassigned:ps.reduce((n,p)=>n+p.unassigned,0),sourceChecked:ps.filter(p=>p.verifiedImport).length};
+  return {subject,total:ps.length,indexed:ps.filter(p=>p.status==='indexed').length,missing:ps.filter(p=>p.status==='missing').length,invalid:ps.filter(p=>p.status==='invalid').length,questions:ps.reduce((n,p)=>n+p.questions,0),unassigned:ps.reduce((n,p)=>n+p.unassigned,0),sourceChecked:ps.filter(p=>p.verifiedImport).length,textAnalyzed:ps.reduce((n,p)=>n+p.textAnalyzed,0),topicSuggested:ps.reduce((n,p)=>n+p.topicSuggested,0)};
  })};
 }
 function report(a){
@@ -57,12 +57,17 @@ function report(a){
  console.log('| Subject | Catalogue | Indexed | Missing | Invalid | Questions | Untagged | New source-checked imports |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
  for(const s of rows)console.log('| '+[SUBJECTS[s.subject]?.name||s.subject,s.total,s.indexed,s.missing,s.invalid,s.questions,s.unassigned,s.sourceChecked].join(' | ')+' |');
  console.log('\nIndexed means sequential question numbers and total marks reconcile with catalogue metadata; science MCQs need all 40 keys. New source-checked imports also carry SHA-256 fingerprints and checked page ranges from the local paired originals. Existing metadata is not independently re-certified by this audit. Topic suggestions require review. Difficulty is an estimated workload ranking, not an official grade.\n');
- console.log('Run node scripts/question-coverage.mjs --json for the full paper-by-paper missing list, or --strict to fail when any in-scope paper is missing or invalid. No actual question text or local paths are included.\n');
+ console.log('Run node scripts/question-coverage.mjs --json for the full paper-by-paper missing list, or --strict to fail when any in-scope paper is missing or invalid. Use --missing for a CSV of paper pairs still needing sources, and --strict-topics to fail while syllabus tags remain absent. No actual question text or local paths are included.\n');
+ console.log('Source-text difficulty estimates: '+a.subjects.reduce((n,s)=>n+s.textAnalyzed,0)+'; additional suggested topics: '+a.subjects.reduce((n,s)=>n+s.topicSuggested,0)+'.');
  console.log('Integrity errors: '+a.errors.length);
  for(const error of a.errors)console.log('- '+error);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const a=auditCoverage();
- if(process.argv.includes('--json'))console.log(JSON.stringify(a,null,2));else report(a);
- if(a.errors.length||process.argv.includes('--strict')&&a.papers.some(p=>p.status!=='indexed'))process.exitCode=1;
+ if(process.argv.includes('--json'))console.log(JSON.stringify(a,null,2));
+ else if(process.argv.includes('--missing')){
+  console.log('subject,year,series,paper,status,question_url,scheme_url');
+  for(const p of a.papers.filter(p=>p.status!=='indexed'))console.log([p.subject,p.year,p.series,p.paper,p.status,p.questionUrl,p.schemeUrl].join(','));
+ }else report(a);
+ if(a.errors.length||process.argv.includes('--strict')&&a.papers.some(p=>p.status!=='indexed')||process.argv.includes('--strict-topics')&&a.papers.some(p=>p.unassigned>0))process.exitCode=1;
 }
