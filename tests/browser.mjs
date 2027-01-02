@@ -1005,7 +1005,7 @@ test('tour previews work without opening the workspace',async t=>{
  await p.locator('[data-schedule]').click();
  assert.equal(await p.locator('.pw-month .session').innerText(),'14');
 });
-test('navigation pill stays on the active tool while hovering',async t=>{
+test('one navigation pill follows hover and keyboard focus and returns to the active tool',async t=>{
  const p=await localPage(t);
  await p.goto(origin+'/workspace#home');
  await p.emulateMedia({reducedMotion:'reduce'});
@@ -1013,11 +1013,25 @@ test('navigation pill stays on the active tool while hovering',async t=>{
  for(const route of ['papers','builder','calendar','review']){
   const tab=nav.locator('[data-route="'+route+'"]');
   await tab.hover();
-  const a=await nav.locator('[aria-current]').boundingBox(),b=await line.boundingBox();
+  const a=await tab.boundingBox(),b=await line.boundingBox();
   assert.ok(Math.abs(a.x-b.x)<1&&Math.abs(a.width-b.width)<1);
  }
  await p.locator('#main h1').hover();
  assert.ok(Math.abs((await line.boundingBox()).x-(await nav.locator('[aria-current]').boundingBox()).x)<1);
+ await nav.locator('[aria-current]').focus();
+ await p.keyboard.press('Tab');
+ assert.ok(Math.abs((await line.boundingBox()).x-(await nav.locator(':focus').boundingBox()).x)<1);
+ assert.equal(await line.evaluate(n=>n.getAnimations().length),0);
+ await p.emulateMedia({reducedMotion:'no-preference'});
+ await nav.locator('[data-route=overview]').hover();
+ assert.ok(await line.evaluate(n=>n.getAnimations().some(a=>a.playState==='running')));
+ await nav.locator('[data-route=builder]').hover();
+ await line.evaluate(n=>Promise.all(n.getAnimations().map(a=>a.finished)));
+ assert.ok(Math.abs((await line.boundingBox()).x-(await nav.locator('[data-route=builder]').boundingBox()).x)<1);
+ await nav.locator('[data-route=builder]').click();
+ await p.waitForURL('**/workspace#builder');
+ await p.locator('#main h1').hover();
+ assert.equal(await nav.locator('[aria-current]').getAttribute('data-route'),'builder');
 });
 
 test('visible previews advance, respect a manual answer and freeze offscreen',async t=>{
