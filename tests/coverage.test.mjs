@@ -7,7 +7,7 @@ import {importedPapers} from '../question-imports.mjs';
 test('coverage audit rejects duplicate and incomplete records and preserves existing coverage',()=>{
  const report=auditCoverage();
  assert.deepEqual(report.errors,[]);
- const minimum={'9231':38,'9618':119,'9700':40,'9701':189,'9702':230,'9709':31};
+ const minimum={'9231':38,'9618':119,'9700':40,'9701':189,'9702':230,'9709':77};
  for(const s of report.subjects)assert.ok(s.indexed>=minimum[s.subject],s.subject);
  assert.ok(report.papers.every(inScope));
  assert.ok(!report.papers.some(p=>['9700','9701','9702'].includes(p.subject)&&['3','5'].includes(p.paper[0])));
@@ -16,7 +16,7 @@ test('coverage audit rejects duplicate and incomplete records and preserves exis
  assert.ok(auditCoverage(paperCatalogue,catalogQuestions.filter(q=>q.id!==target.id)).errors.some(e=>e.includes('Incomplete')));
 });
 test('source-checked imports preserve question pages, marks and usable difficulty',()=>{
- assert.ok(Object.keys(importedPapers).length>=77);
+ assert.ok(Object.keys(importedPapers).length>=123);
  const report=auditCoverage();
  assert.ok(report.papers.filter(p=>p.verifiedImport).every(p=>p.status==='indexed'));
  assert.ok(catalogQuestions.every(q=>q.difficulty>=1&&q.difficulty<=5));

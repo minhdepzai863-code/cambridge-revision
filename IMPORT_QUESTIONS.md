@@ -30,6 +30,16 @@ Use paired, legitimately obtained PDFs named by their Cambridge references (for 
 
 The first recovery pass adds 77 previously unindexed local paper pairs (1,789 questions). One available local pair (9702_s09_2) was rejected because its question-paper marks could not be reconciled with the mark scheme. Many remaining pairs were absent from the local archive; this report does not claim they are unavailable elsewhere. Suggested and missing topic tags still require classification review.
 
+## Recent-paper priority
+
+The next import priority is Mathematics (9709), then Physics (9702, papers 1, 2 and 4), then Further Mathematics (9231). The 2016–2026 catalogue is the target denominator, with 85% as the minimum threshold and 90% as the preferred target per subject. Older papers remain in the full audit. Run:
+
+    node scripts/priority-coverage.mjs
+    node scripts/priority-coverage.mjs --missing
+    node scripts/priority-coverage.mjs --strict
+
+The prioritized missing list orders subjects as above, then most recent year first. The strict check fails until all three subjects reach 85%. The recent Mathematics recovery uses paired original PDFs from the public component archives; only papers whose marks, boundaries and cover identities reconcile are imported. The originals are not published in the repository.
+
 ## Source-text annotations
 
 After extracting question boundaries, generate the manifest from a directory of original PDFs or a previously saved filename-to-path registry. Keep the manifest in ignored outputs, because it contains local file paths.

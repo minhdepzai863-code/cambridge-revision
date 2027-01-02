@@ -67,7 +67,7 @@ def demand(t):
     cues=len(re.findall(r'\b(?:ratio|percentage|resultant|change|difference|compare|statements?|both|total|equilibrium|maximum|minimum|deduce|calculate|estimate|uncertainty|twice|halved|doubled)\b',t,re.I))
     return min(99,round(min(words,100)*.43+min(10,values)*2.6+min(4,cues)*7))
 
-def scheme_tables(path):
+def scheme_tables(path, totals_only=False):
     # Lined mark schemes may align marks to separate table cells rather than text baselines.
     import pdfplumber
     totals=collections.Counter(); pages={}; current=None
@@ -88,7 +88,7 @@ def scheme_tables(path):
                         for token in c.strip().splitlines():
                             token=token.strip()
                             if re.fullmatch(r'\d{1,2}',token):nums.append(int(token))
-                            elif re.fullmatch(r'[ABCM]\d{1,2}',token):nums.append(int(token[1:]))
+                            elif not totals_only and re.fullmatch(r'[ABCM]\d{1,2}',token):nums.append(int(token[1:]))
                     if current and nums:
                         totals[current]+=sum(nums);pages.setdefault(current,page_number)
     return totals,pages
@@ -118,6 +118,11 @@ def legacy_science_scheme(path):
 
 def scan(p):
     qp,ms=read_pages(p['qp'],p['year']<2013),read_pages(p['ms'])
+    if p['subject'] in ('9709','9231') and p['year']>=2020:
+        reference=p['subject']+'/'+p['paper']
+        session={'s':'May/June','w':'October/November','m':'February/March'}[p['series']]+' '+str(p['year'])
+        if any(reference not in pages[0]['raw'] or session.lower() not in pages[0]['raw'].lower() for pages in (qp,ms)):
+            raise ValueError('paper cover identity does not match catalogue')
     mc=p['subject'] in ('9700','9701','9702') and p['paper'][0]=='1'
     key={}; ms_pages={}; ms_marks=collections.Counter()
     for page,data in enumerate(ms,1):
@@ -142,7 +147,7 @@ def scan(p):
         expected=40
     else:
         if not ms_marks or sum(ms_marks.values())!=p['max'] or set(ms_marks)!=set(range(1,max(ms_marks)+1)):
-            ms_marks,ms_pages=scheme_tables(p['ms'])
+            ms_marks,ms_pages=scheme_tables(p['ms'], totals_only=p['subject'] in ('9709','9231'))
         if p['subject'] in ('9700','9701','9702') and p['year']<2017 and sum(ms_marks.values())!=p['max']:
             ms_marks,ms_pages=legacy_science_scheme(p['ms'])
         if not ms_marks or sum(ms_marks.values())!=p['max'] or set(ms_marks)!=set(range(1,max(ms_marks)+1)): raise ValueError('scheme marks do not reconcile')
