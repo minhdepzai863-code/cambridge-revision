@@ -372,3 +372,8 @@
  #app .course-mode #main .pw-water-cup{height:106px}
  #app .course-mode #main .pw-overview-panel{gap:12px;padding:14px}
 }
+
+/* Lazy mark-scheme pages reserve their space so long solutions do not jump while scrolling. */
+.cr-shell #main .source-scheme-page{display:grid;place-items:center;min-width:0;margin-top:8px;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.cr-shell #main .source-scheme-page canvas{margin:0;border:0;grid-area:1/1}
+.cr-shell #main .source-scheme-page>small{padding:16px}

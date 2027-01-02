@@ -41,3 +41,32 @@ test('Biology crops ignore answer numbers outside the left margin',async()=>{
  assert.deepEqual(await questionBounds(doc,2,1),[82,482]);
  assert.deepEqual(await questionBounds(doc,2,3),[0,1000]);
 });
+import {schemePageRange} from '../paper-pages.mjs';
+const schemeDoc=(count,markers={})=>({numPages:count,getPage:async page=>({
+ getViewport:()=>({width:800,height:600,convertToViewportPoint:(x,y)=>[x,y]}),
+ getTextContent:async()=>({items:(markers[page]||[]).map(([str,x,y])=>({str,transform:[1,0,0,1,x,y],height:10}))})
+})});
+test('long written solutions include every remaining page of the last question',async()=>{
+ const q=catalogQuestions.find(q=>q.id==='9618-s21-41-q3');
+ const preview=sourcePreview(q,true,String);
+ assert.match(preview,/data-page="21"/);
+ assert.match(preview,/data-scheme-question="3"/);
+ assert.match(preview,/data-scheme-next="0"/);
+ assert.match(preview,/Open full mark scheme/);
+ assert.deepEqual(await schemePageRange(schemeDoc(30,{21:[['3(a)',100,100]]}),{start:21,question:3,next:0,nextPage:0}),{first:21,end:30,begin:0,bottom:1000,uncertain:false});
+});
+test('written scheme boundary includes the last subpart and stops before the next question',async()=>{
+ const doc=schemeDoc(8,{3:[['1(a)',90,100]],5:[['1(c)',90,100],['2(a)',90,300]]});
+ const result=await schemePageRange(doc,{start:3,question:1,next:2,nextPage:5});
+ assert.equal(result.first,3);assert.equal(result.end,5);
+ assert.ok(result.bottom>450&&result.bottom<500);assert.equal(result.uncertain,false);
+});
+test('shared-page and unknown mark scheme boundaries are resolved without truncation',async()=>{
+ const doc=schemeDoc(6,{3:[['1(a)',90,105],['2(a)',90,300]],4:[['2(b)',90,120]],5:[['3(a)',90,200]]});
+ const shared=await schemePageRange(doc,{start:3,question:2,next:3,nextPage:5});
+ assert.equal(shared.first,3);assert.equal(shared.end,5);assert.ok(shared.begin>0&&shared.bottom<1000);
+ const unknown=await schemePageRange(doc,{start:1,question:2,next:3,nextPage:1});
+ assert.equal(unknown.first,3);assert.equal(unknown.end,5);
+ const fallback=await schemePageRange(schemeDoc(6),{start:2,question:1,next:2,nextPage:4});
+ assert.deepEqual(fallback,{first:2,end:6,begin:0,bottom:1000,uncertain:true});
+});

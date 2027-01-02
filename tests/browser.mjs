@@ -1116,3 +1116,26 @@ test('hub permalinks, stable toolbar and drawer survive navigation and history',
  }
 });
 
+test('sitting a long written paper reveals all mark scheme pages lazily',async t=>{
+ const page=await localPage(t,{viewport:{width:1280,height:800}});
+ // Synthetic PDF engine: deterministic page count and printed question label for
+ // the real catalogue reference, without fetching the archive during CI.
+ await page.route('https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.296/build/pdf.min.mjs',route=>route.fulfill({
+  contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},
+  body:'export const GlobalWorkerOptions={}; export function getDocument({url}){const scheme=url.includes("_ms_");return {promise:Promise.resolve({numPages:scheme?30:12,getPage:async p=>({getViewport:({scale})=>({width:800*scale,height:600*scale,convertToViewportPoint:(x,y)=>[x,y]}),getTextContent:async()=>({items:scheme&&p===21?[{str:"3(a)",transform:[1,0,0,1,100,100],height:10}]:[]}),render:({canvas})=>{canvas.getContext("2d").fillRect(0,0,1,1);return {promise:Promise.resolve()}}})})}}'
+ }));
+ await page.goto(origin+'/workspace#builder');
+ await page.locator('#builder-filters [name=subject]').selectOption('9618');
+ await page.locator('#builder-filters [name=search]').fill('9618/41/M/J/21 Q3');
+ await page.getByRole('button',{name:'Filter questions'}).click();
+ await page.locator('[data-action="builder-add"][data-id="9618-s21-41-q3"]').click();
+ await page.getByRole('button',{name:'Sit this paper'}).click();
+ await page.getByRole('button',{name:'Reveal answer'}).click();
+ const preview=page.locator('.source-pdf[data-scheme-question="3"]');
+ await preview.locator('.source-scheme-page').first().waitFor();
+ assert.equal(await preview.locator('.source-scheme-page').count(),10);
+ assert.equal(await preview.locator('.source-scheme-page').last().getAttribute('data-page'),'30');
+ await preview.locator('.source-scheme-page').last().scrollIntoViewIfNeeded();
+ await page.getByRole('img',{name:/Mark scheme for 9618\/41\/M\/J\/21 Q3.*page 30/}).waitFor();
+ assert.ok(await preview.getByRole('link',{name:'Open full mark scheme'}).isVisible());
+});

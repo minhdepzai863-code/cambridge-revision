@@ -1,6 +1,6 @@
 import {SUBJECTS,COMPONENTS,SERIES} from './domain.mjs';
 import {TOPICS} from './syllabus.mjs';
-import {kindOfQuestion,formatPicker,resourceLinks,difficultyNames,difficultyBadge} from './revision-tools.mjs';
+import {kindOfQuestion,formatPicker,resourceLinks,difficultyNames,difficultyBadge,catalogQuestions} from './revision-tools.mjs';
 import previews from './question-previews.mjs';
 import csPreviews from './cs-question-previews.mjs';
 
@@ -12,9 +12,30 @@ function details(q){
  const match=q.reference?.match(/^(\d+)\/(\d{1,2})\/(F\/M|M\/J|O\/N)\/(\d{2})\b/);
  return match?{paper:match[2][0],variant:match[2][1]||'',series:match[3],year:'20'+match[4]}:{};
 }
+const schemeNext=new Map(),schemeGroups=new Map();
+for(const question of catalogQuestions){
+ if(question.correctOption||!question.schemeUrl)continue;
+ const key=question.schemeUrl.split('#')[0];
+ if(!schemeGroups.has(key))schemeGroups.set(key,[]);
+ schemeGroups.get(key).push(question);
+}
+const questionNumber=q=>Number(q.reference?.match(/ Q(\d+)$/)?.[1])||0;
+for(const group of schemeGroups.values()){
+ group.sort((a,b)=>questionNumber(a)-questionNumber(b));
+ group.forEach((q,i)=>schemeNext.set(q.id,group[i+1]||null));
+}
 export function sourcePreview(q,answer,esc,topical=false){
  const pages=previews[q.id],cs=csPreviews[q.id];
  const selected=cs?(answer?cs.scheme:cs.question):pages?(answer?pages.slice(1):pages.slice(0,1)):[];
+ if(answer&&!q.correctOption&&q.schemeUrl&&questionNumber(q)){
+  const file=q.schemeUrl.split('#')[0].split('/').pop();
+  if(/^\d{4}_[msw]\d{2}_ms_\d{1,2}\.pdf$/.test(file)){
+   const next=schemeNext.get(q.id),n=questionNumber(q),last=schemeNext.has(q.id)&&next===null;
+   const start=Number(q.schemePage)||1;
+   const saved=selected.length?'<div class="scheme-fallback" hidden><p>Saved preview (may contain only part of the solution).</p>'+selected.map(src=>'<img class="source-question" src="'+src+'" alt="'+esc('Saved mark scheme for '+(q.reference||q.title))+'">').join('')+'</div>':'';
+   return '<div class="source-pdf" data-file="'+esc(file)+'" data-page="'+start+'" data-scheme-question="'+n+'" data-scheme-next="'+(last?0:questionNumber(next||{})||n+1)+'" data-scheme-next-page="'+(Number(next?.schemePage)||0)+'" data-scheme-reference="'+esc(q.reference||q.title)+'"><a href="'+esc(q.schemeUrl)+'" target="_blank" rel="noopener">Open full mark scheme</a>'+saved+'</div>';
+  }
+ }
  if(!selected.length&&q.page){
   const url=answer?q.schemeUrl:q.questionUrl;
   const file=url?.split('#')[0].split('/').pop();
